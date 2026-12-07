@@ -21,7 +21,7 @@
       pageTitle: "Shadowverse: Worlds Beyond — 离线对战桌",
       btnDeckBuilder: "❖ 牌组",
       btnCosmetics: "✦ 外观",
-      cosModalTitle: "自定义外观（主战者 · 卡背 · 徽记）",
+      cosModalTitle: "自定义外观（主战者 · 卡背）",
       cosTabLeaders: "主战者皮肤",
       cosTabSleeves: "卡背",
       cosTabEmblems: "徽记",
@@ -173,7 +173,7 @@
       pageTitle: "Shadowverse: Worlds Beyond — Battle Tabletop",
       btnDeckBuilder: "❖ Decks",
       btnCosmetics: "✦ Style",
-      cosModalTitle: "Customize Appearance (Leader · Card Back · Emblem)",
+      cosModalTitle: "Customize Appearance (Leader · Card Back)",
       cosTabLeaders: "Leader Skins",
       cosTabSleeves: "Card Backs",
       cosTabEmblems: "Emblems",
@@ -324,7 +324,7 @@
       pageTitle: "Shadowverse: Worlds Beyond — バトル卓",
       btnDeckBuilder: "❖ デッキ",
       btnCosmetics: "✦ スキン",
-      cosModalTitle: "外観カスタマイズ（リーダー・スリーブ・エンブレム）",
+      cosModalTitle: "外観カスタマイズ（リーダー・スリーブ）",
       cosTabLeaders: "リーダースキン",
       cosTabSleeves: "スリーブ",
       cosTabEmblems: "エンブレム",
@@ -655,8 +655,7 @@
   }
 
   function crestArtUrl(baseId) {
-    if (WB) return WB.crestArt(baseId);
-    return cardImgUrl(baseId, false);
+    return cardArtUrl(baseId, false);
   }
 
   function leaderFaceUrl(p) {
@@ -973,7 +972,7 @@
     el.className = "vfx-play-reveal" + (isOpp ? " opp" : "") + (isSpell ? " spell" : "") + (isEnh ? " enhance" : "");
     el.innerHTML = `
       <div class="vfx-reveal-tag">${escapeHtml(fullTag)}</div>
-      <img class="vfx-reveal-img" src="${cardArtUrl(ev.base_id, false)}" onerror="this.onerror=null;this.src='${cardImgUrl(ev.base_id)}'" alt="${escapeHtml(ev.card_name || "")}" />
+      <img class="vfx-reveal-img" src="${cardImgUrl(ev.base_id, false)}" alt="${escapeHtml(ev.card_name || "")}" />
       <div class="vfx-reveal-name">${escapeHtml(ev.card_name || "")}</div>
     `;
     el.style.opacity = "0";
@@ -1414,7 +1413,7 @@
       : "";
 
     el.innerHTML = `
-      <img class="tt-art" src="${cardArtUrl(card.base_id, Boolean(card.evolved))}" onerror="this.onerror=null;this.src='${cardImgUrl(card.base_id, Boolean(card.evolved))}'" alt="${escapeHtml(card.name)}" />
+      <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
       <div class="tt-name">${escapeHtml(card.name)}</div>
       <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
       <div class="tt-stats">${statsHtml}</div>
@@ -1552,7 +1551,7 @@
           displayLabel = `${sideTag}${statTag} · ${displayLabel}`;
         }
         item.innerHTML = `
-          <img src="${cardArtUrl(o.base_id, false)}" onerror="this.onerror=null;this.src='${cardImgUrl(o.base_id)}'" alt="${escapeHtml(displayLabel)}" />
+          <img src="${cardImgUrl(o.base_id, false)}" alt="${escapeHtml(displayLabel)}" />
           <div class="choice-card-label">${escapeHtml(displayLabel)}</div>
         `;
         item.addEventListener("mouseenter", () => {
@@ -1842,15 +1841,12 @@
   function _leaderStageHtml(p, isActive, targetable) {
     const fallbackName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
     const skinName = leaderSkinDisplayName(p) || fallbackName;
-    const embUrl = playerEmblemUrl(p);
-    const embHtml = embUrl ? `<img class="leader-emblem-ico" src="${embUrl}" alt="" />` : "";
     return `
       <div class="leader-stage">
         <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
           <img src="${leaderFaceUrl(p)}" alt="${escapeHtml(skinName)}" />
           <div class="leader-name-plate">${escapeHtml(skinName)}</div>
         </div>
-        ${embHtml}
         <img class="leader-craft-ico" src="${classIconUrl(p.craft)}" alt="" />
         <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
       </div>
@@ -2120,22 +2116,19 @@
       if (isSelected) el.classList.add("selected");
 
       const effCost = c.effective_cost ?? c.cost;
-      const effType =
-        c.alt_play_mode === "ACCELERATE"
-          ? "SPELL"
-          : c.alt_play_mode === "CRYSTALLIZE"
-          ? "AMULET"
-          : c.card_type;
+      const baseCost = c.base_cost ?? c.cost;
+      const showModCost = effCost !== baseCost || Boolean(c.enhance_active) || Boolean(c.alt_play_mode);
       const fuseHtml = fuseOpt ? `<button class="hc-fuse-btn" title="${escapeHtml(t("fuseTitle"))}">${escapeHtml(t("fuseBtn"))}</button>` : "";
       const costCls = c.enhance_active
         ? "enh"
         : c.alt_play_mode
         ? "alt"
-        : effCost < c.cost
+        : effCost < baseCost
         ? "cost-down"
-        : effCost > c.cost
+        : effCost > baseCost
         ? "cost-up"
         : "";
+      const modCostHtml = showModCost ? `<div class="hc-cost-mod ${costCls}">${effCost}</div>` : "";
       const altBadge =
         c.alt_play_mode === "ACCELERATE"
           ? `<span class="hc-alt-tag">${escapeHtml(t("accelBadge"))}</span>`
@@ -2143,39 +2136,12 @@
           ? `<span class="hc-alt-tag">${escapeHtml(t("crystBadge"))}</span>`
           : "";
 
-      if (WB && WB.hasCardArt(c.base_id)) {
-        el.classList.add("is-card2d");
-        const stats2d =
-          effType === "FOLLOWER"
-            ? `<div class="c2d-atk">${c.atk}</div><div class="c2d-life">${c.life}</div>`
-            : "";
-        el.innerHTML = `
-          <div class="c2d-art-wrap">
-            <img class="c2d-art" src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
-          </div>
-          <img class="c2d-frame" src="${WB.frame2d(effType, c.base_id)}" alt="" />
-          <div class="c2d-title">${escapeHtml(c.name)}</div>
-          <div class="c2d-cost ${costCls}">${effCost}</div>
-          ${altBadge}
-          ${fuseHtml}
-          ${stats2d}
-        `;
-      } else {
-        const stats =
-          c.card_type === "FOLLOWER"
-            ? `<div class="hc-atk">${c.atk}</div><div class="hc-life">${c.life}</div>`
-            : "";
-        el.innerHTML = `
-          <div class="sv-card-inner">
-            <img class="sv-card-art" src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
-            <div class="sv-card-title">${escapeHtml(c.name)}</div>
-          </div>
-          <div class="hc-cost ${costCls}">${effCost}</div>
-          ${altBadge}
-          ${fuseHtml}
-          ${stats}
-        `;
-      }
+      el.innerHTML = `
+        <img class="sv-full-card-img" src="${cardImgUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
+        ${modCostHtml}
+        ${altBadge}
+        ${fuseHtml}
+      `;
 
       el.addEventListener("mouseenter", () => showCardTooltip(c));
       el.addEventListener("mouseleave", hideTooltip);
@@ -2607,7 +2573,7 @@
       const div = document.createElement("div");
       div.className = "mulligan-item" + (picked.has(mi) ? " fuse-picked" : "");
       div.innerHTML = `
-        <img src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
+        <img src="${cardImgUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
         <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
         <div class="m-tag">${picked.has(mi) ? t("pickedMat") : t("clickPick")}</div>
       `;
@@ -2666,7 +2632,7 @@
       const div = document.createElement("div");
       div.className = "mulligan-item" + (mulliganPicked.has(idx) ? " picked" : "");
       div.innerHTML = `
-        <img src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
+        <img src="${cardImgUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
         <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
         <div class="m-tag">${mulliganPicked.has(idx) ? t("mullReplace") : t("mullKeep")}</div>
       `;
@@ -2956,20 +2922,17 @@
     const lInfo = WB.leaderInfo(cr, lid);
     const sid = localCosmetics.sleeve && localCosmetics.sleeve !== "auto" ? localCosmetics.sleeve : "";
     const sInfo = sid ? WB.sleeveById?.get(sid) : null;
-    const eid = localCosmetics.emblem || "";
-    const eInfo = eid ? WB.emblemById?.get(eid) : null;
     const lTxt = _cosItemName(lInfo) || lid;
     const sTxt = sInfo ? _cosItemName(sInfo) : t("cosDefaultSleeve");
-    const eTxt = eInfo ? _cosItemName(eInfo) : (eid || t("cosNoEmblem"));
     bar.innerHTML = `
       <span><b>${escapeHtml(t("cosCurLeader"))} (${escapeHtml(OF.craftName(cr, currentLang))}):</b> ${escapeHtml(lTxt)}</span>
       <span>· <b>${escapeHtml(t("cosCurSleeve"))}:</b> ${escapeHtml(sTxt)}</span>
-      <span>· <b>${escapeHtml(t("cosCurEmblem"))}:</b> ${escapeHtml(eTxt)}</span>
     `;
   }
 
   function renderCosmeticsModal() {
     if (!WB) return;
+    if (cosState.tab !== "sleeves" && cosState.tab !== "leaders") cosState.tab = "leaders";
     $("cos-tabs")?.querySelectorAll(".cos-tab").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === cosState.tab);
     });

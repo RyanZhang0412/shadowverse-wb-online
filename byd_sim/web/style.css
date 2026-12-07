@@ -148,10 +148,11 @@ html, body {
 }
 .tt-art {
   width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
+  aspect-ratio: 530 / 687;
+  object-fit: contain;
   border-radius: 7px;
-  border: 1px solid var(--bronze-dark);
+  border: none;
+  background: transparent;
   margin-bottom: 8px;
 }
 .tt-name { font-size: 15px; font-weight: 800; color: var(--bronze-light); }
@@ -311,9 +312,9 @@ html, body {
 /* Leader Portrait Frame (Arched Baroque Portrait) */
 .leader-portrait {
   position: relative;
-  width: 126px;
-  height: 98px;
-  border-radius: 14px 14px 36px 36px;
+  width: 110px;
+  height: 102px;
+  border-radius: 16px 16px 46% 46% / 14px 14px 40% 40%;
   border: 3px solid var(--bronze-light);
   background: #141926;
   overflow: hidden;
@@ -740,8 +741,8 @@ html, body {
    ================================================================ */
 .arena-boards {
   position: absolute;
-  top: 132px;
-  bottom: 242px;
+  top: 136px;
+  bottom: 252px;
   left: 16%;
   right: 17%;
   z-index: 15;
@@ -1198,7 +1199,7 @@ html, body {
    ================================================================ */
 .bottom-leader-cluster {
   position: absolute;
-  bottom: 136px;
+  bottom: 138px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;
@@ -1208,9 +1209,9 @@ html, body {
 }
 
 .bottom-leader-cluster .leader-portrait {
-  width: 134px;
-  height: 92px;
-  border-radius: 44% 44% 16px 16px / 34% 34% 12px 12px;
+  width: 114px;
+  height: 108px;
+  border-radius: 48% 48% 16px 16px / 42% 42% 14px 14px;
 }
 
 /* Ornate Winged Circular EP / SEP Rings flanking bottom leader (matching screenshot!) */
@@ -1322,11 +1323,11 @@ html, body {
    ================================================================ */
 .bottom-hand-dock {
   position: absolute;
-  bottom: 8px;
+  bottom: 6px;
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100vw - 440px);
-  height: 126px;
+  height: 128px;
   z-index: 28;
   display: flex;
   align-items: flex-end;
@@ -1336,26 +1337,65 @@ html, body {
 
 .sv-hand-card {
   position: relative;
-  width: 92px;
-  height: 120px;
+  width: 98px;
+  height: 127px;
   margin-left: -12px;
-  border-radius: 8px 8px 4px 4px;
-  border: 2.5px solid #bfa269;
-  background: #131826;
+  border-radius: 0;
+  border: none;
+  background: transparent;
   overflow: visible;
   flex-shrink: 0;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.8);
-  transition: transform 0.14s ease, margin 0.14s ease, z-index 0s, filter 0.14s ease;
-}
-.sv-hand-card.is-card2d {
-  width: 112px;
-  height: 114px;
-  margin-left: -16px;
-  border: none;
-  background: transparent;
   box-shadow: none;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.82));
+  transition: transform 0.14s ease, margin 0.14s ease, z-index 0s, filter 0.14s ease;
+}
+.sv-full-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.hc-cost-mod {
+  position: absolute;
+  left: 14.5%;
+  top: 13.5%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  font-family: "Microsoft YaHei", sans-serif;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #6ee787, #1f9d44 65%, #0e5825);
+  border: 1.5px solid #d5f9dc;
+  text-shadow: 0 1px 2px #000;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+.hc-cost-mod.cost-down {
+  background: radial-gradient(circle at 35% 30%, #6ee787, #15803d 68%, #052e16);
+  color: #bbf7d0;
+  border-color: #86efac;
+}
+.hc-cost-mod.cost-up {
+  background: radial-gradient(circle at 35% 30%, #fca5a5, #b91c1c 68%, #450a0a);
+  color: #fee2e2;
+  border-color: #fecaca;
+}
+.hc-cost-mod.enh {
+  background: radial-gradient(circle at 35% 30%, #fef08a, #d97706 68%, #78350f);
+  border-color: #fef9c3;
+}
+.hc-cost-mod.alt {
+  background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7 68%, #0c4a6e);
+  border-color: #e0f2fe;
 }
 .sv-hand-card.is-face-down {
   width: 84px;
@@ -1365,6 +1405,8 @@ html, body {
   border: 1.5px solid rgba(200, 171, 114, 0.65);
   overflow: hidden;
   background: #101522;
+  filter: none;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.78);
 }
 .sv-card-back-img {
   width: 100%;
@@ -1382,59 +1424,33 @@ html, body {
 .sv-hand-card.selected {
   transform: translateY(-30px) scale(1.16);
   z-index: 32;
-  border-color: #38bdf8;
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.95);
-}
-.sv-hand-card.is-card2d.selected {
   box-shadow: none;
   filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.98)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
 }
 .sv-hand-card.playable {
-  border-color: #6df29c;
-  box-shadow: 0 0 16px rgba(74, 222, 128, 0.7), 0 6px 16px rgba(0, 0, 0, 0.8);
-}
-.sv-hand-card.is-card2d.playable {
   box-shadow: none;
   filter: drop-shadow(0 0 8px rgba(74, 222, 128, 0.92)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.82));
 }
 .sv-hand-card.enhance-ready {
-  border-color: #ffe270;
-  box-shadow: 0 0 18px rgba(255, 226, 112, 0.85), 0 6px 16px rgba(0, 0, 0, 0.8);
-}
-.sv-hand-card.is-card2d.enhance-ready {
   box-shadow: none;
   filter: drop-shadow(0 0 10px rgba(255, 226, 112, 0.96)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.82));
 }
 .sv-hand-card.fusible-ready {
-  border-color: #d580ff;
-  box-shadow: 0 0 18px rgba(192, 132, 252, 0.85), 0 6px 16px rgba(0, 0, 0, 0.8);
-}
-.sv-hand-card.is-card2d.fusible-ready {
   box-shadow: none;
   filter: drop-shadow(0 0 10px rgba(213, 128, 255, 0.95)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.82));
 }
 .sv-hand-card.targetable {
-  border-color: #ff4747;
-  box-shadow: 0 0 24px rgba(255, 65, 65, 0.95), 0 6px 16px rgba(0, 0, 0, 0.85);
-  transform: translateY(-20px) scale(1.08);
-  animation: pulseRed 1.05s infinite;
-}
-.sv-hand-card.is-card2d.targetable {
   box-shadow: none;
   filter: drop-shadow(0 0 12px rgba(255, 65, 65, 0.98)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+  transform: translateY(-20px) scale(1.08);
+  animation: pulseRed 1.05s infinite;
 }
 
 /* Top hand cards: smaller, overlapping, drop down on hover */
 .top-hand-dock .sv-hand-card {
-  width: 78px;
-  height: 102px;
-  margin-left: -14px;
-  border-radius: 4px 4px 8px 8px;
-}
-.top-hand-dock .sv-hand-card.is-card2d {
-  width: 90px;
-  height: 92px;
-  margin-left: -15px;
+  width: 80px;
+  height: 104px;
+  margin-left: -12px;
   border-radius: 0;
 }
 .top-hand-dock .sv-hand-card.is-face-down {
@@ -1442,6 +1458,11 @@ html, body {
   height: 96px;
   margin-left: -14px;
   border-radius: 5px;
+}
+.top-hand-dock .hc-cost-mod {
+  width: 19px;
+  height: 19px;
+  font-size: 11px;
 }
 
 /* Official 2D Hand Card Composite Layers (measured 512x512 frame2d coordinates) */
@@ -1778,7 +1799,14 @@ html, body {
   transform: translateY(-7px);
   box-shadow: 0 0 18px rgba(213, 128, 255, 0.78);
 }
-.mulligan-item img { width: 100%; height: 142px; object-fit: cover; display: block; }
+.mulligan-item img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 530 / 687;
+  object-fit: contain;
+  padding: 4px 4px 0;
+  display: block;
+}
 .mulligan-item .m-label { padding: 6px; font-size: 11px; text-align: center; font-weight: 700; color: #f6eedc; }
 .mulligan-item .m-tag { font-size: 10px; color: #fca5a5; text-align: center; padding-bottom: 6px; }
 
@@ -2272,9 +2300,10 @@ html, body {
 }
 .vfx-reveal-img {
   width: 158px;
+  aspect-ratio: 530 / 687;
   height: auto;
+  object-fit: contain;
   display: block;
-  border-radius: 6px;
 }
 .vfx-reveal-name {
   margin-top: 4px;
@@ -2309,7 +2338,8 @@ html, body {
 }
 
 .sv-hand-card.targetable {
-  box-shadow: 0 0 0 2.5px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.85) !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.96)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85)) !important;
   cursor: crosshair !important;
   transform: translateY(-12px) scale(1.06) !important;
   z-index: 30;
@@ -2343,9 +2373,9 @@ html, body {
 
 #choice-modal .choice-card-item img {
   width: 100%;
-  aspect-ratio: 416 / 532;
-  object-fit: cover;
-  border-radius: 7px;
+  aspect-ratio: 530 / 687;
+  object-fit: contain;
+  border-radius: 4px;
   display: block;
 }
 

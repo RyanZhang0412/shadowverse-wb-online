@@ -83,8 +83,12 @@
   background: radial-gradient(circle at 50% 30%, #2a3550, #0c111c);
 }
 .leader-portrait img {
-  transform: none !important;
-  object-position: center 24% !important;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14% !important;
+  transform: scale(1.30) !important;
+  transform-origin: center 20% !important;
   filter: contrast(1.04) saturate(1.08);
 }
 .top-leader-cluster .leader-portrait.is-active,
