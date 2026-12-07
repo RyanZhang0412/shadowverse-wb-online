@@ -133,6 +133,20 @@ def _sanitize_room_id(raw: Optional[str]) -> str:
     return "default"
 
 
+_COSMETIC_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,24}$")
+
+
+def _sanitize_cosmetics(raw: Any) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not isinstance(raw, dict):
+        return out
+    for k in ("leader_id", "sleeve_id", "emblem_id"):
+        v = str(raw.get(k) or "").strip()
+        if v and _COSMETIC_ID_RE.match(v):
+            out[k] = v
+    return out
+
+
 class GameSession:
     """Thread-safe single-room hotseat session with Undo history & custom DeckStore."""
 
@@ -169,6 +183,7 @@ class GameSession:
         self.history: list[Any] = []
         self.deck0_id = "portal_puppet_artifact"
         self.deck1_id = "sword_midrange"
+        self.cosmetics: dict[int, dict[str, str]] = {0: {}, 1: {}}
         self.last_active = time.time()
         self.engine = None if skip_initial_engine else self._create_engine(self.deck0_id, self.deck1_id, seed=None)
         self._cards_catalog_bytes: Optional[bytes] = None
@@ -284,6 +299,8 @@ class GameSession:
         deck1_inline: Optional[dict[str, Any]] = None,
         ai_seat: Any = _UNSET,
         ai_level: Optional[str] = None,
+        cosmetics0: Optional[dict[str, Any]] = None,
+        cosmetics1: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         with self.lock:
             d0 = self._resolve_battle_deck(deck0_id, "portal_puppet_artifact", inline=deck0_inline)
@@ -294,6 +311,10 @@ class GameSession:
                 self.ai_seat = int(ai_seat) if (not self.pvp_mode and ai_seat in (0, 1)) else None
             if ai_level is not None:
                 self.ai_level = str(ai_level or "master")
+            if cosmetics0 is not None:
+                self.cosmetics[0] = _sanitize_cosmetics(cosmetics0)
+            if cosmetics1 is not None:
+                self.cosmetics[1] = _sanitize_cosmetics(cosmetics1)
             self.history.clear()
             self.engine = self._create_engine(
                 self.deck0_id,
@@ -395,6 +416,28 @@ class GameSession:
             self._persist()
             return self._payload(viewer_seat=seat)
 
+    def set_cosmetics(
+        self,
+        seat: Optional[int],
+        cosmetics: dict[str, Any],
+        *,
+        token: Optional[str] = None,
+    ) -> dict[str, Any]:
+        with self.lock:
+            viewer_seat: Optional[int] = None
+            target_seat = 0 if seat is None else int(seat)
+            if self.pvp_mode:
+                viewer_seat = self.seat_for_token(token)
+                if viewer_seat is None:
+                    raise PermissionError("无权修改该联机对局外观")
+                target_seat = viewer_seat
+            if target_seat not in (0, 1):
+                raise ValueError("无效座位编号")
+            self.cosmetics[target_seat] = _sanitize_cosmetics(cosmetics)
+            self.engine.state.step_count += 1
+            self.last_active = time.time()
+            return self._payload(viewer_seat=viewer_seat)
+
     def undo(self) -> dict[str, Any]:
         with self.lock:
             if self.pvp_mode:
@@ -439,6 +482,9 @@ class GameSession:
         data["viewer_seat"] = viewer_seat
         data["ai_seat"] = self.ai_seat
         data["ai_level"] = self.ai_level
+        for p in data.get("players") or []:
+            pid = int(p.get("player_id", -1))
+            p["cosmetics"] = dict(self.cosmetics.get(pid, {}))
         if self.pvp_mode:
             for p in data.get("players") or []:
                 pid = int(p.get("player_id", -1))
@@ -687,6 +733,7 @@ class ServerRuntime:
         token: str,
         deck_id: str,
         deck_inline: Optional[dict[str, Any]] = None,
+        cosmetics: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         pin_s = str(pin or "").strip()
         if not _PIN_RE.match(pin_s):
@@ -714,6 +761,7 @@ class ServerRuntime:
                         "host_token": tok,
                         "host_deck_id": deck_id or "portal_puppet_artifact",
                         "host_deck_inline": deck_inline,
+                        "host_cosmetics": _sanitize_cosmetics(cosmetics),
                         "room_id": None,
                         "guest_token": None,
                     }
@@ -736,6 +784,8 @@ class ServerRuntime:
                 seed=None,
                 deck0_inline=lob.get("host_deck_inline"),
                 deck1_inline=deck_inline,
+                cosmetics0=lob.get("host_cosmetics"),
+                cosmetics1=cosmetics,
             )
             with self._rooms_lock:
                 self._rooms[rid] = sess
@@ -1177,6 +1227,33 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
 
+            if path.startswith("/wbarts/"):
+                rel_w = urllib.parse.unquote(path[len("/wbarts/"):]).lstrip("/")
+                root_dir = WEB_DIR.parent.parent
+                wb_dist = (root_dir / "deploy" / "wbarts_dist").resolve()
+                wb_raw = (root_dir / "site_assets" / "wbarts").resolve()
+                candidates = [(wb_dist, (wb_dist / rel_w).resolve()), (wb_raw, (wb_raw / rel_w).resolve())]
+                if rel_w.endswith(".webp"):
+                    candidates.append((wb_raw, (wb_raw / (rel_w[:-5] + ".png")).resolve()))
+                fp_hit: Optional[Path] = None
+                for base_dir, cand in candidates:
+                    if str(cand).startswith(str(base_dir)) and cand.is_file():
+                        fp_hit = cand
+                        break
+                if fp_hit is None:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                    return
+                suf = fp_hit.suffix.lower()
+                ct = (
+                    "image/webp" if suf == ".webp"
+                    else "image/png" if suf == ".png"
+                    else "image/svg+xml" if suf == ".svg"
+                    else "application/json; charset=utf-8" if suf == ".json"
+                    else (mimetypes.guess_type(str(fp_hit))[0] or "application/octet-stream")
+                )
+                self._send_bytes(fp_hit.read_bytes(), ct, cache_control="public, max-age=86400")
+                return
+
             # Static files from web/
             if path in ("/", ""):
                 rel = "index.html" if qs.get("room") else "home.html"
@@ -1237,6 +1314,7 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                         body.get("token", ""),
                         body.get("deck_id", "portal_puppet_artifact"),
                         deck_inline=body.get("deck"),
+                        cosmetics=body.get("cosmetics"),
                     )
                     self._send_json(res)
                 elif path == "/api/pvp/cancel":
@@ -1252,7 +1330,12 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                         or body.get("deck1_id")
                         or body.get("deck1")
                         or ("ai_seat" in body)
+                        or ("cosmetics" in body)
+                        or ("cosmetics0" in body)
+                        or ("cosmetics1" in body)
                     ):
+                        c0 = body.get("cosmetics0") if "cosmetics0" in body else body.get("cosmetics")
+                        c1 = body.get("cosmetics1")
                         st = sess.new_game(
                             body.get("deck0_id", "portal_puppet_artifact"),
                             body.get("deck1_id", "sword_midrange"),
@@ -1261,10 +1344,18 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                             deck1_inline=body.get("deck1"),
                             ai_seat=body.get("ai_seat", _UNSET),
                             ai_level=body.get("ai_level"),
+                            cosmetics0=c0,
+                            cosmetics1=c1,
                         )
                         self._send_json({"room_id": rid, "state": _localize_state_payload(st, lang)})
                     else:
                         self._send_json({"room_id": rid, "state": _localize_state_payload(sess.get_state(), lang)})
+                elif path == "/api/cosmetics":
+                    sess = rt.get_room(self._room_id(qs, body))
+                    tok = (qs.get("token") or [body.get("token") or self.headers.get("X-Player-Token") or ""])[0]
+                    c_in = body.get("cosmetics") if isinstance(body.get("cosmetics"), dict) else body
+                    st = sess.set_cosmetics(body.get("seat"), c_in, token=tok)
+                    self._send_json(_localize_state_payload(st, lang))
                 elif path == "/api/action":
                     sess = rt.get_room(self._room_id(qs, body))
                     tok = (qs.get("token") or [body.get("token") or self.headers.get("X-Player-Token") or ""])[0]
@@ -1285,6 +1376,8 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                         deck1_inline=body.get("deck1"),
                         ai_seat=body.get("ai_seat", _UNSET),
                         ai_level=body.get("ai_level"),
+                        cosmetics0=body.get("cosmetics0") if "cosmetics0" in body else body.get("cosmetics"),
+                        cosmetics1=body.get("cosmetics1"),
                     )
                     self._send_json(_localize_state_payload(st, lang))
                 elif path == "/api/undo":

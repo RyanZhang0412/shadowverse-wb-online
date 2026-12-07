@@ -1,5 +1,6 @@
 (() => {
   const LS_DECKS_KEY = "byd_sim_my_decks_v1";
+  const LS_COSMETICS_KEY = "byd_sim_cosmetics_v1";
   const LS_LANG_KEY = "byd_sim_lang";
   const LANG_IMG_FOLDER = { chs: "chs", en: "eng", ja: "jpn" };
 
@@ -19,6 +20,19 @@
       htmlLang: "zh-CN",
       pageTitle: "Shadowverse: Worlds Beyond — 离线对战桌",
       btnDeckBuilder: "❖ 牌组",
+      btnCosmetics: "✦ 外观",
+      cosModalTitle: "自定义外观（主战者 · 卡背 · 徽记）",
+      cosTabLeaders: "主战者皮肤",
+      cosTabSleeves: "卡背",
+      cosTabEmblems: "徽记",
+      cosDone: "完成",
+      cosDefaultSleeve: "跟随职业自动默认",
+      cosNoEmblem: "不佩戴徽记",
+      cosSearchPlaceholder: "搜索名称 / 卡牌...",
+      cosAllCats: "全部分类",
+      cosCurLeader: "当前主战者",
+      cosCurSleeve: "卡背",
+      cosCurEmblem: "徽记",
       btnExitShort: "⏻ 退出",
       btnExitMatch: "退出对局",
       exitModalTitle: "退出当前对局",
@@ -157,6 +171,19 @@
       htmlLang: "en",
       pageTitle: "Shadowverse: Worlds Beyond — Battle Tabletop",
       btnDeckBuilder: "❖ Decks",
+      btnCosmetics: "✦ Style",
+      cosModalTitle: "Customize Appearance (Leader · Card Back · Emblem)",
+      cosTabLeaders: "Leader Skins",
+      cosTabSleeves: "Card Backs",
+      cosTabEmblems: "Emblems",
+      cosDone: "Done",
+      cosDefaultSleeve: "Auto (Class Standard)",
+      cosNoEmblem: "No Emblem",
+      cosSearchPlaceholder: "Search name / card...",
+      cosAllCats: "All Categories",
+      cosCurLeader: "Leader",
+      cosCurSleeve: "Sleeve",
+      cosCurEmblem: "Emblem",
       btnExitShort: "⏻ Exit",
       btnExitMatch: "Exit Match",
       exitModalTitle: "Exit Match",
@@ -294,6 +321,19 @@
       htmlLang: "ja",
       pageTitle: "Shadowverse: Worlds Beyond — バトル卓",
       btnDeckBuilder: "❖ デッキ",
+      btnCosmetics: "✦ スキン",
+      cosModalTitle: "外観カスタマイズ（リーダー・スリーブ・エンブレム）",
+      cosTabLeaders: "リーダースキン",
+      cosTabSleeves: "スリーブ",
+      cosTabEmblems: "エンブレム",
+      cosDone: "完了",
+      cosDefaultSleeve: "クラス別スタンダード",
+      cosNoEmblem: "エンブレムなし",
+      cosSearchPlaceholder: "名前・カード検索...",
+      cosAllCats: "すべて",
+      cosCurLeader: "リーダー",
+      cosCurSleeve: "スリーブ",
+      cosCurEmblem: "エンブレム",
       btnExitShort: "⏻ 退出",
       btnExitMatch: "バトル退出",
       exitModalTitle: "バトルを終了",
@@ -441,8 +481,12 @@
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.dataset.i18n);
     });
+    const cosSearch = $("cos-search");
+    if (cosSearch) cosSearch.placeholder = t("cosSearchPlaceholder");
     const sel = $("lang-select");
     if (sel) sel.value = currentLang;
+    const cosModal = $("cosmetics-modal");
+    if (cosModal && !cosModal.classList.contains("hidden")) renderCosmeticsModal();
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -546,6 +590,100 @@
 
   const $ = (id) => document.getElementById(id);
   const OF = window.SVOfficial;
+  const WB = window.SVWbArts || null;
+
+  function loadLocalCosmetics() {
+    try {
+      const raw = localStorage.getItem(LS_COSMETICS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        leaders: parsed && typeof parsed.leaders === "object" && parsed.leaders ? parsed.leaders : {},
+        sleeve: String(parsed?.sleeve || "auto"),
+        emblem: String(parsed?.emblem || ""),
+      };
+    } catch {
+      return { leaders: {}, sleeve: "auto", emblem: "" };
+    }
+  }
+
+  let localCosmetics = loadLocalCosmetics();
+
+  function saveLocalCosmetics(next) {
+    localCosmetics = next;
+    try { localStorage.setItem(LS_COSMETICS_KEY, JSON.stringify(localCosmetics)); } catch {}
+  }
+
+  function isLocalHumanSeat(pid) {
+    if (!state) return pid === 0;
+    if (isPvpMode()) return pid === mySeat();
+    if (isAiMode()) return pid === humanSeat();
+    return pid === 0;
+  }
+
+  function seatCosmeticsPayload(craft, pid) {
+    const cr = String(craft || "PORTAL").toUpperCase();
+    return {
+      leader_id: localCosmetics.leaders[cr] || (WB?.defaultLeaderByCraft?.[cr] || ""),
+      sleeve_id: localCosmetics.sleeve && localCosmetics.sleeve !== "auto" ? localCosmetics.sleeve : "",
+      emblem_id: localCosmetics.emblem || "",
+    };
+  }
+
+  function resolvePlayerCosmetics(p) {
+    const srv = (p && p.cosmetics) || {};
+    if (p && isLocalHumanSeat(p.player_id)) {
+      const loc = seatCosmeticsPayload(p.craft, p.player_id);
+      return {
+        leader_id: loc.leader_id || srv.leader_id || "",
+        sleeve_id: localCosmetics.sleeve === "auto" ? "auto" : (loc.sleeve_id || srv.sleeve_id || "auto"),
+        emblem_id: loc.emblem_id !== undefined ? loc.emblem_id : (srv.emblem_id || ""),
+      };
+    }
+    return {
+      leader_id: srv.leader_id || "",
+      sleeve_id: srv.sleeve_id || "auto",
+      emblem_id: srv.emblem_id || "",
+    };
+  }
+
+  function cardArtUrl(baseId, evolved = false) {
+    if (WB && WB.hasCardArt(baseId)) return WB.cardArt(baseId, evolved);
+    return cardImgUrl(baseId, evolved);
+  }
+
+  function crestArtUrl(baseId) {
+    if (WB) return WB.crestArt(baseId);
+    return cardImgUrl(baseId, false);
+  }
+
+  function leaderFaceUrl(p) {
+    if (WB) return WB.leaderPortraitUrl(p.craft, resolvePlayerCosmetics(p).leader_id);
+    return OF.face(p.craft);
+  }
+
+  function leaderSkinDisplayName(p) {
+    if (WB) {
+      const info = WB.leaderInfo(p.craft, resolvePlayerCosmetics(p).leader_id);
+      const lk = currentLang === "en" ? "en" : currentLang === "ja" ? "ja" : "chs";
+      if (info && info[lk]) return info[lk];
+    }
+    return OF.leaderName(p.craft, currentLang);
+  }
+
+  function classIconUrl(craft) {
+    if (WB) return WB.classIconUrl(craft);
+    return OF.icon(craft);
+  }
+
+  function cardBackUrl(p) {
+    if (WB) return WB.cardBackUrl(resolvePlayerCosmetics(p).sleeve_id, p.craft);
+    return "/wbarts/card-back/200000001.webp";
+  }
+
+  function playerEmblemUrl(p) {
+    if (!WB) return "";
+    return WB.emblemUrl(resolvePlayerCosmetics(p).emblem_id);
+  }
 
   async function apiGet(url) {
     const r = await fetch(url);
@@ -728,12 +866,12 @@
       <div class="vs-half vs-${side}" style="--c:${OF.color(p.craft)};--g:${OF.glow(p.craft)}">
         <div class="vs-bg" style="background-image:url('${OF.bg(p.craft)}')"></div>
         <div class="vs-tint"></div>
-        <img class="vs-bust" src="${OF.bust(p.craft)}" alt="" />
+        <img class="vs-bust" src="${leaderFaceUrl(p)}" onerror="this.onerror=null;this.src='${OF.bust(p.craft)}'" alt="" />
         <div class="vs-plate">
-          <img class="vs-ico" src="${OF.icon(p.craft)}" alt="" />
+          <img class="vs-ico" src="${classIconUrl(p.craft)}" alt="" />
           <div class="vs-plate-txt">
             <span class="vs-seat">${escapeHtml(seatLbl(p))}</span>
-            <strong>${escapeHtml(OF.leaderName(p.craft, currentLang))}</strong>
+            <strong>${escapeHtml(leaderSkinDisplayName(p))}</strong>
             <em>${escapeHtml(leaderSubtitle(p))}</em>
           </div>
         </div>
@@ -776,7 +914,7 @@
       <div class="vt-streak vt-streak-a"></div>
       <div class="vt-streak vt-streak-b"></div>
       <div class="vt-core">
-        <div class="vt-face" style="background-image:url('${OF.face(p.craft)}')"><img src="${OF.icon(p.craft)}" alt="" /></div>
+        <div class="vt-face" style="background-image:url('${leaderFaceUrl(p)}')"><img src="${classIconUrl(p.craft)}" alt="" /></div>
         <div class="vt-text">
           <span class="vt-sub">TURN ${turnNo}</span>
           <span class="vt-main">${escapeHtml(label)}</span>
@@ -793,7 +931,7 @@
     const el = document.createElement("div");
     el.className = "vfx-cutin " + (sevo ? "sevo" : "evo");
     el.innerHTML = `
-      <div class="vc-strip"><img src="${cardImgUrl(u.base_id, true)}" alt="" /></div>
+      <div class="vc-strip"><img src="${cardArtUrl(u.base_id, true)}" onerror="this.onerror=null;this.src='${cardImgUrl(u.base_id, true)}'" alt="" /></div>
       <div class="vc-shine"></div>
       <div class="vc-text">
         <span class="vc-sub">${sevo ? "SUPER EVOLVE" : "EVOLVE"}</span>
@@ -832,7 +970,7 @@
     el.className = "vfx-play-reveal" + (isOpp ? " opp" : "") + (isSpell ? " spell" : "") + (isEnh ? " enhance" : "");
     el.innerHTML = `
       <div class="vfx-reveal-tag">${escapeHtml(fullTag)}</div>
-      <img class="vfx-reveal-img" src="${cardImgUrl(ev.base_id)}" alt="${escapeHtml(ev.card_name || "")}" />
+      <img class="vfx-reveal-img" src="${cardArtUrl(ev.base_id, false)}" onerror="this.onerror=null;this.src='${cardImgUrl(ev.base_id)}'" alt="${escapeHtml(ev.card_name || "")}" />
       <div class="vfx-reveal-name">${escapeHtml(ev.card_name || "")}</div>
     `;
     el.style.opacity = "0";
@@ -1264,7 +1402,7 @@
       : "";
 
     el.innerHTML = `
-      <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
+      <img class="tt-art" src="${cardArtUrl(card.base_id, Boolean(card.evolved))}" onerror="this.onerror=null;this.src='${cardImgUrl(card.base_id, Boolean(card.evolved))}'" alt="${escapeHtml(card.name)}" />
       <div class="tt-name">${escapeHtml(card.name)}</div>
       <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
       <div class="tt-stats">${statsHtml}</div>
@@ -1282,7 +1420,7 @@
       return;
     }
     el.innerHTML = `
-      <img class="tt-art" src="${cardImgUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" />
+      <img class="tt-art" src="${crestArtUrl(faith.art_base_id)}" onerror="this.onerror=null;this.src='${cardImgUrl(faith.art_base_id)}'" alt="${escapeHtml(faith.name)}" />
       <div class="tt-name">${escapeHtml(faith.name)}</div>
       <div class="tt-meta">${escapeHtml(t("faithMeta", faith.faith_value))}</div>
       <div class="tt-skill">${escapeHtml(faith.description || t("faithFallback"))}</div>
@@ -1297,7 +1435,7 @@
       return;
     }
     el.innerHTML = `
-      <img class="tt-art" src="${cardImgUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />
+      <img class="tt-art" src="${crestArtUrl(crest.art_base_id)}" onerror="this.onerror=null;this.src='${cardImgUrl(crest.art_base_id)}'" alt="${escapeHtml(crest.name)}" />
       <div class="tt-name">${escapeHtml(crest.name)}</div>
       <div class="tt-meta">${escapeHtml(t("crestMeta", crest.countdown))}</div>
       <div class="tt-skill">${escapeHtml(crest.description || t("crestFallback"))}</div>
@@ -1402,7 +1540,7 @@
           displayLabel = `${sideTag}${statTag} · ${displayLabel}`;
         }
         item.innerHTML = `
-          <img src="${cardImgUrl(o.base_id)}" alt="${escapeHtml(displayLabel)}" />
+          <img src="${cardArtUrl(o.base_id, false)}" onerror="this.onerror=null;this.src='${cardImgUrl(o.base_id)}'" alt="${escapeHtml(displayLabel)}" />
           <div class="choice-card-label">${escapeHtml(displayLabel)}</div>
         `;
         item.addEventListener("mouseenter", () => {
@@ -1604,13 +1742,17 @@
     renderTopCrests(tPlayer);
     renderBottomCrests(bPlayer);
 
-    // 4. Compact Counter Pills + Deck visuals (with Victory Card indicator!)
+    // 4. Compact Counter Pills + Deck visuals (with custom card back + Victory Card indicator!)
     renderCounters($("top-counters"), tPlayer);
     renderCounters($("bottom-counters"), bPlayer);
-    $("top-deck-visual").textContent = tPlayer.has_victory_card ? `★${tPlayer.deck_count}` : `${tPlayer.deck_count}`;
-    $("top-deck-visual").classList.toggle("victory-deck", Boolean(tPlayer.has_victory_card));
-    $("bottom-deck-visual").textContent = bPlayer.has_victory_card ? `★${bPlayer.deck_count}` : `${bPlayer.deck_count}`;
-    $("bottom-deck-visual").classList.toggle("victory-deck", Boolean(bPlayer.has_victory_card));
+    const topDeckEl = $("top-deck-visual");
+    const botDeckEl = $("bottom-deck-visual");
+    topDeckEl.style.setProperty("--deck-back", `url('${cardBackUrl(tPlayer)}')`);
+    botDeckEl.style.setProperty("--deck-back", `url('${cardBackUrl(bPlayer)}')`);
+    topDeckEl.innerHTML = `<span class="deck-cnt-pill">${tPlayer.has_victory_card ? `★${tPlayer.deck_count}` : `${tPlayer.deck_count}`}</span>`;
+    topDeckEl.classList.toggle("victory-deck", Boolean(tPlayer.has_victory_card));
+    botDeckEl.innerHTML = `<span class="deck-cnt-pill">${bPlayer.has_victory_card ? `★${bPlayer.deck_count}` : `${bPlayer.deck_count}`}</span>`;
+    botDeckEl.classList.toggle("victory-deck", Boolean(bPlayer.has_victory_card));
 
     // 5. Right-Edge Iconic BYD Turn Orb + Top/Bottom Emerald PP Plates + Bonus PP
     renderRightTower(tPlayer, bPlayer, active);
@@ -1685,10 +1827,27 @@
     }
   }
 
+  function _leaderStageHtml(p, isActive, targetable) {
+    const fallbackName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
+    const skinName = leaderSkinDisplayName(p) || fallbackName;
+    const embUrl = playerEmblemUrl(p);
+    const embHtml = embUrl ? `<img class="leader-emblem-ico" src="${embUrl}" alt="" />` : "";
+    return `
+      <div class="leader-stage">
+        <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
+          <img src="${leaderFaceUrl(p)}" alt="${escapeHtml(skinName)}" />
+          <div class="leader-name-plate">${escapeHtml(skinName)}</div>
+        </div>
+        ${embHtml}
+        <img class="leader-craft-ico" src="${classIconUrl(p.craft)}" alt="" />
+        <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
+      </div>
+    `;
+  }
+
   function renderTopLeader(p, isActive, canAct = false) {
     const host = $("top-leader-cluster");
     const targetable = isLeaderTargetable(p.player_id);
-    const artId = LEADER_ART[p.craft] || 10124110;
     const epBeads = [0, 1].map((i) => `<span class="ep-bead ${i < p.ep ? "filled" : ""}"></span>`).join("");
     const sepBeads = [0, 1].map((i) => `<span class="sep-bead ${i < p.sep ? "filled" : ""}"></span>`).join("");
     const evoMeta = _evoOrbMeta(p, canAct);
@@ -1704,7 +1863,6 @@
         : state.phase === "AWAITING_CHOICE"
         ? (decisionPlayerId() === p.player_id ? t("choiceTitle") : t("waitingOpp"))
         : t("gameEnded");
-    const shortLeaderName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
 
     host.innerHTML = `
       <div class="top-leader-row">
@@ -1717,14 +1875,7 @@
 
         <div class="top-evo-socket ep ${p.evolve_unlocked ? "" : "locked"} ${evoMeta.evoActs.length ? "can-click" : ""} ${evoMeta.epPicking ? "active-evo" : ""}" title="${escapeHtml(epTitle)}">${epBeads}</div>
 
-        <div class="leader-stage">
-          <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
-            <img src="${OF.face(p.craft)}" alt="${escapeHtml(p.name)}" />
-            <div class="leader-name-plate">${escapeHtml(shortLeaderName)}</div>
-          </div>
-          <img class="leader-craft-ico" src="${OF.icon(p.craft)}" alt="" />
-          <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
-        </div>
+        ${_leaderStageHtml(p, isActive, targetable)}
 
         <div class="top-evo-socket sep ${p.super_evolve_unlocked ? "" : "locked"} ${evoMeta.sevoActs.length ? "can-click" : ""} ${evoMeta.sepPicking ? "active-evo" : ""}" title="${escapeHtml(sepTitle)}">${sepBeads}</div>
       </div>
@@ -1740,28 +1891,19 @@
   function renderBottomLeader(p, isActive, canAct = false) {
     const host = $("bottom-leader-cluster");
     const targetable = isLeaderTargetable(p.player_id);
-    const artId = LEADER_ART[p.craft] || 10174120;
     const epBeads = [0, 1].map((i) => `<span class="ep-bead ${i < p.ep ? "filled" : ""}"></span>`).join("");
     const sepBeads = [0, 1].map((i) => `<span class="sep-bead ${i < p.sep ? "filled" : ""}"></span>`).join("");
     const evoMeta = _evoOrbMeta(p, canAct);
     const epTitle = t("epOrbTitle", p.ep, p.evolve_unlocked, evoMeta.evoActs.length > 0, evoMeta.epPicking);
     const sepTitle = t("sepOrbTitle", p.sep, p.super_evolve_unlocked, evoMeta.sevoActs.length > 0, evoMeta.sepPicking);
 
-    const shortLeaderName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
     host.innerHTML = `
       <div class="wing-orb-ring ep ${p.evolve_unlocked ? "" : "locked"} ${evoMeta.evoActs.length ? "can-click" : ""} ${evoMeta.epPicking ? "active-evo" : ""}" title="${escapeHtml(epTitle)}">
         <span class="ring-lbl">EP</span>
         <div class="ring-gems">${epBeads}</div>
       </div>
 
-      <div class="leader-stage">
-        <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
-          <img src="${OF.face(p.craft)}" alt="${escapeHtml(p.name)}" />
-          <div class="leader-name-plate">${escapeHtml(shortLeaderName)}</div>
-        </div>
-        <img class="leader-craft-ico" src="${OF.icon(p.craft)}" alt="" />
-        <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
-      </div>
+      ${_leaderStageHtml(p, isActive, targetable)}
 
       <div class="wing-orb-ring sep ${p.super_evolve_unlocked ? "" : "locked"} ${evoMeta.sevoActs.length ? "can-click" : ""} ${evoMeta.sepPicking ? "active-evo" : ""}" title="${escapeHtml(sepTitle)}">
         <span class="ring-lbl">SEP</span>
@@ -1785,7 +1927,7 @@
     }
     div.className = "crest-medallion filled";
     const cdHtml = crest.countdown !== null ? `<span class="crest-cd">${crest.countdown}</span>` : "";
-    div.innerHTML = `<img src="${cardImgUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />${cdHtml}`;
+    div.innerHTML = `<img src="${crestArtUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />${cdHtml}`;
     div.addEventListener("mouseenter", () => showCrestTooltip(crest));
     div.addEventListener("mouseleave", hideTooltip);
     return div;
@@ -1794,7 +1936,7 @@
   function makeFaithEl(faith) {
     const div = document.createElement("div");
     div.className = "crest-medallion faith-medallion filled";
-    div.innerHTML = `<img src="${cardImgUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" /><span class="crest-cd faith-val">${faith.faith_value}</span>`;
+    div.innerHTML = `<img src="${crestArtUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" /><span class="crest-cd faith-val">${faith.faith_value}</span>`;
     div.addEventListener("mouseenter", () => showFaithTooltip(faith));
     div.addEventListener("mouseleave", hideTooltip);
     return div;
@@ -1942,7 +2084,8 @@
       el.dataset.owner = String(p.player_id);
 
       if (!faceUp || c.hidden) {
-        el.innerHTML = `<div class="sv-card-back">BYD</div>`;
+        el.classList.add("is-face-down");
+        el.innerHTML = `<img class="sv-card-back-img" src="${cardBackUrl(p)}" alt="BYD" />`;
         container.appendChild(el);
         return;
       }
@@ -1964,13 +2107,23 @@
       }
       if (isSelected) el.classList.add("selected");
 
-      const stats =
-        c.card_type === "FOLLOWER"
-          ? `<div class="hc-atk">${c.atk}</div><div class="hc-life">${c.life}</div>`
-          : "";
+      const effCost = c.effective_cost ?? c.cost;
+      const effType =
+        c.alt_play_mode === "ACCELERATE"
+          ? "SPELL"
+          : c.alt_play_mode === "CRYSTALLIZE"
+          ? "AMULET"
+          : c.card_type;
       const fuseHtml = fuseOpt ? `<button class="hc-fuse-btn" title="${escapeHtml(t("fuseTitle"))}">${escapeHtml(t("fuseBtn"))}</button>` : "";
-
-      const costCls = c.enhance_active ? "enh" : c.alt_play_mode ? "alt" : "";
+      const costCls = c.enhance_active
+        ? "enh"
+        : c.alt_play_mode
+        ? "alt"
+        : effCost < c.cost
+        ? "cost-down"
+        : effCost > c.cost
+        ? "cost-up"
+        : "";
       const altBadge =
         c.alt_play_mode === "ACCELERATE"
           ? `<span class="hc-alt-tag">${escapeHtml(t("accelBadge"))}</span>`
@@ -1978,16 +2131,39 @@
           ? `<span class="hc-alt-tag">${escapeHtml(t("crystBadge"))}</span>`
           : "";
 
-      el.innerHTML = `
-        <div class="sv-card-inner">
-          <img class="sv-card-art" src="${cardImgUrl(c.base_id)}" alt="${escapeHtml(c.name)}" />
-          <div class="sv-card-title">${escapeHtml(c.name)}</div>
-        </div>
-        <div class="hc-cost ${costCls}">${c.effective_cost ?? c.cost}</div>
-        ${altBadge}
-        ${fuseHtml}
-        ${stats}
-      `;
+      if (WB && WB.hasCardArt(c.base_id)) {
+        el.classList.add("is-card2d");
+        const stats2d =
+          effType === "FOLLOWER"
+            ? `<div class="c2d-atk">${c.atk}</div><div class="c2d-life">${c.life}</div>`
+            : "";
+        el.innerHTML = `
+          <div class="c2d-art-wrap">
+            <img class="c2d-art" src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
+          </div>
+          <img class="c2d-frame" src="${WB.frame2d(effType, c.base_id)}" alt="" />
+          <div class="c2d-title">${escapeHtml(c.name)}</div>
+          <div class="c2d-cost ${costCls}">${effCost}</div>
+          ${altBadge}
+          ${fuseHtml}
+          ${stats2d}
+        `;
+      } else {
+        const stats =
+          c.card_type === "FOLLOWER"
+            ? `<div class="hc-atk">${c.atk}</div><div class="hc-life">${c.life}</div>`
+            : "";
+        el.innerHTML = `
+          <div class="sv-card-inner">
+            <img class="sv-card-art" src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
+            <div class="sv-card-title">${escapeHtml(c.name)}</div>
+          </div>
+          <div class="hc-cost ${costCls}">${effCost}</div>
+          ${altBadge}
+          ${fuseHtml}
+          ${stats}
+        `;
+      }
 
       el.addEventListener("mouseenter", () => showCardTooltip(c));
       el.addEventListener("mouseleave", hideTooltip);
@@ -2122,7 +2298,7 @@
         ${barrierOverlay}
         ${evoCrest}
         <div class="unit-frame">
-          <img class="unit-art" src="${cardImgUrl(u.base_id, Boolean(u.evolved))}" alt="${escapeHtml(u.name)}" />
+          <img class="unit-art" src="${cardArtUrl(u.base_id, Boolean(u.evolved))}" alt="${escapeHtml(u.name)}" />
         </div>
         ${statsHtml}
       `;
@@ -2412,7 +2588,7 @@
       const div = document.createElement("div");
       div.className = "mulligan-item" + (picked.has(mi) ? " fuse-picked" : "");
       div.innerHTML = `
-        <img src="${cardImgUrl(c.base_id)}" alt="${escapeHtml(c.name)}" />
+        <img src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
         <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
         <div class="m-tag">${picked.has(mi) ? t("pickedMat") : t("clickPick")}</div>
       `;
@@ -2461,7 +2637,7 @@
     const mCard = modal.querySelector(".modal-card");
     if (mCard) {
       mCard.style.setProperty("--mull-bg", `url('${OF.bgSmall(p.craft)}')`);
-      mCard.style.setProperty("--mull-bust", `url('${OF.bust(p.craft)}')`);
+      mCard.style.setProperty("--mull-bust", `url('${leaderFaceUrl(p)}')`);
       mCard.style.setProperty("--c", OF.color(p.craft));
     }
     const box = $("mulligan-cards");
@@ -2471,7 +2647,7 @@
       const div = document.createElement("div");
       div.className = "mulligan-item" + (mulliganPicked.has(idx) ? " picked" : "");
       div.innerHTML = `
-        <img src="${cardImgUrl(c.base_id)}" alt="${escapeHtml(c.name)}" />
+        <img src="${cardArtUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
         <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
         <div class="m-tag">${mulliganPicked.has(idx) ? t("mullReplace") : t("mullKeep")}</div>
       `;
@@ -2506,8 +2682,11 @@
     if (art && winner) {
       const lost = (isPvpMode() && state.winner !== mySeat()) || (isAiMode() && state.winner !== humanSeat());
       const focus = lost ? state.players[isAiMode() ? humanSeat() : mySeat()] : winner;
+      const fcId = resolvePlayerCosmetics(focus).leader_id;
+      const defLid = WB?.defaultLeaderByCraft?.[String(focus.craft || "PORTAL").toUpperCase()];
+      const goSrc = (fcId && defLid && fcId !== defLid) ? leaderFaceUrl(focus) : OF.bust(focus.craft, true);
       art.style.setProperty("--go-bg", `url('${OF.bgSmall(focus.craft)}')`);
-      art.innerHTML = `<img class="go-bust" src="${OF.bust(focus.craft, true)}" alt="" />`;
+      art.innerHTML = `<img class="go-bust" src="${goSrc}" alt="" />`;
       art.classList.toggle("lost", lost);
     }
     modal.classList.remove("hidden");
@@ -2561,6 +2740,13 @@
       }
       if (d1Obj && !d1Obj.is_preset) {
         body.deck1 = { id: d1Obj.id, name: d1Obj.name, craft: d1Obj.craft, format: d1Obj.format, cards: d1Obj.cards };
+      }
+      if (aiSeatVal === 0) {
+        body.cosmetics1 = seatCosmeticsPayload(d1Obj?.craft || "PORTAL", 1);
+      } else if (aiSeatVal === 1) {
+        body.cosmetics0 = seatCosmeticsPayload(d0Obj?.craft || "PORTAL", 0);
+      } else {
+        body.cosmetics0 = seatCosmeticsPayload(d0Obj?.craft || "PORTAL", 0);
       }
       state = await apiPost(withRoom("/api/new_game"), body);
       lastSeenEventId = (state.events && state.events.length) ? state.events[state.events.length - 1].id : 0;
@@ -2709,6 +2895,251 @@
     try { await refreshDeckSelectors(); } catch {}
     $("menu-modal").classList.remove("hidden");
   });
+  // ---- Cosmetics Customizer & Server Sync ----
+  let cosState = { tab: "leaders", craft: "PORTAL", cat: "all", q: "" };
+
+  async function syncLocalCosmetics(targetSeat) {
+    if (!state) return;
+    const pid = typeof targetSeat === "number" ? targetSeat : (isAiMode() ? humanSeat() : mySeat());
+    const p = state.players[pid];
+    if (!p) return;
+    try {
+      const fresh = await apiPost(withRoom("/api/cosmetics"), {
+        seat: pid,
+        cosmetics: seatCosmeticsPayload(p.craft, pid),
+      });
+      if (fresh && fresh.players) {
+        state = fresh;
+        render();
+      }
+    } catch {}
+  }
+
+  function _cosItemName(it) {
+    if (!it) return "";
+    if (currentLang === "en") return it.en || it.chs || it.id || "";
+    if (currentLang === "ja") return it.ja || it.chs || it.id || "";
+    return it.chs || it.en || it.id || "";
+  }
+
+  function _cosCatLabel(it) {
+    if (!it) return "";
+    if (currentLang === "en") return it.catEn || it.cat || "";
+    if (currentLang === "ja") return it.catJa || it.cat || "";
+    return it.catChs || it.cat || "";
+  }
+
+  function _updateCosCurrentBar() {
+    const bar = $("cos-current-bar");
+    if (!bar || !WB) return;
+    const cr = cosState.craft || "PORTAL";
+    const lid = localCosmetics.leaders[cr] || WB.defaultLeaderByCraft?.[cr] || "";
+    const lInfo = WB.leaderInfo(cr, lid);
+    const sid = localCosmetics.sleeve && localCosmetics.sleeve !== "auto" ? localCosmetics.sleeve : "";
+    const sInfo = sid ? WB.sleeveById?.get(sid) : null;
+    const eid = localCosmetics.emblem || "";
+    const eInfo = eid ? WB.emblemById?.get(eid) : null;
+    const lTxt = _cosItemName(lInfo) || lid;
+    const sTxt = sInfo ? _cosItemName(sInfo) : t("cosDefaultSleeve");
+    const eTxt = eInfo ? _cosItemName(eInfo) : (eid || t("cosNoEmblem"));
+    bar.innerHTML = `
+      <span><b>${escapeHtml(t("cosCurLeader"))} (${escapeHtml(OF.craftName(cr, currentLang))}):</b> ${escapeHtml(lTxt)}</span>
+      <span>· <b>${escapeHtml(t("cosCurSleeve"))}:</b> ${escapeHtml(sTxt)}</span>
+      <span>· <b>${escapeHtml(t("cosCurEmblem"))}:</b> ${escapeHtml(eTxt)}</span>
+    `;
+  }
+
+  function renderCosmeticsModal() {
+    if (!WB) return;
+    $("cos-tabs")?.querySelectorAll(".cos-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === cosState.tab);
+    });
+    const craftPills = $("cos-craft-pills");
+    const catSel = $("cos-cat-select");
+    const searchEl = $("cos-search");
+    const grid = $("cos-grid");
+    if (!grid) return;
+
+    _updateCosCurrentBar();
+    grid.innerHTML = "";
+
+    if (cosState.tab === "leaders") {
+      craftPills?.classList.remove("hidden");
+      catSel?.classList.add("hidden");
+      searchEl?.classList.add("hidden");
+      if (craftPills) {
+        craftPills.innerHTML = (OF?.CRAFT_ORDER || ["FOREST", "SWORD", "RUNE", "DRAGON", "ABYSS", "HAVEN", "PORTAL"])
+          .map((cr) => `
+            <button type="button" class="cos-craft-pill ${cr === cosState.craft ? "active" : ""}" data-craft="${cr}">
+              <img src="${classIconUrl(cr)}" alt="" />
+              <span>${escapeHtml(OF?.craftName(cr, currentLang) || cr)}</span>
+            </button>
+          `)
+          .join("");
+        craftPills.querySelectorAll(".cos-craft-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            cosState.craft = btn.dataset.craft;
+            renderCosmeticsModal();
+          });
+        });
+      }
+
+      const activeId = localCosmetics.leaders[cosState.craft] || WB.defaultLeaderByCraft?.[cosState.craft] || "";
+      const list = WB.leaders?.[cosState.craft] || [];
+      for (const l of list) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = `cos-item ${l.id === activeId ? "active" : ""}`;
+        const label = _cosItemName(l);
+        item.innerHTML = `
+          <img loading="lazy" decoding="async" src="${WB.BASE}/leader-preview/${l.id}.webp" alt="${escapeHtml(label)}" />
+          <div class="cos-item-name">${escapeHtml(label)}</div>
+        `;
+        item.addEventListener("click", () => {
+          const next = { ...localCosmetics, leaders: { ...localCosmetics.leaders, [cosState.craft]: l.id } };
+          saveLocalCosmetics(next);
+          renderCosmeticsModal();
+          render();
+          syncLocalCosmetics();
+        });
+        grid.appendChild(item);
+      }
+      return;
+    }
+
+    craftPills?.classList.add("hidden");
+    catSel?.classList.remove("hidden");
+    searchEl?.classList.remove("hidden");
+
+    const source = cosState.tab === "sleeves" ? (WB.sleeves || []) : (WB.emblems || []);
+    if (catSel) {
+      const seen = new Map();
+      for (const it of source) {
+        const k = String(it.cat ?? "");
+        if (!seen.has(k)) seen.set(k, _cosCatLabel(it) || k);
+      }
+      catSel.innerHTML = `<option value="all">${escapeHtml(t("cosAllCats"))}</option>` +
+        Array.from(seen.entries())
+          .map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`)
+          .join("");
+      if (!seen.has(cosState.cat)) cosState.cat = "all";
+      catSel.value = cosState.cat;
+    }
+
+    const q = (cosState.q || "").trim().toLowerCase();
+    const filtered = source.filter((it) => {
+      if (cosState.cat !== "all" && String(it.cat ?? "") !== cosState.cat) return false;
+      if (!q) return true;
+      return `${it.id} ${it.chs || ""} ${it.en || ""} ${it.ja || ""}`.toLowerCase().includes(q);
+    });
+
+    if (cosState.tab === "sleeves") {
+      const resetTile = document.createElement("button");
+      resetTile.type = "button";
+      resetTile.className = `cos-item is-sleeve ${localCosmetics.sleeve === "auto" ? "active" : ""}`;
+      resetTile.innerHTML = `
+        <img loading="lazy" decoding="async" src="${WB.cardBackUrl("auto", cosState.craft)}" alt="${escapeHtml(t("cosDefaultSleeve"))}" />
+        <div class="cos-item-name">${escapeHtml(t("cosDefaultSleeve"))}</div>
+      `;
+      resetTile.addEventListener("click", () => {
+        saveLocalCosmetics({ ...localCosmetics, sleeve: "auto" });
+        renderCosmeticsModal();
+        render();
+        syncLocalCosmetics();
+      });
+      grid.appendChild(resetTile);
+
+      for (const s of filtered) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = `cos-item is-sleeve ${localCosmetics.sleeve === s.id ? "active" : ""}`;
+        const label = _cosItemName(s);
+        item.innerHTML = `
+          <img loading="lazy" decoding="async" src="${WB.BASE}/card-back/${s.id}.webp" alt="${escapeHtml(label)}" />
+          <div class="cos-item-name">${escapeHtml(label)}</div>
+        `;
+        item.addEventListener("click", () => {
+          saveLocalCosmetics({ ...localCosmetics, sleeve: s.id });
+          renderCosmeticsModal();
+          render();
+          syncLocalCosmetics();
+        });
+        grid.appendChild(item);
+      }
+    } else {
+      const resetTile = document.createElement("button");
+      resetTile.type = "button";
+      resetTile.className = `cos-item ${!localCosmetics.emblem ? "active" : ""}`;
+      resetTile.innerHTML = `
+        <div class="cos-item-reset">✕</div>
+        <div class="cos-item-name">${escapeHtml(t("cosNoEmblem"))}</div>
+      `;
+      resetTile.addEventListener("click", () => {
+        saveLocalCosmetics({ ...localCosmetics, emblem: "" });
+        renderCosmeticsModal();
+        render();
+        syncLocalCosmetics();
+      });
+      grid.appendChild(resetTile);
+
+      for (const e of filtered) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = `cos-item ${localCosmetics.emblem === e.id ? "active" : ""}`;
+        const label = _cosItemName(e);
+        item.innerHTML = `
+          <img loading="lazy" decoding="async" src="${WB.BASE}/emblem/${e.id}.webp" alt="${escapeHtml(label)}" />
+          <div class="cos-item-name">${escapeHtml(label)}</div>
+        `;
+        item.addEventListener("click", () => {
+          saveLocalCosmetics({ ...localCosmetics, emblem: e.id });
+          renderCosmeticsModal();
+          render();
+          syncLocalCosmetics();
+        });
+        grid.appendChild(item);
+      }
+    }
+  }
+
+  function openCosmeticsModal() {
+    const hp = state?.players?.[isAiMode() ? humanSeat() : mySeat()];
+    if (hp?.craft) cosState.craft = String(hp.craft).toUpperCase();
+    cosState.cat = "all";
+    cosState.q = "";
+    const sEl = $("cos-search");
+    if (sEl) sEl.value = "";
+    $("menu-modal")?.classList.add("hidden");
+    $("cosmetics-modal")?.classList.remove("hidden");
+    renderCosmeticsModal();
+  }
+
+  $("btn-cosmetics")?.addEventListener("click", openCosmeticsModal);
+  $("btn-menu-cosmetics")?.addEventListener("click", openCosmeticsModal);
+  $("btn-cos-close")?.addEventListener("click", () => $("cosmetics-modal")?.classList.add("hidden"));
+  $("btn-cos-done")?.addEventListener("click", () => $("cosmetics-modal")?.classList.add("hidden"));
+  $("cosmetics-modal")?.addEventListener("click", (ev) => {
+    if (ev.target === $("cosmetics-modal")) $("cosmetics-modal").classList.add("hidden");
+  });
+  $("cos-tabs")?.querySelectorAll(".cos-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cosState.tab = btn.dataset.tab || "leaders";
+      cosState.cat = "all";
+      cosState.q = "";
+      const sEl = $("cos-search");
+      if (sEl) sEl.value = "";
+      renderCosmeticsModal();
+    });
+  });
+  $("cos-cat-select")?.addEventListener("change", (ev) => {
+    cosState.cat = ev.target.value || "all";
+    renderCosmeticsModal();
+  });
+  $("cos-search")?.addEventListener("input", (ev) => {
+    cosState.q = ev.target.value || "";
+    renderCosmeticsModal();
+  });
+
   $("btn-menu-close").addEventListener("click", () => $("menu-modal").classList.add("hidden"));
   $("btn-log-toggle").addEventListener("click", toggleLog);
   $("btn-log-mini").addEventListener("click", toggleLog);
@@ -2759,6 +3190,7 @@
       $("menu-modal").classList.add("hidden");
       $("mode-modal").classList.add("hidden");
       $("fusion-modal").classList.add("hidden");
+      $("cosmetics-modal")?.classList.add("hidden");
       $("exit-modal")?.classList.add("hidden");
       if (!cancelActiveSelection()) render();
     }
@@ -2779,7 +3211,9 @@
     // In cloud mode without an explicit ?room= param, auto-create an isolated room per visitor!
     if (runtimeCfg.cloud_mode && !new URLSearchParams(window.location.search).get("room")) {
       try {
-        const res = await apiPost(withLang("/api/rooms"), {});
+        const res = await apiPost(withLang("/api/rooms"), {
+          cosmetics0: seatCosmeticsPayload("PORTAL", 0),
+        });
         roomId = res.room_id;
         state = res.state;
         window.history.replaceState({}, "", `/?room=${encodeURIComponent(roomId)}`);
@@ -2790,6 +3224,21 @@
       state = await apiGet(withRoom("/api/state"));
     }
     await refreshDeckSelectors();
+    if (state) {
+      const hpIdx = isPvpMode() ? mySeat() : (isAiMode() ? humanSeat() : 0);
+      const hp = state.players?.[hpIdx];
+      if (hp) {
+        const cr = String(hp.craft || "PORTAL").toUpperCase();
+        const desired = seatCosmeticsPayload(cr, hpIdx);
+        const srv = hp.cosmetics || {};
+        const customLead = localCosmetics.leaders?.[cr];
+        const needsSync =
+          (customLead && customLead !== WB?.defaultLeaderByCraft?.[cr] && customLead !== srv.leader_id) ||
+          (desired.sleeve_id && desired.sleeve_id !== (srv.sleeve_id || "")) ||
+          (desired.emblem_id && desired.emblem_id !== (srv.emblem_id || ""));
+        if (needsSync) syncLocalCosmetics(hpIdx);
+      }
+    }
     lastSeenEventId = (state.events && state.events.length) ? state.events[state.events.length - 1].id : 0;
     render();
 

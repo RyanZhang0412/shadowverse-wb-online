@@ -394,6 +394,78 @@ class SwbIntegrationTests(unittest.TestCase):
 
         self.assertTrue(cancelled_choice_once, "Expected to trigger and cancel a pre-draw AWAITING_CHOICE action")
 
+    def test_wbarts_static_and_cosmetics_api(self) -> None:
+        import http.client
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            rt = ServerRuntime(
+                deck_store_path=td_path / "decks.json",
+                state_db_path=td_path / "rooms.db",
+            )
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(rt))
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, daemon=True)
+            t.start()
+            base_url = f"http://127.0.0.1:{port}"
+            try:
+                expected_assets = [
+                    ("/wbarts/card-art/100211100.webp", "image/webp"),
+                    ("/wbarts/card-back/200000001.webp", "image/webp"),
+                    ("/wbarts/leader-preview/1002.webp", "image/webp"),
+                    ("/wbarts/emblem/100011100.webp", "image/webp"),
+                    ("/wbarts/ui/frames/frame2d_follower_legend.png", "image/png"),
+                ]
+                for rel_url, exp_ct in expected_assets:
+                    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                    conn.request("GET", rel_url)
+                    resp = conn.getresponse()
+                    body = resp.read()
+                    ct = (resp.getheader("Content-Type") or "").split(";")[0].strip().lower()
+                    conn.close()
+                    self.assertEqual(resp.status, 200, rel_url)
+                    self.assertEqual(ct, exp_ct, rel_url)
+                    self.assertGreater(len(body), 100, rel_url)
+
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                conn.request("GET", "/wbarts/../server.py")
+                trav_resp = conn.getresponse()
+                trav_resp.read()
+                conn.close()
+                self.assertEqual(trav_resp.status, 404)
+
+                code, created = self._http_json(
+                    base_url,
+                    "/api/rooms?lang=chs",
+                    method="POST",
+                    body={
+                        "deck0_id": "sword_midrange",
+                        "deck1_id": "portal_puppet_artifact",
+                        "ai_seat": 1,
+                        "ai_level": "fast",
+                        "seed": 42,
+                    },
+                )
+                self.assertEqual(code, 200)
+                rid = created["room_id"]
+
+                want_cos = {
+                    "leader_id": "1202",
+                    "sleeve_id": "200000001",
+                    "emblem_id": "101241100",
+                }
+                code, updated = self._http_json(
+                    base_url,
+                    f"/api/cosmetics?room={rid}&lang=chs",
+                    method="POST",
+                    body={"seat": 0, "cosmetics": want_cos},
+                )
+                self.assertEqual(code, 200)
+                self.assertEqual(updated["players"][0]["cosmetics"], want_cos)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

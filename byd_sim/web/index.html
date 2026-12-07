@@ -72,6 +72,7 @@
         <button id="btn-undo" class="icon-plate" title="撤回一步 (Z)" disabled>↶</button>
       </div>
       <a href="/deck" class="icon-plate icon-plate-wide" data-i18n="btnDeckBuilder" title="打开牌组编辑器">❖ 牌组</a>
+      <button id="btn-cosmetics" class="icon-plate icon-plate-wide" type="button" data-i18n="btnCosmetics" title="更换主战者、卡背与徽记">✦ 外观</button>
       <button id="btn-exit-match" class="icon-plate icon-plate-wide icon-plate-exit" data-i18n="btnExitShort" title="退出对局并返回主界面">⏻ 退出</button>
       <span id="pvp-mode-badge" class="pvp-live-badge hidden">ONLINE PvP</span>
     </div>
@@ -221,6 +222,7 @@
       </div>
       <div class="modal-actions">
         <button id="btn-menu-exit" class="btn btn-crimson" data-i18n="btnExitMatch">退出对局</button>
+        <button id="btn-menu-cosmetics" class="btn btn-secondary" type="button" data-i18n="btnCosmetics">✦ 外观</button>
         <a href="/deck" class="btn btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;" data-i18n="menuDeckEditor">❖ 牌组编辑器</a>
         <button id="btn-menu-undo" class="btn btn-secondary" data-i18n="btnUndoStep">↶ 撤回一步</button>
         <button id="btn-new-game" class="btn btn-gold" data-i18n="btnRestartGame">重开对局</button>
@@ -306,10 +308,36 @@
     </div>
   </div>
 
+  <!-- Cosmetics Customizer Modal (Leaders · Card Backs · Emblems) -->
+  <div id="cosmetics-modal" class="modal hidden">
+    <div class="modal-card cosmetics-card">
+      <div class="modal-head">
+        <h2 data-i18n="cosModalTitle">自定义外观（主战者 · 卡背 · 徽记）</h2>
+        <button id="btn-cos-close" class="drawer-close" type="button">✕</button>
+      </div>
+      <div class="cos-tabs" id="cos-tabs">
+        <button type="button" class="cos-tab active" data-tab="leaders" data-i18n="cosTabLeaders">主战者皮肤</button>
+        <button type="button" class="cos-tab" data-tab="sleeves" data-i18n="cosTabSleeves">卡背</button>
+        <button type="button" class="cos-tab" data-tab="emblems" data-i18n="cosTabEmblems">徽记</button>
+      </div>
+      <div class="cos-toolbar">
+        <div id="cos-craft-pills" class="cos-craft-pills"></div>
+        <select id="cos-cat-select" class="ctrl-select hidden"></select>
+        <input id="cos-search" class="ctrl-select cos-search hidden" type="search" placeholder="搜索名称 / 卡牌..." />
+      </div>
+      <div id="cos-current-bar" class="cos-current-bar"></div>
+      <div id="cos-grid" class="cos-grid"></div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button id="btn-cos-done" class="btn btn-gold" type="button" data-i18n="cosDone">完成</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Official-style VS matchup intro -->
   <div id="vs-intro" class="vs-intro hidden" aria-hidden="true"></div>
 
   <script src="/official.js"></script>
+  <script src="/wbarts-manifest.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

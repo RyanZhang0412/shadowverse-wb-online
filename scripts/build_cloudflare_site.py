@@ -44,6 +44,7 @@ from byd_sim.server import (  # noqa: E402
 
 WEB_DIR = ROOT / "byd_sim" / "web"
 STELLAR_ASSETS_DIR = ROOT / "deploy" / "stellar_assets"
+WBARTS_DIST_DIR = ROOT / "deploy" / "wbarts_dist"
 DEFAULT_OUT = ROOT / "deploy" / "cf_dist"
 
 
@@ -235,6 +236,15 @@ def main() -> None:
         assets_cnt = _sync_tree(STELLAR_ASSETS_DIR, out_dir / "card_assets", use_hardlink=True)
         print(f"[CF-BUILD] Linked {assets_cnt} WebP card assets -> {out_dir / 'card_assets'}")
 
+    wb_cnt = 0
+    if not args.no_assets:
+        if not WBARTS_DIST_DIR.is_dir():
+            from scripts.build_wbarts_assets import build_wbarts_assets
+            build_wbarts_assets()
+        if WBARTS_DIST_DIR.is_dir():
+            wb_cnt = _sync_tree(WBARTS_DIST_DIR, out_dir / "wbarts", use_hardlink=True)
+            print(f"[CF-BUILD] Linked {wb_cnt} WBArts assets -> {out_dir / 'wbarts'}")
+
     cf_data_dir = out_dir / "_cf_data"
     cf_data_dir.mkdir(parents=True, exist_ok=True)
 
@@ -252,6 +262,8 @@ def main() -> None:
     print(f"[CF-BUILD] Generated _cf_data/card_meta.json ({len(meta_bytes)/1024:.1f} KB, {len(meta['cards'])} cards, {len(meta['presets'])} presets)")
 
     manifest = compute_cf_manifest(out_dir)
+    if len(manifest) >= 20000:
+        raise RuntimeError(f"Cloudflare Free asset file limit (20000) exceeded: {len(manifest)}")
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
     total_bytes = sum(int(v["size"]) for v in manifest.values())

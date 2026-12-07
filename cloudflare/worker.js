@@ -948,6 +948,7 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
       board: boardOut,
       crests: crestsOut,
       faiths: faithsOut,
+      cosmetics: (roomDoc.cosmetics && roomDoc.cosmetics[String(pid)]) || {},
     });
   }
 
@@ -1039,6 +1040,16 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
 // ---------------------------------------------------------------------------
 // Durable Object: Per-Room State, Action Dispatch, WASM AI, FUSE & Undo
 // ---------------------------------------------------------------------------
+function sanitizeCosmetics(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const k of ["leader_id", "sleeve_id", "emblem_id"]) {
+    const v = String(raw[k] || "").trim();
+    if (v && /^[a-zA-Z0-9_-]{1,24}$/.test(v)) out[k] = v;
+  }
+  return out;
+}
+
 export class GameRoomDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -1140,6 +1151,9 @@ export class GameRoomDO extends DurableObject {
     const pvpTokens = opts.pvp_tokens !== undefined ? opts.pvp_tokens : prevTokens;
     let aiSeat = opts.ai_seat === undefined ? prevAiSeat : opts.ai_seat;
     if (pvpMode || (aiSeat !== 0 && aiSeat !== 1)) aiSeat = null;
+    const prevCos = this._room?.cosmetics || { 0: {}, 1: {} };
+    const cos0 = opts.cosmetics0 !== undefined ? sanitizeCosmetics(opts.cosmetics0) : (prevCos["0"] || prevCos[0] || {});
+    const cos1 = opts.cosmetics1 !== undefined ? sanitizeCosmetics(opts.cosmetics1) : (prevCos["1"] || prevCos[1] || {});
 
     this._room = {
       room_id: opts.room_id,
@@ -1147,6 +1161,7 @@ export class GameRoomDO extends DurableObject {
       pvp_tokens: pvpTokens,
       ai_seat: aiSeat,
       ai_level: opts.ai_level || prevAiLevel,
+      cosmetics: { 0: cos0, 1: cos1 },
       deck0_id: d0.id,
       deck1_id: d1.id,
       deck0_name: (d0.is_preset && meta.presets.find((x) => x.id === d0.id)?.names?.chs) || d0.name,
@@ -1417,10 +1432,29 @@ export class GameRoomDO extends DurableObject {
           pvp_tokens: body.pvp_tokens,
           ai_seat: aiSeat,
           ai_level: body.ai_level,
+          cosmetics0: body.cosmetics0 !== undefined ? body.cosmetics0 : body.cosmetics,
+          cosmetics1: body.cosmetics1,
         });
         const vseat = this._room.pvp_mode ? this._seatForToken(tok) : null;
         const st = await this._statePayload(meta, bodyLang, vseat);
         return jsonResponse(path === "/api/rooms" ? { room_id: this._room.room_id, state: st } : st);
+      }
+
+      if (request.method === "POST" && path === "/api/cosmetics") {
+        let vseat = null;
+        let targetSeat = body.seat == null ? 0 : Number(body.seat);
+        if (this._room.pvp_mode) {
+          vseat = this._seatForToken(tok);
+          if (vseat == null) return jsonResponse({ error: "无权修改该联机对局外观" }, 403);
+          targetSeat = vseat;
+        }
+        if (targetSeat !== 0 && targetSeat !== 1) return jsonResponse({ error: "无效座位编号" }, 400);
+        const cIn = body.cosmetics && typeof body.cosmetics === "object" ? body.cosmetics : body;
+        if (!this._room.cosmetics) this._room.cosmetics = { 0: {}, 1: {} };
+        this._room.cosmetics[String(targetSeat)] = sanitizeCosmetics(cIn);
+        this._room.step_count += 1;
+        this._saveRoomDoc();
+        return jsonResponse(await this._statePayload(meta, bodyLang, vseat));
       }
 
       if (request.method === "POST" && path === "/do/forfeit") {
@@ -1865,7 +1899,7 @@ export default {
         await env.DB.prepare("DELETE FROM pvp_lobbies WHERE (? - created_at) > ?").bind(now, PVP_LOBBY_TTL).run();
 
         const lob = await env.DB.prepare(
-          "SELECT pin, status, created_at, host_token, host_deck_id, host_deck_inline, room_id, guest_token FROM pvp_lobbies WHERE pin = ?"
+          "SELECT pin, status, created_at, host_token, host_deck_id, host_deck_inline, host_cosmetics, room_id, guest_token FROM pvp_lobbies WHERE pin = ?"
         )
           .bind(pin)
           .first();
@@ -1878,10 +1912,11 @@ export default {
 
         if (!lob || lob.host_token === tok) {
           const inlineToStore = body.deck?.cards ? JSON.stringify(deckResolved) : null;
+          const hostCos = body.cosmetics && typeof body.cosmetics === "object" ? JSON.stringify(sanitizeCosmetics(body.cosmetics)) : null;
           await env.DB.prepare(
-            "INSERT OR REPLACE INTO pvp_lobbies (pin, status, created_at, host_token, host_deck_id, host_deck_inline, room_id, guest_token) VALUES (?, 'WAITING', ?, ?, ?, ?, NULL, NULL)"
+            "INSERT OR REPLACE INTO pvp_lobbies (pin, status, created_at, host_token, host_deck_id, host_deck_inline, host_cosmetics, room_id, guest_token) VALUES (?, 'WAITING', ?, ?, ?, ?, ?, NULL, NULL)"
           )
-            .bind(pin, now, tok, deckId, inlineToStore)
+            .bind(pin, now, tok, deckId, inlineToStore, hostCos)
             .run();
           return jsonResponse({ status: "WAITING", pin, seat: 0, token: tok });
         }
@@ -1889,6 +1924,7 @@ export default {
         const rid = `pvp_${randomHex(4)}`;
         const stub = env.ROOMS.getByName(rid);
         const hostInline = lob.host_deck_inline ? JSON.parse(lob.host_deck_inline) : null;
+        const hostCos = lob.host_cosmetics ? JSON.parse(lob.host_cosmetics) : {};
         await stub.fetch(
           new Request(`https://do.internal/api/new_game?room=${encodeURIComponent(rid)}`, {
             method: "POST",
@@ -1899,6 +1935,8 @@ export default {
               deck1_id: deckId,
               deck0: hostInline,
               deck1: body.deck || null,
+              cosmetics0: hostCos,
+              cosmetics1: body.cosmetics || {},
               pvp_mode: true,
               pvp_tokens: { 0: lob.host_token, 1: tok },
             }),
@@ -1967,7 +2005,7 @@ export default {
 
       if (
         (path === "/api/state" && method === "GET") ||
-        (["/api/action", "/api/ai_step", "/api/new_game", "/api/undo"].includes(path) && method === "POST")
+        (["/api/action", "/api/ai_step", "/api/new_game", "/api/undo", "/api/cosmetics"].includes(path) && method === "POST")
       ) {
         const rid = sanitizeRoomId(
           url.searchParams.get("room") || request.headers.get("X-Room-ID") || body.room_id || "default"

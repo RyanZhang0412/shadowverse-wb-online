@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS pvp_lobbies (
   host_token TEXT NOT NULL,
   host_deck_id TEXT NOT NULL,
   host_deck_inline TEXT,
+  host_cosmetics TEXT,
   room_id TEXT,
   guest_token TEXT
 );

@@ -629,6 +629,22 @@
     return null;
   }
 
+  function localCosmeticsForCraft(craft) {
+    try {
+      const raw = localStorage.getItem("byd_sim_cosmetics_v1");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const cr = String(craft || "PORTAL").toUpperCase();
+      const lid = parsed?.leaders && typeof parsed.leaders[cr] === "string" ? parsed.leaders[cr] : "";
+      const sid = parsed?.sleeve && parsed.sleeve !== "auto" ? String(parsed.sleeve) : "";
+      const eid = parsed?.emblem ? String(parsed.emblem) : "";
+      if (!lid && !sid && !eid) return null;
+      return { leader_id: lid, sleeve_id: sid, emblem_id: eid };
+    } catch {
+      return null;
+    }
+  }
+
   function getPlayerToken() {
     let tok = sessionStorage.getItem("byd_pvp_token");
     if (!tok) {
@@ -670,13 +686,16 @@
       return;
     }
     const deckId = document.getElementById("svbm-pvp-deck").value;
+    const deckObj = allDecks.find((d) => d.id === deckId);
     const token = getPlayerToken();
     try {
+      const cos = localCosmeticsForCraft(deckObj?.craft || "PORTAL");
       const res = await apiPost(withLang("/api/pvp/join"), {
         pin,
         token,
         deck_id: deckId,
         deck: deckInline(deckId),
+        ...(cos ? { cosmetics: cos } : {}),
       });
       if (res.status === "MATCHED" && res.room_id) {
         enterPvp(res.room_id, res.seat, res.token || token);
@@ -724,12 +743,15 @@
   async function startLocal2p() {
     const d0 = document.getElementById("svbm-d0").value;
     const d1 = document.getElementById("svbm-d1").value;
+    const d0Obj = allDecks.find((d) => d.id === d0);
+    const cos0 = localCosmeticsForCraft(d0Obj?.craft || "PORTAL");
     try {
       const res = await apiPost(withLang("/api/rooms"), {
         deck0_id: d0,
         deck1_id: d1,
         deck0: deckInline(d0),
         deck1: deckInline(d1),
+        ...(cos0 ? { cosmetics0: cos0 } : {}),
       });
       window.location.href = `/battle?room=${encodeURIComponent(res.room_id)}&mode=local`;
     } catch (err) {
@@ -740,20 +762,27 @@
   async function startAiBattle() {
     const myDeck = document.getElementById("svbm-ai-d0").value;
     const oppDeck = document.getElementById("svbm-ai-d1").value;
+    const myDeckObj = allDecks.find((d) => d.id === myDeck);
+    const cos = localCosmeticsForCraft(myDeckObj?.craft || "PORTAL");
     const order = document.getElementById("svbm-ai-order")?.value || "p1";
     const humanSeat = order === "p2" ? 1 : (order === "rand" ? (Math.random() < 0.5 ? 0 : 1) : 0);
     const aiSeat = 1 - humanSeat;
     const d0 = humanSeat === 0 ? myDeck : oppDeck;
     const d1 = humanSeat === 0 ? oppDeck : myDeck;
     try {
-      const res = await apiPost(withLang("/api/rooms"), {
+      const body = {
         deck0_id: d0,
         deck1_id: d1,
         deck0: deckInline(d0),
         deck1: deckInline(d1),
         ai_seat: aiSeat,
         ai_level: "master",
-      });
+      };
+      if (cos) {
+        if (humanSeat === 0) body.cosmetics0 = cos;
+        else body.cosmetics1 = cos;
+      }
+      const res = await apiPost(withLang("/api/rooms"), body);
       window.location.href = `/battle?room=${encodeURIComponent(res.room_id)}&mode=ai&seat=${humanSeat}`;
     } catch (err) {
       showToast(err.message, true);

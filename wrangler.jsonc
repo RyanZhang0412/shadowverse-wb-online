@@ -22,6 +22,7 @@
       "/api/*",
       "!/card_assets/*",
       "!/official/*",
+      "!/wbarts/*",
       "!/assets/*"
     ]
   },

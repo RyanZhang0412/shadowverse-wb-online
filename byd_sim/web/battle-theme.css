@@ -84,7 +84,7 @@
 }
 .leader-portrait img {
   transform: none !important;
-  object-position: center 42% !important;
+  object-position: center 24% !important;
   filter: contrast(1.04) saturate(1.08);
 }
 .top-leader-cluster .leader-portrait.is-active,
@@ -582,14 +582,21 @@
 }
 .deck-stack {
   background:
-    url("/official/brand/kv-logo.webp") center 34% / 80% auto no-repeat,
-    radial-gradient(circle at 50% 36%, rgba(0, 140, 255, 0.35), transparent 60%),
-    repeating-linear-gradient(45deg, rgba(231, 205, 156, 0.07) 0 2px, transparent 2px 9px),
-    linear-gradient(160deg, #1b2645, #0a0f1d 60%, #151d36) !important;
+    var(--deck-back, url("/wbarts/card-back/200000001.webp")) center / cover no-repeat !important;
   border-color: #c9a96a !important;
   align-items: flex-end !important;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
   color: #fff3d4 !important;
   font-weight: 900;
-  text-shadow: 0 0 6px #000, 0 0 10px rgba(0, 205, 255, 0.6);
+  text-shadow: 0 0 6px #000, 0 0 10px rgba(0, 0, 0, 0.9);
+}
+.deck-cnt-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.88);
+  border: 1px solid rgba(229, 203, 148, 0.65);
+  color: #fff5d8;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
 }
