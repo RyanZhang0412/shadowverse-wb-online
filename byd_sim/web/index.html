@@ -4,10 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shadowverse: Worlds Beyond — 离线对战桌</title>
+  <link rel="icon" href="/official/craft/icon/portal.png" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/battle-theme.css" />
 </head>
 <body>
   <div id="stage" class="stage">
+    <!-- Official craft battlefield backdrop (bottom = your class, top = opponent class) -->
+    <div id="stage-bg" class="stage-bg" aria-hidden="true">
+      <div class="sbg-img sbg-top" id="sbg-top"></div>
+      <div class="sbg-img sbg-bottom" id="sbg-bottom"></div>
+      <div class="sbg-shade"></div>
+      <div class="sbg-runes"></div>
+    </div>
     <!-- Ornate Baroque Perspective Battlefield Mat (SVG) -->
     <svg class="board-mat-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
       <defs>
@@ -18,9 +27,9 @@
           <stop offset="100%" stop-color="#69512d"/>
         </linearGradient>
         <radialGradient id="matGlow" cx="50%" cy="48%" r="46%">
-          <stop offset="0%" stop-color="#3c4f69" stop-opacity="0.42"/>
-          <stop offset="62%" stop-color="#1b2434" stop-opacity="0.72"/>
-          <stop offset="100%" stop-color="#0d111a" stop-opacity="0.92"/>
+          <stop offset="0%" stop-color="#1e2a3f" stop-opacity="0.04"/>
+          <stop offset="62%" stop-color="#121a28" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#0a0e17" stop-opacity="0.42"/>
         </radialGradient>
         <radialGradient id="roseMist" cx="20%" cy="68%" r="28%">
           <stop offset="0%" stop-color="#9d3b68" stop-opacity="0.22"/>
@@ -32,9 +41,7 @@
         </radialGradient>
       </defs>
 
-      <!-- Atmospheric tints -->
-      <rect width="1600" height="900" fill="url(#roseMist)"/>
-      <rect width="1600" height="900" fill="url(#mossMist)"/>
+      <!-- Atmospheric tints removed: official craft art now provides the backdrop -->
 
       <!-- Flat Ornate Baroque Stone & Bronze Arena Frame (No Perspective) -->
       <rect x="260" y="106" width="1080" height="602" rx="14" fill="url(#matGlow)" stroke="url(#goldFrame)" stroke-width="5"/>
@@ -264,6 +271,7 @@
   <!-- Game Over Modal (Official Radiant VICTORY / DEFEAT Style) -->
   <div id="gameover-modal" class="modal hidden">
     <div class="modal-card gameover-card">
+      <div id="gameover-art" class="gameover-art"></div>
       <div class="victory-rays"></div>
       <div id="gameover-emblem" class="victory-emblem">VICTORY</div>
       <h2 id="gameover-title">胜负已分</h2>
@@ -276,6 +284,10 @@
     </div>
   </div>
 
+  <!-- Official-style VS matchup intro -->
+  <div id="vs-intro" class="vs-intro hidden" aria-hidden="true"></div>
+
+  <script src="/official.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

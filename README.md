@@ -40,6 +40,15 @@ Then open `http://127.0.0.1:8765/` in your browser.
 python -m unittest discover -s tests -v
 ```
 
+## Official Site Assets
+
+Web-optimised official artwork (class backgrounds, leader art, class emblems, card-pack logos, key-visual video) lives in `byd_sim/web/official/` and is served at `/official`. It is generated from the raw official-site dump in `site_assets/sim/` (not committed):
+
+```bash
+python scripts/build_official_assets.py            # images + re-encoded videos (requires Pillow + ffmpeg)
+python scripts/build_official_assets.py --no-video # images only
+```
+
 ## Deployment
 
 - **cPanel / Phusion Passenger**: Point Setup Python App at `passenger_wsgi.py` (`application`), and place WebP card assets under `public_html/card_assets/` (see `scripts/export_r2_assets.py`).

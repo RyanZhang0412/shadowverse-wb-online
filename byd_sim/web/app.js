@@ -29,12 +29,16 @@
       comboLbl: "连击数",
       oppTurnHtml: "对手<br/>回合",
       pvpWaitMulligan: "等待对手完成起手换牌……",
-      bannerYourTurn: "YOUR TURN · 你的回合",
-      bannerOppTurn: "ENEMY TURN · 对手回合",
-      bannerP1Turn: "P1 TURN · 先手回合",
-      bannerP2Turn: "P2 TURN · 后手回合",
-      bannerEvolve: "✦ EVOLVE · 进化",
-      bannerSuperEvolve: "★ SUPER EVOLVE · 超进化",
+      bannerYourTurn: "你的回合",
+      vsYou: "YOU · 你",
+      vsOpponent: "OPPONENT · 对手",
+      vsFirst: "P1 · 先手",
+      vsSecond: "P2 · 后手",
+      bannerOppTurn: "对手回合",
+      bannerP1Turn: "先手 P1 回合",
+      bannerP2Turn: "后手 P2 回合",
+      bannerEvolve: "进化",
+      bannerSuperEvolve: "超进化",
       barrierBlocked: "屏障抵挡",
       revOppPlay: "对手打出",
       revSelfPlay: "打出",
@@ -144,11 +148,15 @@
       oppTurnHtml: "OPP<br/>TURN",
       pvpWaitMulligan: "Waiting for opponent's mulligan…",
       bannerYourTurn: "YOUR TURN",
+      vsYou: "YOU",
+      vsOpponent: "OPPONENT",
+      vsFirst: "P1 · FIRST",
+      vsSecond: "P2 · SECOND",
       bannerOppTurn: "OPPONENT'S TURN",
       bannerP1Turn: "P1 TURN",
       bannerP2Turn: "P2 TURN",
-      bannerEvolve: "✦ EVOLVE",
-      bannerSuperEvolve: "★ SUPER EVOLVE",
+      bannerEvolve: "Evolve",
+      bannerSuperEvolve: "Super Evolve",
       barrierBlocked: "BARRIER",
       revOppPlay: "OPPONENT PLAYED",
       revSelfPlay: "PLAYED",
@@ -256,12 +264,16 @@
       comboLbl: "コンボ",
       oppTurnHtml: "相手<br/>ターン",
       pvpWaitMulligan: "相手のマリガンを待っています……",
-      bannerYourTurn: "YOUR TURN · あなたのターン",
-      bannerOppTurn: "ENEMY TURN · 相手のターン",
+      bannerYourTurn: "あなたのターン",
+      vsYou: "YOU · あなた",
+      vsOpponent: "OPPONENT · 相手",
+      vsFirst: "P1 · 先攻",
+      vsSecond: "P2 · 後攻",
+      bannerOppTurn: "相手のターン",
       bannerP1Turn: "P1 先攻ターン",
       bannerP2Turn: "P2 後攻ターン",
-      bannerEvolve: "✦ EVOLVE · 進化",
-      bannerSuperEvolve: "★ SUPER EVOLVE · 超進化",
+      bannerEvolve: "進化",
+      bannerSuperEvolve: "超進化",
       barrierBlocked: "バリア",
       revOppPlay: "相手のプレイ",
       revSelfPlay: "プレイ",
@@ -447,6 +459,7 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  const OF = window.SVOfficial;
 
   async function apiGet(url) {
     const r = await fetch(url);
@@ -579,6 +592,130 @@
     el.innerHTML = `<span class="vfx-banner-sub">${escapeHtml(sub)}</span><span class="vfx-banner-main">${escapeHtml(main)}</span>`;
     layer.appendChild(el);
     setTimeout(() => el.remove(), 1200);
+  }
+
+  // ================================================================
+  // OFFICIAL ASSET LAYERS: craft battlefield, VS intro, turn & evolve cut-ins
+  // ================================================================
+  let stageCraftKey = "";
+  function applyStageCraft(bottomCraft, topCraft) {
+    const key = `${bottomCraft}|${topCraft}`;
+    if (key === stageCraftKey) return;
+    stageCraftKey = key;
+    const bot = $("sbg-bottom");
+    const top = $("sbg-top");
+    if (bot) bot.style.backgroundImage = `url('${OF.bg(bottomCraft)}')`;
+    if (top) top.style.backgroundImage = `url('${OF.bg(topCraft)}')`;
+    const st = $("stage");
+    st.style.setProperty("--my-craft", OF.color(bottomCraft));
+    st.style.setProperty("--my-glow", OF.glow(bottomCraft));
+    st.style.setProperty("--opp-craft", OF.color(topCraft));
+    st.style.setProperty("--opp-glow", OF.glow(topCraft));
+  }
+
+  function leaderSubtitle(p) {
+    return String(p.name || "").replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
+  }
+
+  function vsIntroKey() {
+    return `byd_vs_${roomId}`;
+  }
+
+  function maybePlayVsIntro(bPid) {
+    if (!state || state.phase !== "MULLIGAN") return;
+    try {
+      if (sessionStorage.getItem(vsIntroKey()) === "1") return;
+      sessionStorage.setItem(vsIntroKey(), "1");
+    } catch {}
+    spawnVsIntro(state.players[bPid], state.players[1 - bPid]);
+  }
+
+  function spawnVsIntro(me, opp) {
+    const box = $("vs-intro");
+    if (!box || !me || !opp) return;
+    const pvp = isPvpMode();
+    const seatLbl = (p) => {
+      if (pvp) return p.player_id === mySeat() ? t("vsYou") : t("vsOpponent");
+      return p.player_id === 0 ? t("vsFirst") : t("vsSecond");
+    };
+    const half = (p, side) => `
+      <div class="vs-half vs-${side}" style="--c:${OF.color(p.craft)};--g:${OF.glow(p.craft)}">
+        <div class="vs-bg" style="background-image:url('${OF.bg(p.craft)}')"></div>
+        <div class="vs-tint"></div>
+        <img class="vs-bust" src="${OF.bust(p.craft)}" alt="" />
+        <div class="vs-plate">
+          <img class="vs-ico" src="${OF.icon(p.craft)}" alt="" />
+          <div class="vs-plate-txt">
+            <span class="vs-seat">${escapeHtml(seatLbl(p))}</span>
+            <strong>${escapeHtml(OF.leaderName(p.craft, currentLang))}</strong>
+            <em>${escapeHtml(leaderSubtitle(p))}</em>
+          </div>
+        </div>
+      </div>`;
+    box.innerHTML = `
+      ${half(me, "left")}
+      ${half(opp, "right")}
+      <div class="vs-seam"></div>
+      <div class="vs-flash"></div>
+      <div class="vs-mark"><span class="vs-v">V</span><span class="vs-s">S</span></div>
+      <img class="vs-wordmark" src="${OF.brand("wordmark")}" alt="" />
+      <button type="button" class="vs-skip">SKIP ›</button>
+    `;
+    box.classList.remove("hidden", "out");
+    void box.offsetWidth;
+    box.classList.add("play");
+    const close = () => {
+      if (!box.classList.contains("play")) return;
+      box.classList.add("out");
+      setTimeout(() => { box.classList.add("hidden"); box.classList.remove("play", "out"); box.innerHTML = ""; }, 520);
+    };
+    box.querySelector(".vs-skip").addEventListener("click", close);
+    setTimeout(() => triggerStageShake(), 620);
+    setTimeout(close, 3300);
+  }
+
+  function spawnTurnBanner(pid, turnNo, label) {
+    const layer = $("vfx-layer");
+    if (!layer || !state) return;
+    const p = state.players[pid];
+    if (!p) return;
+    layer.querySelectorAll(".vfx-banner, .vfx-turn").forEach((b) => b.remove());
+    const mine = pid === bottomPlayerId();
+    const el = document.createElement("div");
+    el.className = "vfx-turn" + (mine ? " mine" : " opp");
+    el.style.setProperty("--c", OF.color(p.craft));
+    el.style.setProperty("--g", OF.glow(p.craft));
+    el.innerHTML = `
+      <div class="vt-band"></div>
+      <div class="vt-streak vt-streak-a"></div>
+      <div class="vt-streak vt-streak-b"></div>
+      <div class="vt-core">
+        <div class="vt-face" style="background-image:url('${OF.face(p.craft)}')"><img src="${OF.icon(p.craft)}" alt="" /></div>
+        <div class="vt-text">
+          <span class="vt-sub">TURN ${turnNo}</span>
+          <span class="vt-main">${escapeHtml(label)}</span>
+        </div>
+      </div>`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1650);
+  }
+
+  function spawnEvolveCutin(u, sevo) {
+    const layer = $("vfx-layer");
+    if (!layer || !u) return;
+    layer.querySelectorAll(".vfx-cutin").forEach((b) => b.remove());
+    const el = document.createElement("div");
+    el.className = "vfx-cutin " + (sevo ? "sevo" : "evo");
+    el.innerHTML = `
+      <div class="vc-strip"><img src="${cardImgUrl(u.base_id, true)}" alt="" /></div>
+      <div class="vc-shine"></div>
+      <div class="vc-text">
+        <span class="vc-sub">${sevo ? "SUPER EVOLVE" : "EVOLVE"}</span>
+        <span class="vc-main">${escapeHtml(u.name || "")}</span>
+        <span class="vc-tag">${escapeHtml(sevo ? t("bannerSuperEvolve") : t("bannerEvolve"))}</span>
+      </div>`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
   }
 
   function spawnCardPlaySlam(ev, curRects, prevRects) {
@@ -751,6 +888,7 @@
     const playedBoardIds = new Set(playEvs.map((e) => e.instance_id).filter((x) => x != null));
 
     // 1. Turn transition banner sweep
+    let turnBannerShown = false;
     if (
       (prev.phase === "MULLIGAN" && next.phase === "MAIN") ||
       (prev.phase === "MAIN" && next.phase === "MAIN" && prev.active_player !== next.active_player)
@@ -760,12 +898,22 @@
       const label = isPvpMode()
         ? (ap === mySeat() ? t("bannerYourTurn") : t("bannerOppTurn"))
         : (ap === 0 ? t("bannerP1Turn") : t("bannerP2Turn"));
-      spawnBanner(`TURN ${tn}`, label);
+      spawnTurnBanner(ap, tn, label);
+      turnBannerShown = true;
     }
 
     // 2. Shadowverse-style Card Play Reveal & Slam-to-Board (staggered cleanly if multiple arrived in one poll)
+    //    When a turn banner is sweeping, wait for it so the reveal is never hidden behind it.
+    const playDelay = turnBannerShown && playEvs.length ? 1250 : 0;
+    if (playDelay) {
+      for (const ev of playEvs) {
+        const isSpellEv = ev.card_type === "SPELL" || ev.play_mode === "ACCELERATE";
+        const tok = ev.instance_id != null && !isSpellEv ? document.querySelector(`.unit-token[data-iid="${ev.instance_id}"]`) : null;
+        if (tok) tok.style.opacity = "0";
+      }
+    }
     playEvs.forEach((ev, idx) => {
-      setTimeout(() => spawnCardPlaySlam(ev, curRects, prevRects), idx * 420);
+      setTimeout(() => spawnCardPlaySlam(ev, captureSceneRects(), prevRects), playDelay + idx * 420);
     });
 
     // 2b. Token / Fanfare bonus summons (units appearing on board that weren't directly played from hand)
@@ -808,7 +956,7 @@
       if (!old) continue;
       const pos = curRects.get("u_" + iid);
       if (!old.super_evolved && u.super_evolved) {
-        spawnBanner(t("bannerSuperEvolve"), u.name, "sevo");
+        spawnEvolveCutin(u, true);
         if (pos) {
           spawnFlare(pos.x, pos.y, "sevo");
           spawnRing(pos.x, pos.y, "sevo");
@@ -818,7 +966,7 @@
           spawnFloatText(pos.x + 28, pos.y - 26, "+3", "buff-sevo");
         }
       } else if (!old.evolved && u.evolved) {
-        spawnBanner(t("bannerEvolve"), u.name, "evo");
+        spawnEvolveCutin(u, false);
         if (pos) {
           spawnFlare(pos.x, pos.y);
           spawnRing(pos.x, pos.y);
@@ -1052,6 +1200,8 @@
     const tPlayer = state.players[tPid];
     const active = state.active_player;
     const godView = pvp ? false : $("god-view").checked;
+    applyStageCraft(bPlayer.craft, tPlayer.craft);
+    maybePlayVsIntro(bPid);
 
     $("btn-undo").disabled = pvp || !state.can_undo;
     $("btn-menu-undo").disabled = pvp || !state.can_undo;
@@ -1149,9 +1299,10 @@
 
         <div class="leader-stage">
           <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
-            <img src="${cardImgUrl(artId)}" alt="${escapeHtml(p.name)}" />
+            <img src="${OF.face(p.craft)}" alt="${escapeHtml(p.name)}" />
             <div class="leader-name-plate">${escapeHtml(shortLeaderName)}</div>
           </div>
+          <img class="leader-craft-ico" src="${OF.icon(p.craft)}" alt="" />
           <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
         </div>
 
@@ -1181,9 +1332,10 @@
 
       <div class="leader-stage">
         <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
-          <img src="${cardImgUrl(artId)}" alt="${escapeHtml(p.name)}" />
+          <img src="${OF.face(p.craft)}" alt="${escapeHtml(p.name)}" />
           <div class="leader-name-plate">${escapeHtml(shortLeaderName)}</div>
         </div>
+        <img class="leader-craft-ico" src="${OF.icon(p.craft)}" alt="" />
         <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
       </div>
 
@@ -1765,6 +1917,12 @@
     }
     const p = state.players[mp];
     $("mulligan-title").textContent = t("mulliganTitle", p.name);
+    const mCard = modal.querySelector(".modal-card");
+    if (mCard) {
+      mCard.style.setProperty("--mull-bg", `url('${OF.bgSmall(p.craft)}')`);
+      mCard.style.setProperty("--mull-bust", `url('${OF.bust(p.craft)}')`);
+      mCard.style.setProperty("--c", OF.color(p.craft));
+    }
     const box = $("mulligan-cards");
     box.innerHTML = "";
     p.hand.forEach((c, idx) => {
@@ -1803,6 +1961,14 @@
     }
     $("gameover-title").textContent = t("winTitle", winner ? winner.name : "");
     $("gameover-reason").textContent = state.win_reason || "";
+    const art = $("gameover-art");
+    if (art && winner) {
+      const lost = isPvpMode() && state.winner !== mySeat();
+      const focus = lost ? state.players[mySeat()] : winner;
+      art.style.setProperty("--go-bg", `url('${OF.bgSmall(focus.craft)}')`);
+      art.innerHTML = `<img class="go-bust" src="${OF.bust(focus.craft, true)}" alt="" />`;
+      art.classList.toggle("lost", lost);
+    }
     modal.classList.remove("hidden");
   }
 
@@ -1851,6 +2017,8 @@
       }
       state = await apiPost(withRoom("/api/new_game"), body);
       lastSeenEventId = (state.events && state.events.length) ? state.events[state.events.length - 1].id : 0;
+      try { sessionStorage.removeItem(vsIntroKey()); } catch {}
+      stageCraftKey = "";
       render();
     } catch (e) {
       setPrompt("⚠ " + e.message);
@@ -2020,6 +2188,11 @@
   });
 
   // ---- Init ----
+  window.__bydVfx = {
+    evolve: (name, baseId, sevo) => spawnEvolveCutin({ name, base_id: baseId }, Boolean(sevo)),
+    turn: (pid, n, label) => spawnTurnBanner(pid, n, label),
+    vs: () => state && spawnVsIntro(state.players[bottomPlayerId()], state.players[1 - bottomPlayerId()]),
+  };
   (async function init() {
     applyI18n();
     try {

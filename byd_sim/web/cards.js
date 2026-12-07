@@ -16,6 +16,7 @@
       rarAll: "全部稀有度", rar1: "铜卡", rar2: "银卡", rar3: "金卡", rar4: "虹卡",
       searchPh: "请输入关键词", btnReset: "全部重置", countPrefix: "共", countSuffix: "张",
       galleryTip: "点击任意卡牌查看高清卡图、进化形态、异画风格与关联衍生卡",
+      heroCards: "卡牌一览",
       btnPrevCard: "‹ 上一张", btnNextCard: "下一张 ›", dtRelated: "关联卡牌",
       metaTrait: "类型：", metaCraft: "职业：", metaSet: "卡包：", metaRarity: "稀有度：", metaCv: "声优：",
       setToken: "衍生", evoBefore: "↻ 进化前", evoBtn: "↻ 进化", noEffect: "（无特殊效果）", noRelated: "无关联衍生卡",
@@ -30,6 +31,7 @@
       rarAll: "All Rarities", rar1: "Bronze", rar2: "Silver", rar3: "Gold", rar4: "Legendary",
       searchPh: "Search keyword", btnReset: "Reset All", countPrefix: "Showing ", countSuffix: " cards",
       galleryTip: "Click any card for HD art, Evolved form, Card Styles, and Related Cards",
+      heroCards: "Card List",
       btnPrevCard: "‹ Prev", btnNextCard: "Next ›", dtRelated: "Related Cards",
       metaTrait: "Trait: ", metaCraft: "Class: ", metaSet: "Set: ", metaRarity: "Rarity: ", metaCv: "VA: ",
       setToken: "Token", evoBefore: "↻ Base", evoBtn: "↻ Evolved", noEffect: "(No special effect)", noRelated: "No related cards",
@@ -44,6 +46,7 @@
       rarAll: "すべて", rar1: "ブロンズ", rar2: "シルバー", rar3: "ゴールド", rar4: "レジェンド",
       searchPh: "キーワードを入力", btnReset: "リセット", countPrefix: "全", countSuffix: "枚",
       galleryTip: "カードをクリックすると詳細・進化後・カードスタイル・関連カードを確認できます",
+      heroCards: "カード一覧",
       btnPrevCard: "‹ 前へ", btnNextCard: "次へ ›", dtRelated: "関連カード",
       metaTrait: "タイプ：", metaCraft: "クラス：", metaSet: "パック：", metaRarity: "レアリティ：", metaCv: "CV：",
       setToken: "トークン", evoBefore: "↻ 進化前", evoBtn: "↻ 進化後", noEffect: "（能力なし）", noRelated: "関連カードなし",
@@ -141,7 +144,10 @@
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "craft-chip" + (selectedCraft === code ? " active" : "");
-      chip.textContent = names[code];
+      const OF = window.SVOfficial;
+      const ico = OF && OF.meta(code) ? `<img class="cc-ico" src="${OF.icon(code)}" alt="" />` : "";
+      chip.innerHTML = `${ico}<span>${esc(names[code])}</span>`;
+      if (OF && OF.meta(code)) chip.style.setProperty("--cc", OF.color(code));
       chip.onclick = () => {
         selectedCraft = code;
         buildControls();
@@ -149,6 +155,62 @@
       };
       bar.appendChild(chip);
     }
+    renderHero();
+  }
+
+  // Official hero band: craft background + leader art + card-pack logo strip
+  function renderHero() {
+    const OF = window.SVOfficial;
+    if (!OF || !$("cg-hero")) return;
+    const setId = $("cg-set").value ? Number($("cg-set").value) : null;
+    const craft = OF.meta(selectedCraft) ? selectedCraft : null;
+    const bgCraft = craft || "PORTAL";
+    $("cg-hero-bg").style.backgroundImage = `url('${OF.bg(bgCraft)}')`;
+    const bust = $("cg-hero-bust");
+    if (craft) {
+      bust.src = OF.bust(craft);
+      bust.classList.remove("hidden");
+    } else {
+      bust.classList.add("hidden");
+    }
+    const setImg = $("cg-hero-set");
+    const logo = setId ? OF.setLogo(setId) : "";
+    if (logo) {
+      setImg.src = logo;
+      setImg.classList.remove("hidden");
+    } else {
+      setImg.classList.add("hidden");
+    }
+    const names = CRAFT_NAMES[currentLang] || CRAFT_NAMES.chs;
+    $("cg-hero-en").textContent = craft ? OF.craftName(craft, "en").toUpperCase() : (setId ? "CARD PACK" : "CARD LIST");
+    $("cg-hero-title").textContent = setId
+      ? (OF.setName(setId, currentLang) || t("heroCards"))
+      : (craft ? names[craft] : t("heroCards"));
+    $("cg-hero").style.setProperty("--hc", craft ? OF.color(craft) : "#00cdff");
+
+    const strip = $("cg-set-strip");
+    if (!strip.dataset.built || strip.dataset.lang !== currentLang) {
+      strip.innerHTML = "";
+      for (const s of OF.SETS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ch-set-btn";
+        b.dataset.setId = String(s.id);
+        b.title = OF.setName(s.id, currentLang);
+        b.innerHTML = `<img src="${OF.setLogo(s.id)}" alt="" loading="lazy" />`;
+        b.onclick = () => {
+          const cur = $("cg-set").value;
+          $("cg-set").value = cur === String(s.id) ? "" : String(s.id);
+          if ($("cg-set").value && $("cg-format").value === "basic") $("cg-format").value = "unlimited";
+          renderGrid();
+          renderHero();
+        };
+        strip.appendChild(b);
+      }
+      strip.dataset.built = "1";
+      strip.dataset.lang = currentLang;
+    }
+    strip.querySelectorAll(".ch-set-btn").forEach((b) => b.classList.toggle("active", setId !== null && b.dataset.setId === String(setId)));
   }
 
   function renderGrid() {
@@ -290,6 +352,15 @@
     cardById = new Map(cat.cards.map((c) => [c.base_id, c]));
     tokenById = new Map(Object.values(cat.tokens || {}).map((x) => [x.base_id, x]));
     applyI18n();
+    if (!initialParamsApplied) {
+      initialParamsApplied = true;
+      const sp = new URLSearchParams(window.location.search);
+      const qCraft = String(sp.get("craft") || "").toUpperCase();
+      if (CRAFT_LIST.includes(qCraft)) selectedCraft = qCraft;
+      buildControls();
+      const qSet = sp.get("set");
+      if (qSet && cat.card_sets.some((s) => String(s.id) === qSet)) $("cg-set").value = qSet;
+    }
     buildControls();
     renderGrid();
     if (!$("modal-detail").classList.contains("hidden")) renderDetail();
@@ -297,7 +368,7 @@
 
   $("cg-lang-select").onchange = (e) => loadData(e.target.value);
   $("cg-format").onchange = renderGrid;
-  $("cg-set").onchange = renderGrid;
+  $("cg-set").onchange = () => { renderGrid(); renderHero(); };
   $("cg-type").onchange = renderGrid;
   $("cg-rarity").onchange = renderGrid;
   $("cg-keyword").oninput = renderGrid;
@@ -312,6 +383,7 @@
     buildControls();
     renderGrid();
   };
+  let initialParamsApplied = false;
 
   $("btn-detail-close").onclick = () => $("modal-detail").classList.add("hidden");
   $("modal-detail").onclick = (e) => { if (e.target === $("modal-detail")) $("modal-detail").classList.add("hidden"); };

@@ -1048,11 +1048,16 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             ct, _ = mimetypes.guess_type(str(fp))
+            if fp.suffix.lower() == ".mp4":
+                ct = "video/mp4"
+            elif fp.suffix.lower() == ".webp":
+                ct = "image/webp"
             raw = fp.read_bytes()
             ct_full = (ct or "application/octet-stream") + (
                 "; charset=utf-8" if (ct or "").startswith("text/") or ct == "application/javascript" else ""
             )
-            self._send_bytes(raw, ct_full)
+            cc = "public, max-age=604800" if rel.startswith(("official/", "assets/")) else "no-store"
+            self._send_bytes(raw, ct_full, cache_control=cc)
 
         def do_POST(self) -> None:
             parsed = urllib.parse.urlsplit(self.path)

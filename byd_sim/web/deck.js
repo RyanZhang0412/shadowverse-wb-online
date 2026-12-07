@@ -22,6 +22,19 @@
     PORTAL: { id: 7, names: { chs: "超越者", en: "Portalcraft", ja: "ネメシス" }, sym: "◈", art: 10174120, color: "#3ad8f5" },
   };
   const CRAFT_ORDER = ["FOREST", "SWORD", "RUNE", "DRAGON", "ABYSS", "HAVEN", "PORTAL"];
+  const OF = window.SVOfficial || null;
+  // Swap the hand-drawn SVG glyphs for the official class emblems everywhere they are used
+  if (OF) {
+    for (const code of Object.keys(CRAFT_SVG)) {
+      CRAFT_SVG[code] = `<img class="craft-ico-img" src="${OF.icon(code)}" alt="" width="22" height="22" />`;
+    }
+  }
+  function paintCraftBackdrop(code) {
+    if (!OF || !OF.meta(code)) return;
+    document.body.style.setProperty("--page-craft-bg", `url('${OF.bg(code)}')`);
+    document.body.style.setProperty("--page-craft", OF.color(code));
+    document.body.classList.add("has-craft-bg");
+  }
   const FORMAT_LABELS = {
     chs: { rotation: "指定系列", unlimited: "无限制", basic: "基础系列" },
     en:  { rotation: "Rotation", unlimited: "Unlimited", basic: "Basic" },
@@ -836,7 +849,7 @@
       <div class="dpc-banner" style="background-image:url('${cardImgUrl(coverId, "list")}')">
         <div class="dpc-top-row">
           <div class="dpc-badges">
-            <span class="dpc-craft-tag">${m.sym} ${escapeHtml(cLabel)}</span>
+            <span class="dpc-craft-tag">${OF && OF.meta(d.craft) ? CRAFT_SVG[d.craft] : m.sym} ${escapeHtml(cLabel)}</span>
             <span class="fmt-pill fmt-${d.format}">${escapeHtml(formatLabel(d.format))}</span>
           </div>
           <span class="dpc-code-pill" title="${escapeHtml(t("codeTitle"))}">#${escapeHtml(d.short_code)}</span>
@@ -957,8 +970,14 @@
       const m = CRAFT_META[code];
       const cname = craftName(code);
       const btn = document.createElement("button");
-      btn.className = "craft-pick-card" + (setupCraft === code ? " selected" : "");
-      btn.innerHTML = `
+      btn.className = "craft-pick-card" + (setupCraft === code ? " selected" : "") + (OF ? " official-tab" : "");
+      btn.innerHTML = OF
+        ? `
+        <img class="cp-tab cp-off" src="${OF.selectOff(code)}" alt="" />
+        <img class="cp-tab cp-on" src="${OF.selectOn(code)}" alt="" />
+        <strong>${escapeHtml(cname)}</strong>
+      `
+        : `
         <img src="${cardImgUrl(m.art)}" alt="${escapeHtml(cname)}" />
         <span class="cp-sym" style="color:${m.color}">${CRAFT_SVG[code]}</span>
         <strong>${escapeHtml(cname)}</strong>
@@ -969,6 +988,7 @@
       };
       grid.appendChild(btn);
     }
+    paintCraftBackdrop(setupCraft);
   }
 
   // ==================== EDITOR INITIALIZATION & FILTERING ====================
@@ -1347,6 +1367,7 @@
     $("sb-craft-emblem").innerHTML = CRAFT_SVG[editor.craft] || CRAFT_SVG.PORTAL;
     $("sb-craft-emblem").style.color = cm.color;
     $("sb-craft-name").textContent = craftName(editor.craft);
+    paintCraftBackdrop(editor.craft);
 
     if ($("sb-format-hex")) $("sb-format-hex").className = `fmt-dot fmt-dot-${editor.format}`;
     const fmtBadge = $("sb-format-badge");
@@ -2067,7 +2088,11 @@
           return;
         }
       }
-      if (sp.get("view") === "setup") {
+      const qCraft = String(sp.get("craft") || "").toUpperCase();
+      if (CRAFT_META[qCraft]) {
+        setupCraft = qCraft;
+        showView("setup");
+      } else if (sp.get("view") === "setup") {
         showView("setup");
       } else {
         showView("portal");

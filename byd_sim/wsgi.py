@@ -228,11 +228,15 @@ def create_wsgi_app(
             if not str(fp).startswith(str(WEB_DIR.resolve())) or not fp.is_file():
                 return _resp(start_response, b"Not Found", "text/plain; charset=utf-8", status=404)
             ct, _ = mimetypes.guess_type(str(fp))
+            if fp.suffix.lower() == ".mp4":
+                ct = "video/mp4"
+            elif fp.suffix.lower() == ".webp":
+                ct = "image/webp"
             raw = fp.read_bytes()
             ct_full = (ct or "application/octet-stream") + (
                 "; charset=utf-8" if (ct or "").startswith("text/") or ct == "application/javascript" else ""
             )
-            cc = "public, max-age=86400" if rel.startswith("assets/") else "no-store"
+            cc = "public, max-age=604800" if rel.startswith(("assets/", "official/")) else "no-store"
             return _resp(start_response, b"" if method == "HEAD" else raw, ct_full, cache_control=cc)
 
         if method == "POST":

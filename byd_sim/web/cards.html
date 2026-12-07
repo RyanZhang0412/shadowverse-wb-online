@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/official/craft/icon/portal.png" />
   <title>Shadowverse: Worlds Beyond — 卡牌一览</title>
   <link rel="stylesheet" href="/deck.css" />
   <style>
@@ -50,12 +51,12 @@
       max-width: 100%;
     }
   </style>
+  <link rel="stylesheet" href="/official-pages.css" />
 </head>
 <body class="cards-page">
   <header class="site-header">
     <a href="/" class="sv-logo" style="text-decoration:none;">
-      <span class="sv-logo-top">SHADOWVERSE</span>
-      <span class="sv-logo-bot">WORLDS <i class="sv-star">✦</i> BEYOND</span>
+      <img class="sv-logo-img" src="/official/brand/header-logo.webp" alt="Shadowverse: Worlds Beyond" />
     </a>
     <nav class="site-nav">
       <a href="/" class="site-nav-link" style="text-decoration:none;" data-i18n="navHome">首页</a>
@@ -71,6 +72,18 @@
       </select>
     </div>
   </header>
+
+  <!-- Official craft / card-pack hero band -->
+  <section class="cards-hero" id="cg-hero">
+    <div class="ch-bg" id="cg-hero-bg"></div>
+    <img class="ch-bust" id="cg-hero-bust" alt="" />
+    <div class="ch-copy">
+      <img class="ch-set" id="cg-hero-set" alt="" />
+      <span class="ch-en" id="cg-hero-en">CARD LIST</span>
+      <h1 id="cg-hero-title" data-i18n="heroCards">卡牌一览</h1>
+    </div>
+    <div class="ch-sets" id="cg-set-strip"></div>
+  </section>
 
   <!-- Official Filter Toolbar -->
   <section class="cards-toolbar">
@@ -159,6 +172,7 @@
     </div>
   </div>
 
+  <script src="/official.js"></script>
   <script src="/cards.js"></script>
 </body>
 </html>
