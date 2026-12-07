@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadowverse: Worlds Beyond — 牌组编辑器</title>
+  <link rel="stylesheet" href="/deck.css" />
+</head>
+<body>
+  <!-- ==================== VIEW 1: DECK PORTAL (1:1 Official ?format_1 Style) ==================== -->
+  <div id="view-portal" class="view-screen">
+    <header class="site-header">
+      <div class="sv-logo" id="btn-logo-home">
+        <span class="sv-logo-top">SHADOWVERSE</span>
+        <span class="sv-logo-bot">WORLDS <i class="sv-star">✦</i> BEYOND</span>
+      </div>
+      <nav class="site-nav">
+        <a href="/" class="site-nav-link" style="text-decoration:none;" data-i18n="navHome">首页</a>
+        <a href="/cards" class="site-nav-link" style="text-decoration:none;" data-i18n="navCards">卡牌</a>
+        <button class="site-nav-link active" data-nav="portal" data-i18n="navMyDecks">我的牌组</button>
+        <button class="site-nav-link" data-nav="setup" data-i18n="navBuild">制作牌组</button>
+        <button class="site-nav-link site-nav-battle" id="btn-portal-battle" data-i18n="navBattle">⚔ 进入对战桌</button>
+      </nav>
+      <div class="site-header-right">
+        <select class="lang-select" data-lang-select title="切换语言 / Language / 言語">
+          <option value="chs">🌐 简体中文</option>
+          <option value="en">🌐 English</option>
+          <option value="ja">🌐 日本語</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Official Key-Visual Hero (#kv) -->
+    <section class="kv-banner kv-portal">
+      <div class="kv-bg-art"></div>
+      <div class="kv-inner">
+        <h1 class="kv-title" data-i18n="heroTitle">牌组编辑器</h1>
+        <p class="kv-sub" data-i18n="heroDesc">收录全 11 弹官方最新卡池（982 张卡牌 · 原版高清卡图），自由配卡、永久本地存档、牌组代码互导，一键带入对战桌。</p>
+      </div>
+    </section>
+
+    <main class="contents-wrapper">
+      <!-- Official 2-Column Primary Action Banners (.button-banners) -->
+      <section class="button-banners">
+        <button id="btn-hero-create" class="action-banner action-banner-create">
+          <div class="ab-art ab-art-create"></div>
+          <div class="ab-copy">
+            <strong data-i18n="btnCreateNew">制作新牌组</strong>
+            <small data-i18n="btnCreateSub">按形式与职业自由构筑 40 张牌组</small>
+          </div>
+          <span class="ab-arrow">›</span>
+        </button>
+        <div class="action-banner action-banner-code">
+          <div class="ab-art ab-art-code"></div>
+          <div class="ab-code-inner">
+            <div class="ab-code-title" data-i18n="codeImportTitle">输入牌组代码进行编辑</div>
+            <div class="ab-code-row">
+              <input id="portal-code-input" type="text" data-i18n-ph="codeInputPh" placeholder="输入 4 位本地码或 BYD1-... 代码" />
+              <button id="btn-portal-code-go" class="sv-btn sv-btn-primary" data-i18n="btnConfirm">决定</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Popular / My Decks Section Header + Official Format Tabs -->
+      <section class="portal-section">
+        <div class="section-top-bar">
+          <div class="section-heading-group">
+            <h2 class="sv-heading"><span data-i18n="secMyDecks">我的牌组一览</span> <span id="my-deck-count" class="count-chip">0</span></h2>
+            <button id="btn-section-new" class="sv-btn sv-btn-sm sv-btn-primary" data-i18n="btnNewShort">+ 新建牌组</button>
+          </div>
+          <div class="format-tabs" id="portal-format-tabs">
+            <button class="fmt-tab active" data-fmt="all" data-i18n="fmtAll">全部形式</button>
+            <button class="fmt-tab" data-fmt="rotation" data-i18n="fmtRotation">指定系列</button>
+            <button class="fmt-tab" data-fmt="unlimited" data-i18n="fmtUnlimited">无限制</button>
+            <button class="fmt-tab" data-fmt="basic" data-i18n="fmtBasic">基础系列</button>
+          </div>
+        </div>
+
+        <!-- Official 7-Craft Filter Bar -->
+        <div class="craft-strip" id="portal-craft-strip"></div>
+
+        <!-- My Saved Decks Grid -->
+        <div id="my-decks-grid" class="deck-cards-grid"></div>
+      </section>
+
+      <!-- Built-in Preset Showcase Decks -->
+      <section class="portal-section portal-section-presets">
+        <div class="section-top-bar">
+          <h2 class="sv-heading" data-i18n="secPresets">内置示范牌组（完整实战脚本）</h2>
+          <span class="section-hint" data-i18n="secPresetsHint">可直接进入对战，或点击「复制到我的牌组」自由微调</span>
+        </div>
+        <div id="preset-decks-grid" class="deck-cards-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== VIEW 2: FORMAT & CRAFT SETUP (1:1 Official /build Style) ==================== -->
+  <div id="view-setup" class="view-screen hidden">
+    <header class="site-header">
+      <div class="sv-logo" id="btn-setup-back-home">
+        <span class="sv-logo-top">SHADOWVERSE</span>
+        <span class="sv-logo-bot">WORLDS <i class="sv-star">✦</i> BEYOND</span>
+      </div>
+      <nav class="site-nav">
+        <a href="/" class="site-nav-link" style="text-decoration:none;" data-i18n="navHome">首页</a>
+        <a href="/cards" class="site-nav-link" style="text-decoration:none;" data-i18n="navCards">卡牌</a>
+        <button class="site-nav-link" data-nav="portal" data-i18n="navMyDecks">我的牌组</button>
+        <button class="site-nav-link active" data-nav="setup" data-i18n="navBuild">制作牌组</button>
+        <button class="site-nav-link site-nav-battle" id="btn-setup-battle" data-i18n="navBattle">⚔ 进入对战桌</button>
+      </nav>
+      <div class="site-header-right">
+        <select class="lang-select" data-lang-select title="切换语言 / Language / 言語">
+          <option value="chs">🌐 简体中文</option>
+          <option value="en">🌐 English</option>
+          <option value="ja">🌐 日本語</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="kv-banner kv-setup">
+      <div class="kv-bg-art"></div>
+      <div class="kv-inner">
+        <span class="kv-eyebrow" data-i18n="heroTitle">牌组编辑器</span>
+        <h1 class="kv-title" data-i18n="navBuild">制作牌组</h1>
+      </div>
+    </section>
+
+    <main class="contents-wrapper setup-wrapper">
+      <!-- Format Selection (.select-format) -->
+      <section class="setup-block">
+        <div class="setup-block-head">
+          <h2 class="sv-heading" data-i18n="setupChooseFmt">选择形式</h2>
+        </div>
+        <div class="setup-formats" id="setup-format-grid">
+          <button class="setup-fmt-card selected" data-fmt="rotation">
+            <span class="fmt-hex fmt-hex-rotation">
+              <svg viewBox="0 0 32 32" width="34" height="34"><polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,7 24,11.5 24,20.5 16,25 8,20.5 8,11.5" fill="currentColor" opacity="0.28"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg>
+            </span>
+            <strong data-i18n="fmtRotation">指定系列</strong>
+            <small data-i18n="fmtRotDesc">最新指定卡池（516 张可用）</small>
+          </button>
+          <button class="setup-fmt-card" data-fmt="unlimited">
+            <span class="fmt-hex fmt-hex-unlimited">
+              <svg viewBox="0 0 32 32" width="34" height="34"><polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5,16 C9.5,12.8 13.5,12.8 16,16 C18.5,19.2 22.5,19.2 22.5,16 C22.5,12.8 18.5,12.8 16,16 C13.5,19.2 9.5,19.2 9.5,16 Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            </span>
+            <strong data-i18n="fmtUnlimited">无限制</strong>
+            <small data-i18n="fmtUnlDesc">全系列全部卡牌（887 张可用）</small>
+          </button>
+          <button class="setup-fmt-card" data-fmt="basic">
+            <span class="fmt-hex fmt-hex-basic">
+              <svg viewBox="0 0 32 32" width="34" height="34"><polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,8 22,16 16,24 10,16" fill="currentColor" opacity="0.45"/></svg>
+            </span>
+            <strong data-i18n="fmtBasic">基础系列</strong>
+            <small data-i18n="fmtBasDesc">基础卡牌限定（56 张可用）</small>
+          </button>
+          <div class="setup-fmt-card locked">
+            <span class="fmt-hex fmt-hex-locked">
+              <svg viewBox="0 0 32 32" width="34" height="34"><polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2"/><path d="M12,15 V12 a4,4 0 0 1 8,0 v3 M10,15 h12 v9 H10 Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <strong data-i18n="fmtNoBan">无禁止</strong>
+            <small data-i18n="fmtNoBanDesc">出现禁止·限制卡牌后将会解锁</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Craft Emblem Selection (.select-class) -->
+      <section class="setup-block">
+        <div class="setup-block-head">
+          <h2 class="sv-heading" data-i18n="setupChooseCraft">选择职业</h2>
+        </div>
+        <div class="setup-crafts" id="setup-craft-grid"></div>
+        <div class="setup-cta-row">
+          <button id="btn-start-build" class="sv-btn sv-btn-cta" data-i18n="btnCreateNew">制作新牌组</button>
+        </div>
+      </section>
+
+      <hr class="gold-divider" />
+
+      <!-- Official 2-Column Edit Existing Deck / Code Import (.edit-deck) -->
+      <section class="edit-deck-section">
+        <h2 class="sv-heading edit-deck-heading" data-i18n="setupCodeTitle">通过牌组代码导入编辑</h2>
+        <div class="edit-deck-cols">
+          <div class="edit-deck-col">
+            <p class="edit-deck-label" data-i18n="secMyDecks">我的牌组一览</p>
+            <button id="btn-setup-goto-mine" class="sv-btn sv-btn-cta-sm" data-i18n="navMyDecks">我的牌组</button>
+          </div>
+          <div class="edit-deck-vsep"></div>
+          <div class="edit-deck-col edit-deck-col-code">
+            <p class="edit-deck-label" data-i18n="codeImportTitle">输入牌组代码进行编辑</p>
+            <div class="setup-code-row">
+              <input id="setup-code-input" type="text" data-i18n-ph="codeInputPh" placeholder="请输入 4 位本地代码或 BYD1-... 便携码" />
+              <button id="btn-setup-code-go" class="sv-btn sv-btn-primary setup-code-btn" data-i18n="btnConfirm">决定</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== VIEW 3: ACTIVE DECK EDITOR (1:1 Official /build_edit) ==================== -->
+  <div id="view-editor" class="view-screen editor-screen hidden">
+    <!-- Left Workspace (Topbar + Detailed Search Drawer + Card Grid) -->
+    <div class="editor-main-col">
+      <!-- Official 70px Top Bar (#deckbuild-header) -->
+      <header class="editor-topbar">
+        <button id="btn-editor-back" class="etb-back-btn" title="返回牌组大厅">
+          <svg viewBox="0 0 16 24" width="12" height="18"><path d="M11 4 L4 12 L11 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <div class="etb-logo" id="btn-editor-logo">
+          <span class="sv-logo-top">SHADOWVERSE</span>
+          <span class="sv-logo-bot">WORLDS <i class="sv-star">✦</i> BEYOND</span>
+        </div>
+
+        <div class="etb-controls">
+          <!-- Neutral + Class Icon Toggles -->
+          <div class="etb-toggles">
+            <button id="tog-neutral" class="etb-icon-tog active" title="中立 / Neutral">
+              <span class="tog-svg" id="tog-neutral-svg"></span>
+            </button>
+            <button id="tog-class" class="etb-icon-tog active" title="职业 / Class">
+              <span class="tog-svg" id="tog-class-icon"></span>
+              <span id="tog-class-name" class="sr-only">超越者</span>
+            </button>
+          </div>
+
+          <div class="etb-vsep"></div>
+
+          <!-- Format Select with Hex Icon -->
+          <div class="etb-format-wrap">
+            <span id="ed-format-hex" class="fmt-dot fmt-dot-rotation">⬡</span>
+            <select id="ed-format-select" class="etb-select">
+              <option value="rotation" data-i18n="fmtRotation">指定系列</option>
+              <option value="unlimited" data-i18n="fmtUnlimited">无限制</option>
+              <option value="basic" data-i18n="fmtBasic">基础系列</option>
+            </select>
+          </div>
+
+          <div class="etb-vsep"></div>
+
+          <!-- Keyword Search Input -->
+          <div class="search-input-wrap">
+            <span class="search-ico">
+              <svg viewBox="0 0 20 20" width="14" height="14"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13 L17.5 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <input id="ed-keyword" type="text" data-i18n-ph="searchPh" placeholder="请输入关键词" />
+          </div>
+
+          <!-- Official Crimson Reset + Steel-Blue Search -->
+          <button id="btn-filter-reset" class="sv-btn sv-btn-crimson etb-btn" data-i18n="btnResetAll">全部重置</button>
+          <button id="btn-filter-apply" class="sv-btn sv-btn-primary etb-btn" data-i18n="btnSearch">搜索</button>
+
+          <div class="etb-vsep"></div>
+
+          <!-- Official Sliders Toggle Button (40x30) -->
+          <button id="btn-detail-drawer" class="etb-sliders-btn" title="详细搜索 / Detailed Filters">
+            <svg viewBox="0 0 24 20" width="18" height="15">
+              <line x1="2" y1="4" x2="22" y2="4" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="8" cy="4" r="2.2" fill="#203b4d" stroke="currentColor" stroke-width="1.6"/>
+              <line x1="2" y1="10" x2="22" y2="10" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="16" cy="10" r="2.2" fill="#203b4d" stroke="currentColor" stroke-width="1.6"/>
+              <line x1="2" y1="16" x2="22" y2="16" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="10" cy="16" r="2.2" fill="#203b4d" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+            <span id="filter-active-dot" class="filter-dot hidden"></span>
+          </button>
+
+          <!-- Language Switcher -->
+          <select class="lang-select lang-select-compact" data-lang-select title="切换语言 / Language / 言語">
+            <option value="chs">🌐 简体中文</option>
+            <option value="en">🌐 English</option>
+            <option value="ja">🌐 日本語</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Official Collapsible Detailed Search Drawer (Exact 2-column match to official screenshot!) -->
+      <section id="detail-search-drawer" class="detail-drawer hidden">
+        <div class="dd-two-col">
+          <!-- Left Column: Card Packs Scrollbox + Attack / Health Ranges -->
+          <div class="dd-left-col">
+            <div class="dd-row-head">
+              <span class="dd-lbl" data-i18n="ddSets">卡包</span>
+              <button type="button" class="dd-reset-pill" data-reset="sets" data-i18n="ddReset">重置 ×</button>
+            </div>
+            <div id="dd-sets" class="dd-sets-box"></div>
+
+            <div class="dd-stat-row">
+              <span class="dd-lbl" data-i18n="statAtk">攻击力</span>
+              <div class="dd-stat-inputs">
+                <select id="f-atk-min" class="dd-sel"></select>
+                <span class="dd-tilde">~</span>
+                <select id="f-atk-max" class="dd-sel"></select>
+              </div>
+            </div>
+            <div class="dd-stat-row">
+              <span class="dd-lbl" data-i18n="statLife">生命值</span>
+              <div class="dd-stat-inputs">
+                <select id="f-life-min" class="dd-sel"></select>
+                <span class="dd-tilde">~</span>
+                <select id="f-life-max" class="dd-sel"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Green PP Cost Orbs, Type, Rarity, Trait/Keyword, Style Toggle -->
+          <div class="dd-right-col">
+            <div class="dd-line">
+              <span class="dd-lbl dd-lbl-fixed" data-i18n="ddCost">费用</span>
+              <div id="dd-costs" class="dd-cost-orbs"></div>
+              <button type="button" class="dd-reset-pill" data-reset="costs" data-i18n="ddReset">重置 ×</button>
+            </div>
+
+            <div class="dd-line">
+              <span class="dd-lbl dd-lbl-fixed" data-i18n="ddType">种类</span>
+              <div class="dd-checks-inline">
+                <label class="dd-chk"><input type="checkbox" name="f-type" value="FOLLOWER" checked /><span data-i18n="typeFollower">随从</span></label>
+                <label class="dd-chk"><input type="checkbox" name="f-type" value="SPELL" checked /><span data-i18n="typeSpell">法术</span></label>
+                <label class="dd-chk"><input type="checkbox" name="f-type" value="AMULET" checked /><span data-i18n="typeAmulet">护符</span></label>
+              </div>
+              <button type="button" class="dd-reset-pill" data-reset="types" data-i18n="ddReset">重置 ×</button>
+            </div>
+
+            <div class="dd-line">
+              <span class="dd-lbl dd-lbl-fixed" data-i18n="ddRarity">稀有度</span>
+              <div class="dd-checks-inline">
+                <label class="dd-chk"><input type="checkbox" name="f-rarity" value="1" checked /><span data-i18n="rar1">铜卡</span></label>
+                <label class="dd-chk"><input type="checkbox" name="f-rarity" value="2" checked /><span data-i18n="rar2">银卡</span></label>
+                <label class="dd-chk"><input type="checkbox" name="f-rarity" value="3" checked /><span data-i18n="rar3">金卡</span></label>
+                <label class="dd-chk"><input type="checkbox" name="f-rarity" value="4" checked /><span data-i18n="rar4">虹卡</span></label>
+              </div>
+              <button type="button" class="dd-reset-pill" data-reset="rarities" data-i18n="ddReset">重置 ×</button>
+            </div>
+
+            <div class="dd-bottom-grid">
+              <div class="dd-meta-col">
+                <div class="dd-meta-row">
+                  <span class="dd-lbl dd-lbl-fixed" data-i18n="metaTraitShort">类型</span>
+                  <select id="f-tribe" class="dd-sel dd-sel-grow"></select>
+                </div>
+                <div class="dd-meta-row">
+                  <span class="dd-lbl dd-lbl-fixed" data-i18n="metaSkillShort">能力关键词</span>
+                  <select id="f-skill" class="dd-sel dd-sel-grow"></select>
+                </div>
+              </div>
+              <div class="dd-extra-col">
+                <label class="dd-chk"><input type="checkbox" id="f-only-style" /><span data-i18n="ddOnlyStyle">仅显示拥有卡牌风格的卡牌</span></label>
+                <label class="dd-chk"><input type="checkbox" id="f-only-scripted" /><span data-i18n="ddOnlyScripted">仅显示已编写完整对战脚本的卡牌</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button id="btn-drawer-close" class="dd-close-handle" title="收起详细搜索">▲</button>
+      </section>
+
+      <!-- Card Catalog Canvas (#card-list-container) -->
+      <section class="catalog-pane">
+        <div class="catalog-bar">
+          <div class="catalog-count"><span data-i18n="countPrefix">共</span><strong id="ed-result-count">0</strong><span data-i18n="countSuffix">张</span></div>
+          <div class="catalog-tip" data-i18n="catalogTip">左键卡面 +1 · 右键 -1 · 点击放大镜查看详情/进化/异画</div>
+        </div>
+        <div id="ed-card-grid" class="card-grid"></div>
+      </section>
+    </div>
+
+    <!-- Official Full-Height Right Deck Sidebar (#deck-container, 274px, gold left border) -->
+    <aside class="deck-sidebar">
+      <div class="sb-header">
+        <div class="sb-identity">
+          <div class="sb-craft-line">
+            <span id="sb-craft-emblem" class="sb-craft-emblem"></span>
+            <strong id="sb-craft-name">超越者</strong>
+          </div>
+          <div class="sb-format-row">
+            <span id="sb-format-hex" class="fmt-dot fmt-dot-rotation">⬡</span>
+            <span id="sb-format-badge" class="sb-format-text">指定系列</span>
+          </div>
+        </div>
+        <div class="sb-head-btns">
+          <button id="btn-sb-import" class="sb-icon-btn" title="通过代码导入">⇩</button>
+          <button id="btn-sb-battle" class="sb-icon-btn sb-battle-btn" title="使用此牌组对战">⚔</button>
+        </div>
+      </div>
+
+      <div class="sb-deck-title-bar">
+        <span id="sb-deck-name-preview">新牌组（未保存）</span>
+        <span id="sb-short-code-tag" class="sb-code-tag hidden"></span>
+      </div>
+
+      <!-- Analytics Block: Official 8-bar Lime Mana Curve + N/40 Counter + Colored Type Counts -->
+      <div class="sb-analytics">
+        <div class="mana-curve" id="sb-mana-curve"></div>
+        <div class="sb-summary">
+          <div id="sb-total-counter" class="sb-total-counter">
+            <span class="sb-deck-icon">❖</span>
+            <strong id="sb-count-num">0</strong>
+            <span class="sb-count-max">/ 40</span>
+          </div>
+          <div class="sb-type-list">
+            <div class="tl-follower"><span data-i18n="typeFollower">随从</span><strong id="sb-type-follower">0</strong></div>
+            <div class="tl-spell"><span data-i18n="typeSpell">法术</span><strong id="sb-type-spell">0</strong></div>
+            <div class="tl-amulet"><span data-i18n="typeAmulet">护符</span><strong id="sb-type-amulet">0</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Format Illegal Warning Banner -->
+      <div id="sb-illegal-bar" class="sb-illegal-bar hidden">
+        <span id="sb-illegal-text">含非指定系列卡牌</span>
+        <button id="btn-strip-illegal" class="btn-mini-red" data-i18n="btnStripIllegal">一键移除</button>
+      </div>
+
+      <!-- Full-Bleed Flush Scrollable Deck Rows -->
+      <div id="sb-deck-list" class="sb-deck-list"></div>
+
+      <!-- Official Flush Edge-to-Edge Dual Footer (41% Reset / 59% Save) -->
+      <div class="sb-footer">
+        <button id="btn-clear-all" class="sb-foot-btn sb-foot-red" data-i18n="btnClearAll">全部删除</button>
+        <button id="btn-save-open" class="sb-foot-btn sb-foot-teal">暂时保存牌组</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL: CARD DETAIL (1:1 Official Style) ==================== -->
+  <div id="modal-detail" class="modal-backdrop hidden">
+    <div class="detail-dialog">
+      <button id="btn-detail-close" class="gold-close-btn" title="关闭">✕</button>
+      <div class="detail-main-col">
+        <div class="detail-title-bar">
+          <h2 id="dt-name">卡牌名称</h2>
+        </div>
+        <div id="dt-meta" class="detail-meta-strip"></div>
+        <div class="detail-content-row">
+          <div class="detail-art-col">
+            <div class="detail-img-frame">
+              <img id="dt-img" src="" alt="" />
+            </div>
+            <div class="detail-art-controls">
+              <button id="btn-dt-evo" class="sv-btn sv-btn-slate hidden">↻ 进化</button>
+              <div id="dt-style-bar" class="dt-style-bar hidden">
+                <button id="btn-dt-style-prev" class="style-arrow">‹</button>
+                <span id="dt-style-label">默认风格</span>
+                <button id="btn-dt-style-next" class="style-arrow">›</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-text-col">
+            <div class="detail-skill-box">
+              <div id="dt-skill" class="dt-skill-text"></div>
+              <div id="dt-specific-boxes" class="dt-specific-boxes"></div>
+              <div id="dt-flavour" class="dt-flavour-text"></div>
+            </div>
+            <div class="detail-bottom-bar">
+              <div class="detail-nav-arrows">
+                <button id="btn-dt-prev" class="sv-btn sv-btn-slate dt-nav-btn" data-i18n="btnPrevCard">‹ 上一张</button>
+                <button id="btn-dt-next" class="sv-btn sv-btn-slate dt-nav-btn" data-i18n="btnNextCard">下一张 ›</button>
+              </div>
+              <div id="dt-stepper" class="dt-stepper">
+                <button id="btn-dt-minus" class="circle-step-btn">−</button>
+                <span id="dt-qty" class="step-qty">0</span>
+                <button id="btn-dt-plus" class="circle-step-btn">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Rail: Linked Cards (关联卡牌) -->
+      <aside id="dt-related-rail" class="detail-related-rail">
+        <div class="rail-head">
+          <span data-i18n="dtRelated">关联卡牌</span>
+          <small id="dt-related-count">0 张</small>
+        </div>
+        <div id="dt-related-list" class="rail-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SAVE DECK & DECK CODE ==================== -->
+  <div id="modal-save" class="modal-backdrop hidden">
+    <div class="save-dialog">
+      <button id="btn-save-close" class="gold-close-btn" title="关闭">✕</button>
+      <div class="dialog-head">
+        <h2 id="sv-title">保存牌组</h2>
+        <span id="sv-status-badge" class="sv-status-badge">40 / 40</span>
+      </div>
+
+      <div class="sv-body">
+        <div class="sv-section-lbl" data-i18n="svCoverHint">点击下方任意卡牌设为牌组封面（当前封面带金框）</div>
+        <div id="sv-thumb-grid" class="sv-thumb-grid"></div>
+
+        <div class="sv-form-row">
+          <div class="sv-field">
+            <label for="sv-name-input"><span data-i18n="svDeckName">牌组名称</span> <small id="sv-name-len">0 / 24</small></label>
+            <input id="sv-name-input" type="text" maxlength="24" data-i18n-ph="svNamePh" placeholder="请将字数控制在 24 字以内" />
+          </div>
+          <label id="sv-save-as-wrap" class="sv-check hidden">
+            <input type="checkbox" id="sv-save-as-new" />
+            <span data-i18n="svSaveAsNew">另存为新牌组（不覆盖原牌组）</span>
+          </label>
+        </div>
+
+        <div id="sv-code-box" class="sv-code-box hidden">
+          <div class="sv-code-row" id="sv-short-code-row">
+            <span data-i18n="svShortCodeLbl">4 位本地快捷码：</span>
+            <code id="sv-short-code-val">----</code>
+            <button type="button" class="sv-btn sv-btn-sm sv-btn-primary" data-copy="sv-short-code-val" data-i18n="btnCopy">复制</button>
+          </div>
+          <div class="sv-code-row">
+            <span data-i18n="svPortableCodeLbl">便携分享代码：</span>
+            <input id="sv-portable-code-val" type="text" readonly />
+            <button type="button" class="sv-btn sv-btn-sm sv-btn-primary" data-copy="sv-portable-code-val" data-i18n="btnCopy">复制</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-foot">
+        <button id="btn-sv-issue-code" class="sv-btn sv-btn-slate" data-i18n="btnIssueCode">发行牌组代码</button>
+        <div class="dialog-foot-right">
+          <button id="btn-sv-battle" class="sv-btn sv-btn-gold hidden" data-i18n="btnSaveBattle">⚔ 保存并进入对战</button>
+          <button id="btn-sv-submit" class="sv-btn sv-btn-primary" data-i18n="btnSaveDeck">保存牌组</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLEAR ALL CONFIRM ==================== -->
+  <div id="modal-clear" class="modal-backdrop hidden">
+    <div class="confirm-dialog">
+      <button id="btn-clear-close" class="gold-close-btn">✕</button>
+      <h3 data-i18n="clrTitle">删除牌组内的所有卡牌</h3>
+      <p data-i18n="clrDesc">确定要删除当前牌组内的所有卡牌吗？</p>
+      <div class="confirm-actions">
+        <button id="btn-clear-cancel" class="sv-btn sv-btn-slate" data-i18n="btnCancel">取消</button>
+        <button id="btn-clear-confirm" class="sv-btn sv-btn-crimson" data-i18n="btnDelete">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK BATTLE LAUNCHER ==================== -->
+  <div id="modal-battle" class="modal-backdrop hidden">
+    <div class="confirm-dialog battle-dialog">
+      <button id="btn-battle-close" class="gold-close-btn">✕</button>
+      <h3 data-i18n="btTitle">选择对战双方牌组</h3>
+      <p class="battle-sub" data-i18n="btSub">仅显示已满 40 张且符合规则的牌组（含你的自建牌组与内置预设）。</p>
+      <div class="battle-pick-form">
+        <label>
+          <span data-i18n="btP1">P1 先手牌组（下方）</span>
+          <select id="bt-deck0" class="dd-sel dd-sel-grow"></select>
+        </label>
+        <label>
+          <span data-i18n="btP2">P2 后手牌组（上方）</span>
+          <select id="bt-deck1" class="dd-sel dd-sel-grow"></select>
+        </label>
+      </div>
+      <div class="confirm-actions">
+        <button id="btn-battle-cancel" class="sv-btn sv-btn-slate" data-i18n="btnCancel">取消</button>
+        <button id="btn-battle-launch" class="sv-btn sv-btn-primary" data-i18n="btLaunch">⚔ 立即开始对战</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORT CODE ==================== -->
+  <div id="modal-import" class="modal-backdrop hidden">
+    <div class="confirm-dialog">
+      <button id="btn-import-close" class="gold-close-btn">✕</button>
+      <h3 data-i18n="impTitle">导入牌组代码</h3>
+      <p data-i18n="impDesc">输入 4 位本地牌组码或 BYD1-... 便携代码以载入当前编辑器：</p>
+      <input id="imp-code-input" class="imp-input" type="text" data-i18n-ph="impPh" placeholder="例如 A7K2 或 BYD1-..." />
+      <div class="confirm-actions">
+        <button id="btn-import-cancel" class="sv-btn sv-btn-slate" data-i18n="btnCancel">取消</button>
+        <button id="btn-import-confirm" class="sv-btn sv-btn-primary" data-i18n="btnLoadDeck">载入牌组</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/deck.js"></script>
+</body>
+</html>

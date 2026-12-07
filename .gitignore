@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Local runtime state & caches
+byd_sim/cache/
+byd_sim/saved_decks.json
+runtime_state/
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+.env
+.env.*
+
+# Large static card image dumps & deployment staging (host separately via CDN / public_html/card_assets)
+official_cards/images/
+official_cards/fetch_report.json
+site_assets/
+deploy/
+
+# Local research / reverse-engineering scratch directories (excluded from public web-app repo)
+_unpack/
+_tools/
+_research/
+_ai_history/
+tools/
+engine/
+Claude outputs/
+.claude/
+cards_latest.json
+scrape_card.py
+tests/test_engine_c1.py
+tests/test_effects_c2.py
+tests/test_real_match_replay.py
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

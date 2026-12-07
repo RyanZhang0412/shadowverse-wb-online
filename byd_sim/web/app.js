@@ -1,0 +1,2063 @@
+(() => {
+  const LS_DECKS_KEY = "byd_sim_my_decks_v1";
+  const LS_LANG_KEY = "byd_sim_lang";
+  const LANG_IMG_FOLDER = { chs: "chs", en: "eng", ja: "jpn" };
+
+  function normalizeLang(v) {
+    const s = String(v || "").toLowerCase();
+    if (s === "en" || s === "eng") return "en";
+    if (s === "ja" || s === "jp" || s === "jpn") return "ja";
+    return "chs";
+  }
+
+  let currentLang = normalizeLang(
+    new URLSearchParams(window.location.search).get("lang") || localStorage.getItem(LS_LANG_KEY) || "chs"
+  );
+
+  const I18N = {
+    chs: {
+      htmlLang: "zh-CN",
+      pageTitle: "Shadowverse: Worlds Beyond — 离线对战桌",
+      btnDeckBuilder: "❖ 牌组",
+      btnExitShort: "⏻ 退出",
+      btnExitMatch: "退出对局",
+      exitModalTitle: "退出当前对局",
+      exitModalDesc: "确定要退出当前对局并返回主界面吗？",
+      exitModalPvpDesc: "线上联机模式中退出对局将直接判负并通知对手，确定要退出吗？",
+      btnExitConfirm: "确认退出",
+      btnBackHome: "返回主界面",
+      comboLbl: "连击数",
+      oppTurnHtml: "对手<br/>回合",
+      pvpWaitMulligan: "等待对手完成起手换牌……",
+      bannerYourTurn: "YOUR TURN · 你的回合",
+      bannerOppTurn: "ENEMY TURN · 对手回合",
+      bannerP1Turn: "P1 TURN · 先手回合",
+      bannerP2Turn: "P2 TURN · 后手回合",
+      bannerEvolve: "✦ EVOLVE · 进化",
+      bannerSuperEvolve: "★ SUPER EVOLVE · 超进化",
+      barrierBlocked: "屏障抵挡",
+      revOppPlay: "对手打出",
+      revSelfPlay: "打出",
+      revSpell: "法术发动",
+      revEnhance: "爆能强化",
+      revAccel: "激奏",
+      revCryst: "结晶",
+      revEngage: "启动护符",
+      revFuse: "创造物融合",
+      battleLog: "战场纪录",
+      btnCancelSel: "取消选择",
+      hkEndTurn: "回合结束",
+      hkUndo: "撤回",
+      menuTitle: "对局菜单与设置",
+      menuRoomLbl: "当前房间（发链接可与好友同桌联机）",
+      btnCopyRoom: "🔗 复制房间链接",
+      btnNewRoom: "+ 新房间",
+      menuDeck0: "P1 先手卡组（下方）",
+      menuDeck1: "P2 后手卡组（上方）",
+      menuGodView: "双明牌模式（显示双方手牌，方便双人左右互搏）",
+      menuAutoFlip: "自动切换上下视角（默认关闭，固定 P1 下 / P2 上）",
+      menuDeckEditor: "❖ 牌组编辑器",
+      btnUndoStep: "↶ 撤回一步",
+      btnRestartGame: "重开对局",
+      mulliganSub: "点击想要换回牌库的卡牌（可多选，不选则全部保留），确认后开始对局。",
+      btnMulliganOk: "确认换牌",
+      btnCancel: "取消",
+      btnFuseConfirm: "执行融合",
+      btnUndoPlain: "撤回一步",
+      btnPlayAgain: "再来一局",
+      // Dynamic
+      reqFailed: "请求失败",
+      opIllegal: "操作非法",
+      costLbl: "费用",
+      atkLbl: "攻击",
+      lifeLbl: "生命",
+      cdLbl: "倒数",
+      spellboost: "魔力增幅",
+      sbaGauge: "奥义槽",
+      stackLbl: "叠层",
+      accelReady: "激奏可用",
+      crystReady: "结晶可用",
+      superEvoTag: " · ★超进化",
+      evoTag: " · ✦已进化",
+      noEffect: "（无特殊效果）",
+      faithMeta: (v) => `信仰 · 当前信仰值 ${v}`,
+      faithFallback: "主战者区域信仰效果",
+      crestMeta: (cd) => `纹章${cd !== null ? ` · 剩余倒数 ${cd}` : " · 永久"}`,
+      crestFallback: "主战者纹章效果",
+      turnStatus: (pid, t) => `P${pid + 1} 回合 · 第 ${t} 回合`,
+      waitingOpp: "等待回应",
+      mulliganing: "换牌中",
+      gameEnded: "对局结束",
+      emptyCrest: "空纹章槽（最多 5 个）",
+      turnWaitHtml: "等待<br/>中",
+      turnEndHtml: "回合<br/>结束",
+      turnP2EndHtml: "P2<br/>结束",
+      bonusTitle: "后手专属额外 PP（T1-5 可用 1 次，T6+ 可用 1 次）",
+      fuseBtn: "⚡融合",
+      fuseTitle: "点击进行创造物融合",
+      accelBadge: "激奏",
+      crystBadge: "结晶",
+      earthShort: "土",
+      evidShort: "证",
+      evoPop: "✦ 进化",
+      sevoPop: "★ 超进化",
+      engPop: "⚡ 启动",
+      hintAttack: "点击红框目标发起攻击",
+      hintEvo: "点击上方按钮进化 / 超进化",
+      hintEng: "点击上方按钮【启动】护符",
+      hintJoin: "，或",
+      promptUnit: (name, msg) => `『${name}』：${msg}`,
+      promptPlayTarget: (name) => `打出『${name}』：请选择红框高亮目标`,
+      promptModeTitle: (name) => `${name} — 请选择模式`,
+      promptSevo1: (name) => `『${name}』超进化：请选择第 1 个要破坏的敌方随从`,
+      promptSevo2: "超进化：请选择第 2 个要破坏的敌方随从",
+      promptEvoTarget: (name, isEvo) => `『${name}』${isEvo ? "进化" : "超进化"}：请选择目标`,
+      promptEngTarget: (name) => `【启动】『${name}』：请选择红框高亮目标`,
+      fuseModalTitle: (name) => `创造物融合 — 主体：${name}`,
+      fuseHintMulti: "可多选素材：费用合计 1→毁灭α，2→毁灭β，≥3→毁灭γ（α集齐β+γ→卓越Ω）",
+      fuseHintSingle: "选择 1 张创造物护符进行融合变身",
+      costUnit: "费",
+      pickedMat: "✓ 已选素材",
+      clickPick: "点击选中",
+      mulliganTitle: (name) => `${name} — 起手换牌`,
+      mullReplace: "⇄ 将替换",
+      mullKeep: "保留",
+      winTitle: (name) => `🏆 ${name} 获胜！`,
+      tagPreset: "[预设] ",
+      tagMine: "[我的] ",
+      roomCopied: (url) => `✓ 房间链接已复制：${url}`,
+      roomManual: (id) => `房间号：${id}（请手动复制地址栏链接）`,
+      typeNames: { FOLLOWER: "随从", SPELL: "法术", AMULET: "护符", AMULET_COUNTDOWN: "护符" },
+    },
+    en: {
+      htmlLang: "en",
+      pageTitle: "Shadowverse: Worlds Beyond — Battle Tabletop",
+      btnDeckBuilder: "❖ Decks",
+      btnExitShort: "⏻ Exit",
+      btnExitMatch: "Exit Match",
+      exitModalTitle: "Exit Match",
+      exitModalDesc: "Leave the current match and return to Home?",
+      exitModalPvpDesc: "Leaving an Online PvP match forfeits the game and notifies your opponent. Continue?",
+      btnExitConfirm: "Exit",
+      btnBackHome: "Back to Home",
+      comboLbl: "Combo",
+      oppTurnHtml: "OPP<br/>TURN",
+      pvpWaitMulligan: "Waiting for opponent's mulligan…",
+      bannerYourTurn: "YOUR TURN",
+      bannerOppTurn: "OPPONENT'S TURN",
+      bannerP1Turn: "P1 TURN",
+      bannerP2Turn: "P2 TURN",
+      bannerEvolve: "✦ EVOLVE",
+      bannerSuperEvolve: "★ SUPER EVOLVE",
+      barrierBlocked: "BARRIER",
+      revOppPlay: "OPPONENT PLAYED",
+      revSelfPlay: "PLAYED",
+      revSpell: "SPELL",
+      revEnhance: "ENHANCE",
+      revAccel: "ACCELERATE",
+      revCryst: "CRYSTALLIZE",
+      revEngage: "ENGAGE",
+      revFuse: "FUSION",
+      battleLog: "Battle Log",
+      btnCancelSel: "Cancel",
+      hkEndTurn: "End Turn",
+      hkUndo: "Undo",
+      menuTitle: "Match Menu & Settings",
+      menuRoomLbl: "Current Room (share link to play together)",
+      btnCopyRoom: "🔗 Copy Room Link",
+      btnNewRoom: "+ New Room",
+      menuDeck0: "P1 Going 1st Deck (Bottom)",
+      menuDeck1: "P2 Going 2nd Deck (Top)",
+      menuGodView: "Open Hands (show both hands for solo testing)",
+      menuAutoFlip: "Auto-flip perspective (off by default: P1 bottom / P2 top)",
+      menuDeckEditor: "❖ Deck Builder",
+      btnUndoStep: "↶ Undo",
+      btnRestartGame: "Restart Match",
+      mulliganSub: "Click cards to redraw (optional), then confirm to begin.",
+      btnMulliganOk: "Confirm",
+      btnCancel: "Cancel",
+      btnFuseConfirm: "Fuse",
+      btnUndoPlain: "Undo",
+      btnPlayAgain: "Play Again",
+      reqFailed: "Request failed",
+      opIllegal: "Illegal action",
+      costLbl: "Cost",
+      atkLbl: "ATK",
+      lifeLbl: "DEF",
+      cdLbl: "CD",
+      spellboost: "Spellboost",
+      sbaGauge: "Skybound",
+      stackLbl: "Stack",
+      accelReady: "Accelerate Ready",
+      crystReady: "Crystallize Ready",
+      superEvoTag: " · ★Super-Evolved",
+      evoTag: " · ✦Evolved",
+      noEffect: "(No special effect)",
+      faithMeta: (v) => `Faith · Value ${v}`,
+      faithFallback: "Leader Faith effect",
+      crestMeta: (cd) => `Crest${cd !== null ? ` · Countdown ${cd}` : " · Permanent"}`,
+      crestFallback: "Leader Crest effect",
+      turnStatus: (pid, t) => `P${pid + 1} Turn · Turn ${t}`,
+      waitingOpp: "Waiting",
+      mulliganing: "Mulligan",
+      gameEnded: "Match Over",
+      emptyCrest: "Empty Crest Slot (max 5)",
+      turnWaitHtml: "WAIT",
+      turnEndHtml: "END<br/>TURN",
+      turnP2EndHtml: "P2<br/>END",
+      bonusTitle: "Going-2nd Bonus PP (1x T1-5, 1x T6+)",
+      fuseBtn: "⚡Fuse",
+      fuseTitle: "Artifact Fusion",
+      accelBadge: "Accel",
+      crystBadge: "Cryst",
+      earthShort: "E",
+      evidShort: "Ev",
+      evoPop: "✦ Evolve",
+      sevoPop: "★ Super Evo",
+      engPop: "⚡ Engage",
+      hintAttack: "click a red-highlighted target to attack",
+      hintEvo: "click Evolve / Super Evolve above",
+      hintEng: "click Engage above",
+      hintJoin: ", or ",
+      promptUnit: (name, msg) => `${name}: ${msg}`,
+      promptPlayTarget: (name) => `Play ${name}: select a highlighted target`,
+      promptModeTitle: (name) => `${name} — Choose Mode`,
+      promptSevo1: (name) => `${name} Super-Evolve: select 1st enemy follower`,
+      promptSevo2: "Super-Evolve: select 2nd enemy follower",
+      promptEvoTarget: (name, isEvo) => `${name} ${isEvo ? "Evolve" : "Super-Evolve"}: select target`,
+      promptEngTarget: (name) => `Engage ${name}: select a highlighted target`,
+      fuseModalTitle: (name) => `Artifact Fusion — Host: ${name}`,
+      fuseHintMulti: "Select materials (total cost 1→α, 2→β, ≥3→γ; α+β+γ→Ω)",
+      fuseHintSingle: "Select 1 Artifact amulet material to fuse",
+      costUnit: "PP",
+      pickedMat: "✓ Selected",
+      clickPick: "Click to pick",
+      mulliganTitle: (name) => `${name} — Mulligan`,
+      mullReplace: "⇄ Redraw",
+      mullKeep: "Keep",
+      winTitle: (name) => `🏆 ${name} Wins!`,
+      tagPreset: "[Preset] ",
+      tagMine: "[Mine] ",
+      roomCopied: (url) => `✓ Room link copied: ${url}`,
+      roomManual: (id) => `Room: ${id} (copy URL from address bar)`,
+      typeNames: { FOLLOWER: "Follower", SPELL: "Spell", AMULET: "Amulet", AMULET_COUNTDOWN: "Amulet" },
+    },
+    ja: {
+      htmlLang: "ja",
+      pageTitle: "Shadowverse: Worlds Beyond — バトル卓",
+      btnDeckBuilder: "❖ デッキ",
+      btnExitShort: "⏻ 退出",
+      btnExitMatch: "バトル退出",
+      exitModalTitle: "バトルを終了",
+      exitModalDesc: "現在のバトルを終了してホームに戻りますか？",
+      exitModalPvpDesc: "オンライン対戦から退出すると敗北となり相手へ通知されます。退出しますか？",
+      btnExitConfirm: "退出する",
+      btnBackHome: "ホームへ戻る",
+      comboLbl: "コンボ",
+      oppTurnHtml: "相手<br/>ターン",
+      pvpWaitMulligan: "相手のマリガンを待っています……",
+      bannerYourTurn: "YOUR TURN · あなたのターン",
+      bannerOppTurn: "ENEMY TURN · 相手のターン",
+      bannerP1Turn: "P1 先攻ターン",
+      bannerP2Turn: "P2 後攻ターン",
+      bannerEvolve: "✦ EVOLVE · 進化",
+      bannerSuperEvolve: "★ SUPER EVOLVE · 超進化",
+      barrierBlocked: "バリア",
+      revOppPlay: "相手のプレイ",
+      revSelfPlay: "プレイ",
+      revSpell: "スペル",
+      revEnhance: "エンハンス",
+      revAccel: "アクセラレート",
+      revCryst: "結晶",
+      revEngage: "アクト",
+      revFuse: "融合",
+      battleLog: "バトルログ",
+      btnCancelSel: "キャンセル",
+      hkEndTurn: "ターン終了",
+      hkUndo: "戻す",
+      menuTitle: "バトルメニュー・設定",
+      menuRoomLbl: "現在のルーム（URL共有で対戦可能）",
+      btnCopyRoom: "🔗 ルームURLコピー",
+      btnNewRoom: "+ 新規ルーム",
+      menuDeck0: "P1 先攻デッキ（下側）",
+      menuDeck1: "P2 後攻デッキ（上側）",
+      menuGodView: "両手札公開モード（一人回し用）",
+      menuAutoFlip: "視点自動反転（デフォルトOFF：P1下 / P2上）",
+      menuDeckEditor: "❖ デッキ編成",
+      btnUndoStep: "↶ 1手戻す",
+      btnRestartGame: "再戦する",
+      mulliganSub: "引き直すカードをクリックして選択し、決定を押してください。",
+      btnMulliganOk: "決定",
+      btnCancel: "キャンセル",
+      btnFuseConfirm: "融合する",
+      btnUndoPlain: "1手戻す",
+      btnPlayAgain: "もう一度遊ぶ",
+      reqFailed: "リクエスト失敗",
+      opIllegal: "不正な操作",
+      costLbl: "コスト",
+      atkLbl: "攻撃",
+      lifeLbl: "体力",
+      cdLbl: "CD",
+      spellboost: "スペルブースト",
+      sbaGauge: "奥義",
+      stackLbl: "スタック",
+      accelReady: "アクセラレート可",
+      crystReady: "結晶可",
+      superEvoTag: " · ★超進化",
+      evoTag: " · ✦進化済",
+      noEffect: "（能力なし）",
+      faithMeta: (v) => `信仰 · 現在値 ${v}`,
+      faithFallback: "リーダー信仰効果",
+      crestMeta: (cd) => `クレスト${cd !== null ? ` · 残り ${cd}` : " · 永続"}`,
+      crestFallback: "リーダークレスト効果",
+      turnStatus: (pid, t) => `P${pid + 1} ターン · ${t} ターン目`,
+      waitingOpp: "待機中",
+      mulliganing: "マリガン中",
+      gameEnded: "バトル終了",
+      emptyCrest: "空きクレスト枠（最大5）",
+      turnWaitHtml: "待機<br/>中",
+      turnEndHtml: "ターン<br/>終了",
+      turnP2EndHtml: "P2<br/>終了",
+      bonusTitle: "後攻エクストラPP（1-5Tに1回、6T以降に1回）",
+      fuseBtn: "⚡融合",
+      fuseTitle: "アーティファクト融合",
+      accelBadge: "アクセラ",
+      crystBadge: "結晶",
+      earthShort: "土",
+      evidShort: "証",
+      evoPop: "✦ 進化",
+      sevoPop: "★ 超進化",
+      engPop: "⚡ アクト",
+      hintAttack: "赤枠の対象をクリックして攻撃",
+      hintEvo: "上のボタンで進化 / 超進化",
+      hintEng: "上のボタンでアクト",
+      hintJoin: "、または",
+      promptUnit: (name, msg) => `「${name}」：${msg}`,
+      promptPlayTarget: (name) => `「${name}」をプレイ：対象を選択してください`,
+      promptModeTitle: (name) => `${name} — モード選択`,
+      promptSevo1: (name) => `「${name}」超進化：1体目の相手フォロワーを選択`,
+      promptSevo2: "超進化：2体目の相手フォロワーを選択",
+      promptEvoTarget: (name, isEvo) => `「${name}」${isEvo ? "進化" : "超進化"}：対象を選択`,
+      promptEngTarget: (name) => `アクト「${name}」：対象を選択`,
+      fuseModalTitle: (name) => `アーティファクト融合 — 本体：${name}`,
+      fuseHintMulti: "素材を選択（合計コスト 1→α / 2→β / 3以上→γ、α+β+γ→Ω）",
+      fuseHintSingle: "融合するアーティファクトを選択",
+      costUnit: "PP",
+      pickedMat: "✓ 選択中",
+      clickPick: "クリックで選択",
+      mulliganTitle: (name) => `${name} — マリガン`,
+      mullReplace: "⇄ 引き直す",
+      mullKeep: "キープ",
+      winTitle: (name) => `🏆 ${name} の勝利！`,
+      tagPreset: "[公式] ",
+      tagMine: "[マイ] ",
+      roomCopied: (url) => `✓ ルームURLをコピーしました：${url}`,
+      roomManual: (id) => `ルーム：${id}（アドレスバーからコピーしてください）`,
+      typeNames: { FOLLOWER: "フォロワー", SPELL: "スペル", AMULET: "アミュレット", AMULET_COUNTDOWN: "アミュレット" },
+    },
+  };
+
+  function t(key, ...args) {
+    const dict = I18N[currentLang] || I18N.chs;
+    const val = dict[key] ?? I18N.chs[key] ?? key;
+    return typeof val === "function" ? val(...args) : val;
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = t("htmlLang");
+    document.title = t("pageTitle");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    const sel = $("lang-select");
+    if (sel) sel.value = currentLang;
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  let runtimeCfg = { card_img_base_url: "", card_img_ext: "webp", cloud_mode: false, img_map: {} };
+  let roomId = urlParams.get("room") || "default";
+  let pvpSeatParam = urlParams.has("seat") ? Number(urlParams.get("seat")) : null;
+  let pvpToken = sessionStorage.getItem(`byd_room_token_${roomId}`) || sessionStorage.getItem("byd_pvp_token") || "";
+  let state = null;
+  let lastSeenEventId = 0;
+  let decks = [];
+  let pending = null;
+  let mulliganPicked = new Set();
+  let fusionCtx = null;
+
+  function isPvpMode() {
+    return Boolean((state && state.pvp_mode) || urlParams.get("mode") === "pvp");
+  }
+
+  function mySeat() {
+    if (state && typeof state.viewer_seat === "number") return state.viewer_seat;
+    if (typeof pvpSeatParam === "number" && !Number.isNaN(pvpSeatParam)) return pvpSeatParam;
+    const saved = sessionStorage.getItem(`byd_room_seat_${roomId}`);
+    return saved !== null ? Number(saved) : 0;
+  }
+
+  function cardImgUrl(baseId, evolved = false) {
+    const base = runtimeCfg.card_img_base_url;
+    if (base && runtimeCfg.img_map) {
+      const m = runtimeCfg.img_map[String(baseId)];
+      const ext = runtimeCfg.card_img_ext || "webp";
+      const prefix = currentLang === "chs" ? base : `${base}/${LANG_IMG_FOLDER[currentLang] || "chs"}`;
+      if (m) {
+        const h = evolved ? (m.evo || m.card) : m.card;
+        if (h) return `${prefix}/card/${h}.${ext}`;
+      }
+    }
+    const q = [`lang=${encodeURIComponent(currentLang)}`];
+    if (evolved) q.push("variant=evo");
+    return `/api/card_img/${baseId}?${q.join("&")}`;
+  }
+
+  function loadLocalUserDecks() {
+    try {
+      const raw = localStorage.getItem(LS_DECKS_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter((d) => d && d.id && !d.is_preset) : [];
+    } catch { return []; }
+  }
+
+  function withRoom(url) {
+    const params = [];
+    if (roomId && roomId !== "default") params.push(`room=${encodeURIComponent(roomId)}`);
+    if (pvpToken) params.push(`token=${encodeURIComponent(pvpToken)}`);
+    params.push(`lang=${encodeURIComponent(currentLang)}`);
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}${params.join("&")}`;
+  }
+
+  function withLang(url) {
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}lang=${encodeURIComponent(currentLang)}`;
+  }
+
+  // Signature character portrait card IDs for all 7 Craft Leader medallions
+  const LEADER_ART = {
+    FOREST: 10114110, // 自然妖精公主·阿丽雅
+    SWORD:  10124110, // 雷维翁的迅雷·阿尔贝尔
+    RUNE:   10134110, // 五行之巅·久苑
+    DRAGON: 10144120, // 霸道的龙翼·法露特
+    ABYSS:  10154110, // 奔放的狱焰·凯尔贝洛斯
+    HAVEN:  10164120, // 纯白圣女·贞德
+    PORTAL: 10174120, // 迈进之心·奥契丝
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  async function apiGet(url) {
+    const r = await fetch(url);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || t("reqFailed"));
+    return data;
+  }
+
+  async function apiPost(url, body = {}) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || t("opIllegal"));
+    return data;
+  }
+
+  // ================================================================
+  // OFFICIAL-STYLE REAL-TIME BATTLE VFX ENGINE
+  // ================================================================
+  function captureSceneRects() {
+    const map = new Map();
+    document.querySelectorAll(".unit-token[data-iid]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      map.set("u_" + el.dataset.iid, { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r });
+    });
+    document.querySelectorAll(".leader-portrait[data-leader]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      map.set("l_" + el.dataset.leader, { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r });
+    });
+    return map;
+  }
+
+  function triggerStageShake() {
+    const st = $("stage");
+    if (!st) return;
+    st.classList.remove("vfx-shake");
+    void st.offsetWidth;
+    st.classList.add("vfx-shake");
+  }
+
+  function spawnRing(x, y, variant = "") {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "vfx-ring" + (variant ? " " + variant : "");
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 680);
+  }
+
+  function spawnFlare(x, y, variant = "") {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "vfx-flare" + (variant ? " " + variant : "");
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 640);
+  }
+
+  function spawnSlash(x, y) {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "vfx-slash";
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 420);
+  }
+
+  function spawnSparks(x, y, count = 10, variant = "", spread = 78) {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const dist = spread * (0.45 + Math.random() * 0.75);
+      const sp = document.createElement("div");
+      sp.className = "vfx-spark" + (variant ? " " + variant : "");
+      sp.style.left = `${x}px`;
+      sp.style.top = `${y}px`;
+      sp.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
+      sp.style.setProperty("--dy", `${Math.sin(ang) * dist}px`);
+      layer.appendChild(sp);
+      setTimeout(() => sp.remove(), 600);
+    }
+  }
+
+  function spawnFloatText(x, y, text, variant = "") {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "vfx-float-num" + (variant ? " " + variant : "");
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.textContent = text;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 960);
+  }
+
+  function spawnBolt(x1, y1, x2, y2, variant = "", onArrive = null) {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "vfx-bolt" + (variant ? " " + variant : "");
+    el.style.left = `${x1}px`;
+    el.style.top = `${y1}px`;
+    layer.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.transform = `translate(${x2 - x1}px, ${y2 - y1}px) scale(1.25)`;
+    });
+    setTimeout(() => {
+      el.style.opacity = "0";
+      if (onArrive) onArrive();
+      setTimeout(() => el.remove(), 160);
+    }, 330);
+  }
+
+  function spawnBanner(sub, main, variant = "") {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    layer.querySelectorAll(".vfx-banner").forEach((b) => b.remove());
+    const el = document.createElement("div");
+    el.className = "vfx-banner" + (variant ? " " + variant : "");
+    el.innerHTML = `<span class="vfx-banner-sub">${escapeHtml(sub)}</span><span class="vfx-banner-main">${escapeHtml(main)}</span>`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+
+  function spawnCardPlaySlam(ev, curRects, prevRects) {
+    const layer = $("vfx-layer");
+    if (!layer || !ev || !ev.base_id) return;
+
+    const isBottom = ev.player === bottomPlayerId();
+    const isOpp = !isBottom;
+    const isSpell = ev.card_type === "SPELL" || ev.play_mode === "ACCELERATE";
+    const isEnh = ev.play_mode === "ENHANCE";
+
+    const modeTag =
+      ev.play_mode === "ENHANCE" ? t("revEnhance") :
+      ev.play_mode === "ACCELERATE" ? t("revAccel") :
+      ev.play_mode === "CRYSTALLIZE" ? t("revCryst") :
+      isSpell ? t("revSpell") : "";
+    const whoTag = isOpp ? t("revOppPlay") : t("revSelfPlay");
+    const fullTag = modeTag ? `${whoTag} · ${modeTag}` : whoTag;
+
+    // Origin near player's hand
+    const startX = isOpp ? window.innerWidth * 0.28 : window.innerWidth * 0.50;
+    const startY = isOpp ? 64 : window.innerHeight - 85;
+    // Clear showcase position (left-of-center so the whole board remains visible!)
+    const showX = isOpp ? Math.max(185, window.innerWidth * 0.24) : Math.max(185, window.innerWidth * 0.24);
+    const showY = isOpp ? window.innerHeight * 0.34 : window.innerHeight * 0.58;
+
+    const el = document.createElement("div");
+    el.className = "vfx-play-reveal" + (isOpp ? " opp" : "") + (isSpell ? " spell" : "") + (isEnh ? " enhance" : "");
+    el.innerHTML = `
+      <div class="vfx-reveal-tag">${escapeHtml(fullTag)}</div>
+      <img class="vfx-reveal-img" src="${cardImgUrl(ev.base_id)}" alt="${escapeHtml(ev.card_name || "")}" />
+      <div class="vfx-reveal-name">${escapeHtml(ev.card_name || "")}</div>
+    `;
+    el.style.opacity = "0";
+    el.style.transform = `translate(${startX}px, ${startY}px) scale(0.42)`;
+    layer.appendChild(el);
+
+    // Stage 1: Pop out from hand to showcase spot so player clearly sees what was played!
+    requestAnimationFrame(() => {
+      el.style.transition = "transform 0.26s cubic-bezier(0.18, 1.25, 0.32, 1), opacity 0.18s ease";
+      el.style.opacity = "1";
+      el.style.transform = `translate(${showX}px, ${showY}px) scale(${isOpp ? 1.04 : 0.92})`;
+    });
+
+    const boardPos = ev.instance_id != null ? curRects.get("u_" + ev.instance_id) : null;
+    const holdMs = isOpp ? (isSpell ? 920 : 720) : (isSpell ? 460 : 260);
+    // Keep the newly summoned board token invisible until the revealed card physically slams onto its slot!
+    const preUnitEl = (boardPos && !isSpell) ? document.querySelector(`.unit-token[data-iid="${ev.instance_id}"]`) : null;
+    if (preUnitEl) {
+      preUnitEl.style.opacity = "0";
+      preUnitEl.style.transition = "opacity 0.08s ease";
+    }
+
+    // Stage 2: Slam onto the board slot (followers/amulets) OR fire spell energy bolt!
+    setTimeout(() => {
+      if (boardPos && !isSpell) {
+        el.style.transition = "transform 0.25s cubic-bezier(0.55, 0.04, 0.72, 0.98), opacity 0.22s ease";
+        el.style.transform = `translate(${boardPos.x}px, ${boardPos.y}px) scale(0.48)`;
+        el.style.opacity = "0.25";
+        setTimeout(() => {
+          el.remove();
+          const unitEl = document.querySelector(`.unit-token[data-iid="${ev.instance_id}"]`) || preUnitEl;
+          if (unitEl) {
+            unitEl.style.opacity = "";
+            unitEl.classList.remove("vfx-slam-land");
+            void unitEl.offsetWidth;
+            unitEl.classList.add("vfx-slam-land");
+          }
+          spawnFlare(boardPos.x, boardPos.y);
+          spawnRing(boardPos.x, boardPos.y);
+          spawnSparks(boardPos.x, boardPos.y, 12, "", 76);
+        }, 240);
+      } else {
+        // Spell / Accelerate / immediately-merged card -> arcane burst + bolt to target!
+        spawnRing(showX, showY, isEnh ? "" : "cyan");
+        spawnSparks(showX, showY, 10, isEnh ? "" : "cyan", 66);
+        const dstPos = ev.target_id === -1
+          ? curRects.get("l_" + (1 - ev.player))
+          : (ev.target_id != null ? (curRects.get("u_" + ev.target_id) || prevRects.get("u_" + ev.target_id)) : { x: window.innerWidth * 0.5, y: isOpp ? window.innerHeight * 0.58 : window.innerHeight * 0.36 });
+        if (dstPos) {
+          spawnBolt(showX, showY, dstPos.x, dstPos.y, "", () => {
+            spawnRing(dstPos.x, dstPos.y, "cyan");
+            spawnSparks(dstPos.x, dstPos.y, 12, "cyan", 78);
+          });
+        }
+        el.style.transition = "transform 0.24s ease, opacity 0.24s ease";
+        el.style.transform = `translate(${showX}px, ${showY - 18}px) scale(1.14)`;
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 260);
+      }
+    }, holdMs);
+  }
+
+  function hideTargetArrow() {
+    $("vfx-arrow-path")?.classList.add("hidden");
+    $("vfx-arrow-head")?.classList.add("hidden");
+    $("vfx-arrow-ring")?.classList.add("hidden");
+  }
+
+  function updateTargetArrow(clientX, clientY) {
+    if (!pending) { hideTargetArrow(); return; }
+    let srcEl = null;
+    if (pending.sourceId != null) {
+      srcEl = document.querySelector(`.unit-token[data-iid="${pending.sourceId}"]`);
+    } else if (pending.handIndex != null) {
+      srcEl = document.querySelector(`.sv-hand-card[data-hidx="${pending.handIndex}"][data-owner="${pending.player}"]`);
+    }
+    if (!srcEl) { hideTargetArrow(); return; }
+    const r = srcEl.getBoundingClientRect();
+    const x1 = r.left + r.width / 2;
+    const y1 = r.top + r.height / 2;
+    const x2 = clientX;
+    const y2 = clientY;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 24) { hideTargetArrow(); return; }
+    // Graceful upward-arched quadratic Bezier curve
+    const cx = (x1 + x2) / 2;
+    const cy = Math.min(y1, y2) - Math.min(110, dist * 0.22);
+
+    const path = $("vfx-arrow-path");
+    const head = $("vfx-arrow-head");
+    const ring = $("vfx-arrow-ring");
+    if (!path || !head || !ring) return;
+
+    path.setAttribute("d", `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+    path.classList.remove("hidden");
+
+    // Tangent angle at end of quadratic Bezier: vector from (cx, cy) -> (x2, y2)
+    const ang = Math.atan2(y2 - cy, x2 - cx);
+    const hl = 18;
+    const hw = 10;
+    const p1x = x2 + Math.cos(ang) * 4;
+    const p1y = y2 + Math.sin(ang) * 4;
+    const p2x = x2 - Math.cos(ang) * hl + Math.cos(ang + Math.PI / 2) * hw;
+    const p2y = y2 - Math.sin(ang) * hl + Math.sin(ang + Math.PI / 2) * hw;
+    const p3x = x2 - Math.cos(ang) * hl + Math.cos(ang - Math.PI / 2) * hw;
+    const p3y = y2 - Math.sin(ang) * hl + Math.sin(ang - Math.PI / 2) * hw;
+    head.setAttribute("points", `${p1x},${p1y} ${p2x},${p2y} ${p3x},${p3y}`);
+    head.classList.remove("hidden");
+
+    ring.setAttribute("cx", String(x2));
+    ring.setAttribute("cy", String(y2));
+    ring.classList.remove("hidden");
+  }
+
+  window.addEventListener("pointermove", (ev) => {
+    if (pending) updateTargetArrow(ev.clientX, ev.clientY);
+  });
+
+  function playTransitionVfx(prev, next, action, prevRects) {
+    if (!prev || !next) return;
+    const curRects = captureSceneRects();
+    const prevUnits = new Map();
+    const nextUnits = new Map();
+    for (const p of prev.players || []) for (const u of p.board || []) prevUnits.set(u.instance_id, { u, pid: p.player_id });
+    for (const p of next.players || []) for (const u of p.board || []) nextUnits.set(u.instance_id, { u, pid: p.player_id });
+
+    // Extract newly occurred structured events (works identically for BOTH local & remote PvP opponent moves!)
+    const allEvs = next.events || [];
+    const newEvents = allEvs.filter((e) => e.id > lastSeenEventId);
+    if (allEvs.length) {
+      lastSeenEventId = Math.max(lastSeenEventId, allEvs[allEvs.length - 1].id);
+    }
+    const playEvs = newEvents.filter((e) => e.type === "PLAY_CARD");
+    const atkEvs = newEvents.filter((e) => e.type === "ATTACK");
+    const engEvs = newEvents.filter((e) => e.type === "ENGAGE");
+    const fuseEvs = newEvents.filter((e) => e.type === "FUSE");
+    const playedBoardIds = new Set(playEvs.map((e) => e.instance_id).filter((x) => x != null));
+
+    // 1. Turn transition banner sweep
+    if (
+      (prev.phase === "MULLIGAN" && next.phase === "MAIN") ||
+      (prev.phase === "MAIN" && next.phase === "MAIN" && prev.active_player !== next.active_player)
+    ) {
+      const ap = next.active_player;
+      const tn = next.players[ap]?.turn_count || 1;
+      const label = isPvpMode()
+        ? (ap === mySeat() ? t("bannerYourTurn") : t("bannerOppTurn"))
+        : (ap === 0 ? t("bannerP1Turn") : t("bannerP2Turn"));
+      spawnBanner(`TURN ${tn}`, label);
+    }
+
+    // 2. Shadowverse-style Card Play Reveal & Slam-to-Board (staggered cleanly if multiple arrived in one poll)
+    playEvs.forEach((ev, idx) => {
+      setTimeout(() => spawnCardPlaySlam(ev, curRects, prevRects), idx * 420);
+    });
+
+    // 2b. Token / Fanfare bonus summons (units appearing on board that weren't directly played from hand)
+    for (const [iid] of nextUnits.entries()) {
+      if (!prevUnits.has(iid) && !playedBoardIds.has(iid)) {
+        const pos = curRects.get("u_" + iid);
+        const el = document.querySelector(`.unit-token[data-iid="${iid}"]`);
+        if (el) el.classList.add("vfx-just-summoned");
+        if (pos) {
+          spawnFlare(pos.x, pos.y);
+          spawnRing(pos.x, pos.y);
+          spawnSparks(pos.x, pos.y, 10, "", 68);
+        }
+      }
+    }
+
+    // 3. Engage & Artifact Fusion (works for both self & remote opponent!)
+    for (const ev of engEvs) {
+      const pos = curRects.get("u_" + ev.source_id) || prevRects.get("u_" + ev.source_id);
+      if (pos) {
+        spawnFlare(pos.x, pos.y);
+        spawnRing(pos.x, pos.y);
+        spawnSparks(pos.x, pos.y, 12, "", 72);
+      }
+      if (ev.player !== bottomPlayerId() && ev.base_id) {
+        spawnCardPlaySlam({ ...ev, card_type: "SPELL", play_mode: "NORMAL" }, curRects, prevRects);
+      }
+    }
+    for (const ev of fuseEvs) {
+      const isOpp = ev.player !== bottomPlayerId();
+      const cx = window.innerWidth * 0.5;
+      const cy = isOpp ? 110 : window.innerHeight * 0.80;
+      spawnRing(cx, cy, "sevo");
+      spawnSparks(cx, cy, 14, "sevo", 86);
+    }
+
+    // 4. Evolve & Super-Evolve dramatic cut-in + pillar + floating +2/+2 or +3/+3 badges!
+    for (const [iid, { u }] of nextUnits.entries()) {
+      const old = prevUnits.get(iid)?.u;
+      if (!old) continue;
+      const pos = curRects.get("u_" + iid);
+      if (!old.super_evolved && u.super_evolved) {
+        spawnBanner(t("bannerSuperEvolve"), u.name, "sevo");
+        if (pos) {
+          spawnFlare(pos.x, pos.y, "sevo");
+          spawnRing(pos.x, pos.y, "sevo");
+          setTimeout(() => spawnRing(pos.x, pos.y, "cyan"), 120);
+          spawnSparks(pos.x, pos.y, 18, "sevo", 105);
+          spawnFloatText(pos.x - 28, pos.y - 26, "+3", "buff-sevo");
+          spawnFloatText(pos.x + 28, pos.y - 26, "+3", "buff-sevo");
+        }
+      } else if (!old.evolved && u.evolved) {
+        spawnBanner(t("bannerEvolve"), u.name, "evo");
+        if (pos) {
+          spawnFlare(pos.x, pos.y);
+          spawnRing(pos.x, pos.y);
+          spawnSparks(pos.x, pos.y, 14, "", 90);
+          spawnFloatText(pos.x - 26, pos.y - 24, "+2", "buff-evo");
+          spawnFloatText(pos.x + 26, pos.y - 24, "+2", "buff-evo");
+        }
+      }
+    }
+
+    // 5. Attack Lunge, Slash & Super-Evolve Blowback Knockback Slam (for BOTH local & remote opponent attacks!)
+    const blowbackLeaders = new Set();
+    const atkSources = atkEvs.length ? atkEvs : (action && action.action_type === "ATTACK" ? [action] : []);
+    for (const aev of atkSources) {
+      const atkEl = document.querySelector(`.unit-token[data-iid="${aev.source_id}"]`);
+      if (atkEl) {
+        atkEl.classList.add(aev.player === bottomPlayerId() ? "vfx-lunge-up" : "vfx-lunge-down");
+      }
+      const dstPos = aev.target_id === -1
+        ? curRects.get("l_" + (1 - aev.player))
+        : (curRects.get("u_" + aev.target_id) || prevRects.get("u_" + aev.target_id));
+      if (dstPos) {
+        spawnSlash(dstPos.x, dstPos.y);
+        spawnRing(dstPos.x, dstPos.y, "crimson");
+        spawnSparks(dstPos.x, dstPos.y, 12, "", 82);
+        triggerStageShake();
+      }
+      // Super-Evolve Blowback projectile from destroyed defender straight into enemy leader!
+      const atkUnit = prevUnits.get(aev.source_id)?.u;
+      const isSevoAtk = Boolean(aev.super_evolved || (atkUnit && atkUnit.super_evolved));
+      const oppPid = 1 - aev.player;
+      const oppDmg = (prev.players[oppPid]?.life || 0) - (next.players[oppPid]?.life || 0);
+      if (isSevoAtk && aev.target_id !== -1 && !nextUnits.has(aev.target_id) && oppDmg > 0) {
+        const defPos = prevRects.get("u_" + aev.target_id);
+        const ldrPos = curRects.get("l_" + oppPid);
+        if (defPos && ldrPos) {
+          blowbackLeaders.add(oppPid);
+          spawnBolt(defPos.x, defPos.y, ldrPos.x, ldrPos.y, "blowback", () => {
+            spawnRing(ldrPos.x, ldrPos.y, "sevo");
+            spawnSparks(ldrPos.x, ldrPos.y, 14, "sevo", 84);
+            spawnFloatText(ldrPos.x, ldrPos.y, `-${oppDmg}`);
+            triggerStageShake();
+          });
+        }
+      }
+    }
+
+    // 6. Destroyed units & Damage / Heal / Barrier pops on all units & leaders
+    const attackedIds = new Set(atkSources.map((a) => a.target_id));
+    for (const [iid, { u: oldU }] of prevUnits.entries()) {
+      const pos = curRects.get("u_" + iid) || prevRects.get("u_" + iid);
+      if (!pos) continue;
+      if (!nextUnits.has(iid)) {
+        if (!attackedIds.has(iid)) {
+          spawnSlash(pos.x, pos.y);
+          spawnRing(pos.x, pos.y, "crimson");
+          spawnSparks(pos.x, pos.y, 10, "", 70);
+        }
+        continue;
+      }
+      const newU = nextUnits.get(iid).u;
+      const dLife = newU.life - oldU.life;
+      if (dLife < 0) {
+        spawnFloatText(pos.x, pos.y - 10, `${dLife}`);
+        spawnRing(pos.x, pos.y, "crimson");
+      } else if (dLife > 0 && oldU.evolved === newU.evolved && oldU.super_evolved === newU.super_evolved) {
+        spawnFloatText(pos.x, pos.y - 10, `+${dLife}`, "heal");
+        spawnSparks(pos.x, pos.y, 8, "heal", 58);
+      }
+      const hadBar = (oldU.keywords || []).includes("BARRIER");
+      const hasBar = (newU.keywords || []).includes("BARRIER");
+      if (hadBar && !hasBar) {
+        spawnRing(pos.x, pos.y, "cyan");
+        spawnFloatText(pos.x, pos.y - 24, t("barrierBlocked"), "zero");
+      }
+    }
+
+    for (const pid of [0, 1]) {
+      const pOld = prev.players[pid];
+      const pNew = next.players[pid];
+      const pos = curRects.get("l_" + pid);
+      if (!pOld || !pNew || !pos) continue;
+      const dLife = pNew.life - pOld.life;
+      if (dLife < 0 && !blowbackLeaders.has(pid)) {
+        spawnRing(pos.x, pos.y, "crimson");
+        spawnSparks(pos.x, pos.y, 12, "", 76);
+        spawnFloatText(pos.x, pos.y, `${dLife}`);
+        triggerStageShake();
+      } else if (dLife > 0) {
+        spawnRing(pos.x, pos.y, "cyan");
+        spawnSparks(pos.x, pos.y, 10, "heal", 66);
+        spawnFloatText(pos.x, pos.y, `+${dLife}`, "heal");
+      }
+      if (pOld.leader_barrier && !pNew.leader_barrier) {
+        spawnRing(pos.x, pos.y, "cyan");
+        spawnFloatText(pos.x, pos.y - 24, t("barrierBlocked"), "zero");
+      }
+    }
+  }
+
+  async function sendAction(action) {
+    try {
+      const prev = state;
+      const prevRects = captureSceneRects();
+      pending = null;
+      hideTargetArrow();
+      hideTooltip();
+      state = await apiPost(withRoom("/api/action"), action);
+      render();
+      playTransitionVfx(prev, state, action, prevRects);
+    } catch (err) {
+      setPrompt("⚠ " + err.message);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function bottomPlayerId() {
+    if (!state) return 0;
+    if (isPvpMode()) return mySeat();
+    if (!$("auto-flip").checked) return 0;
+    if (state.phase === "MULLIGAN") return state.mulligan_player;
+    return state.active_player;
+  }
+
+  function setPrompt(msg) {
+    const el = $("action-banner");
+    if (!msg) {
+      el.classList.add("hidden");
+      el.textContent = "";
+    } else {
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+  }
+
+  function showCardTooltip(card) {
+    const el = $("card-tooltip");
+    if (!card) {
+      el.classList.add("hidden");
+      return;
+    }
+    const kwHtml = (card.keywords_cn || [])
+      .map((k) => `<span class="tt-kw">${k}</span>`)
+      .join("");
+    const tribes = (card.tribe_names || []).join(" · ");
+    const typeLabel = (t("typeNames") || {})[card.card_type] || card.card_type;
+    const statsHtml =
+      card.card_type === "FOLLOWER"
+        ? `<span class="tt-pill tt-cost">${t("costLbl")} ${card.effective_cost ?? card.cost}</span>
+           <span class="tt-pill tt-atk">${t("atkLbl")} ${card.atk}</span>
+           <span class="tt-pill tt-life">${t("lifeLbl")} ${card.life}/${card.max_life}</span>`
+        : `<span class="tt-pill tt-cost">${t("costLbl")} ${card.effective_cost ?? card.cost}</span>` +
+          (card.countdown ? `<span class="tt-pill tt-atk">${t("cdLbl")} ${card.countdown}</span>` : "");
+
+    const extraMeta = [];
+    if (card.spellboost_count > 0) extraMeta.push(`${t("spellboost")} ${card.spellboost_count}`);
+    if (card.skill_text && (card.skill_text.includes("奥义") || card.skill_text.includes("Skybound") || card.skill_text.includes("奥義")) && typeof card.sba_gauge === "number") {
+      extraMeta.push(`${t("sbaGauge")} ${card.sba_gauge}`);
+    }
+    if (card.stack_count > 0) extraMeta.push(`${t("stackLbl")} ${card.stack_count}`);
+    if (card.alt_play_mode === "ACCELERATE") extraMeta.push(t("accelReady"));
+    if (card.alt_play_mode === "CRYSTALLIZE") extraMeta.push(t("crystReady"));
+
+    el.innerHTML = `
+      <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
+      <div class="tt-name">${escapeHtml(card.name)}</div>
+      <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
+      <div class="tt-stats">${statsHtml}</div>
+      <div class="tt-kws">${kwHtml}</div>
+      <div class="tt-skill">${escapeHtml(card.skill_text || t("noEffect"))}</div>
+    `;
+    el.classList.remove("hidden");
+  }
+
+  function showFaithTooltip(faith) {
+    const el = $("card-tooltip");
+    if (!faith) {
+      el.classList.add("hidden");
+      return;
+    }
+    el.innerHTML = `
+      <img class="tt-art" src="${cardImgUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" />
+      <div class="tt-name">${escapeHtml(faith.name)}</div>
+      <div class="tt-meta">${escapeHtml(t("faithMeta", faith.faith_value))}</div>
+      <div class="tt-skill">${escapeHtml(faith.description || t("faithFallback"))}</div>
+    `;
+    el.classList.remove("hidden");
+  }
+
+  function showCrestTooltip(crest) {
+    const el = $("card-tooltip");
+    if (!crest) {
+      el.classList.add("hidden");
+      return;
+    }
+    el.innerHTML = `
+      <img class="tt-art" src="${cardImgUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />
+      <div class="tt-name">${escapeHtml(crest.name)}</div>
+      <div class="tt-meta">${escapeHtml(t("crestMeta", crest.countdown))}</div>
+      <div class="tt-skill">${escapeHtml(crest.description || t("crestFallback"))}</div>
+    `;
+    el.classList.remove("hidden");
+  }
+
+  function hideTooltip() {
+    $("card-tooltip").classList.add("hidden");
+  }
+
+  function findLegalActions(pred) {
+    return (state.legal_actions || []).filter(pred);
+  }
+
+  function isUnitTargetable(instanceId) {
+    return Boolean(pending && pending.validTargets && pending.validTargets.has(instanceId));
+  }
+
+  function isLeaderTargetable(pid) {
+    return Boolean(pending && pending.validTargets && pid !== pending.player && pending.validTargets.has(-1));
+  }
+
+  function render() {
+    if (!state) return;
+    const pvp = isPvpMode();
+    const myS = mySeat();
+    const bPid = bottomPlayerId();
+    const tPid = 1 - bPid;
+    const bPlayer = state.players[bPid];
+    const tPlayer = state.players[tPid];
+    const active = state.active_player;
+    const godView = pvp ? false : $("god-view").checked;
+
+    $("btn-undo").disabled = pvp || !state.can_undo;
+    $("btn-menu-undo").disabled = pvp || !state.can_undo;
+    $("btn-undo").classList.toggle("hidden", pvp);
+    $("btn-menu-undo").classList.toggle("hidden", pvp);
+    $("btn-new-game").classList.toggle("hidden", pvp);
+    $("btn-gameover-undo").classList.toggle("hidden", pvp);
+    $("btn-gameover-restart").classList.toggle("hidden", pvp);
+    const pvpBadge = $("pvp-mode-badge");
+    if (pvpBadge) {
+      pvpBadge.classList.toggle("hidden", !pvp);
+      if (pvp) pvpBadge.textContent = `ONLINE PvP · P${myS + 1}`;
+    }
+    const comboBadge = $("combo-badge");
+    if (comboBadge) {
+      const cc = bPlayer.combo_count || 0;
+      comboBadge.classList.toggle("hidden", cc <= 0);
+      if ($("combo-val")) $("combo-val").textContent = `×${cc}`;
+    }
+    $("btn-cancel-mode").classList.toggle("hidden", !pending);
+    if (!pending) hideTargetArrow();
+
+    // 1. Top Leader Cluster (Centered)
+    renderTopLeader(tPlayer, tPid === active);
+
+    // 2. Bottom Leader Cluster (Centered behind hand)
+    renderBottomLeader(bPlayer, bPid === active);
+
+    // 3. Crests (Top-Right row + Bottom-Left 2+3 Hexagonal Cluster!)
+    renderTopCrests(tPlayer);
+    renderBottomCrests(bPlayer);
+
+    // 4. Compact Counter Pills + Deck visuals (with Victory Card indicator!)
+    renderCounters($("top-counters"), tPlayer);
+    renderCounters($("bottom-counters"), bPlayer);
+    $("top-deck-visual").textContent = tPlayer.has_victory_card ? `★${tPlayer.deck_count}` : `${tPlayer.deck_count}`;
+    $("top-deck-visual").classList.toggle("victory-deck", Boolean(tPlayer.has_victory_card));
+    $("bottom-deck-visual").textContent = bPlayer.has_victory_card ? `★${bPlayer.deck_count}` : `${bPlayer.deck_count}`;
+    $("bottom-deck-visual").classList.toggle("victory-deck", Boolean(bPlayer.has_victory_card));
+
+    // 5. Right-Edge Iconic BYD Turn Orb + Top/Bottom Emerald PP Plates + Bonus PP
+    renderRightTower(tPlayer, bPlayer, active);
+
+    // 6. Hands
+    const topFaceUp = pvp ? false : (godView || tPid === active);
+    const botFaceUp = pvp ? true : (godView || bPid === active);
+    const topCanAct = pvp ? false : (tPid === active);
+    const botCanAct = pvp ? (bPid === active && bPid === myS) : (bPid === active);
+    renderHand($("top-hand"), tPlayer, topFaceUp, topCanAct);
+    renderHand($("bottom-hand"), bPlayer, botFaceUp, botCanAct);
+
+    // 7. Boards (Arched Shadowverse Follower Tokens)
+    renderBoard($("top-board"), tPlayer, topCanAct);
+    renderBoard($("bottom-board"), bPlayer, botCanAct);
+
+    if (!pending) {
+      if (pvp && state.phase === "MULLIGAN" && state.mulligan_player !== myS) {
+        setPrompt(t("pvpWaitMulligan"));
+      } else {
+        setPrompt("");
+      }
+    }
+
+    renderLog();
+    renderMulliganModal();
+    renderGameOverModal();
+  }
+
+  function renderTopLeader(p, isActive) {
+    const host = $("top-leader-cluster");
+    const targetable = isLeaderTargetable(p.player_id);
+    const artId = LEADER_ART[p.craft] || 10124110;
+    const epBeads = [0, 1].map((i) => `<span class="ep-bead ${i < p.ep ? "filled" : ""}"></span>`).join("");
+    const sepBeads = [0, 1].map((i) => `<span class="sep-bead ${i < p.sep ? "filled" : ""}"></span>`).join("");
+    const statusText =
+      state.phase === "MAIN"
+        ? isActive
+          ? t("turnStatus", p.player_id, p.turn_count)
+          : t("waitingOpp")
+        : state.phase === "MULLIGAN"
+        ? t("mulliganing")
+        : t("gameEnded");
+    const shortLeaderName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
+
+    host.innerHTML = `
+      <div class="top-leader-row">
+        <div class="top-pp-shield" title="PP ${p.pp}/${p.max_pp}">
+          <span class="pp-lbl">PP</span>
+          <span class="pp-cur">${p.pp}</span>
+          <span class="pp-sep"></span>
+          <span class="pp-max">${p.max_pp}</span>
+        </div>
+
+        <div class="top-evo-socket ep ${p.evolve_unlocked ? "" : "locked"}" title="EP (${p.ep}/2)">${epBeads}</div>
+
+        <div class="leader-stage">
+          <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
+            <img src="${cardImgUrl(artId)}" alt="${escapeHtml(p.name)}" />
+            <div class="leader-name-plate">${escapeHtml(shortLeaderName)}</div>
+          </div>
+          <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
+        </div>
+
+        <div class="top-evo-socket sep ${p.super_evolve_unlocked ? "" : "locked"}" title="SEP (${p.sep}/2)">${sepBeads}</div>
+      </div>
+      <div class="top-status-ribbon">${escapeHtml(statusText)}</div>
+    `;
+
+    if (targetable) {
+      host.querySelector(".leader-portrait").addEventListener("click", () => handleLeaderClick(p.player_id));
+    }
+  }
+
+  function renderBottomLeader(p, isActive) {
+    const host = $("bottom-leader-cluster");
+    const targetable = isLeaderTargetable(p.player_id);
+    const artId = LEADER_ART[p.craft] || 10174120;
+    const epBeads = [0, 1].map((i) => `<span class="ep-bead ${i < p.ep ? "filled" : ""}"></span>`).join("");
+    const sepBeads = [0, 1].map((i) => `<span class="sep-bead ${i < p.sep ? "filled" : ""}"></span>`).join("");
+
+    const shortLeaderName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
+    host.innerHTML = `
+      <div class="wing-orb-ring ep ${p.evolve_unlocked ? "" : "locked"}" title="EP (${p.ep}/2)">
+        <span class="ring-lbl">EP</span>
+        <div class="ring-gems">${epBeads}</div>
+      </div>
+
+      <div class="leader-stage">
+        <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
+          <img src="${cardImgUrl(artId)}" alt="${escapeHtml(p.name)}" />
+          <div class="leader-name-plate">${escapeHtml(shortLeaderName)}</div>
+        </div>
+        <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
+      </div>
+
+      <div class="wing-orb-ring sep ${p.super_evolve_unlocked ? "" : "locked"}" title="SEP (${p.sep}/2)">
+        <span class="ring-lbl">SEP</span>
+        <div class="ring-gems">${sepBeads}</div>
+      </div>
+    `;
+
+    if (targetable) {
+      host.querySelector(".leader-portrait").addEventListener("click", () => handleLeaderClick(p.player_id));
+    }
+  }
+
+  function makeCrestEl(crest) {
+    const div = document.createElement("div");
+    if (!crest) {
+      div.className = "crest-medallion";
+      div.title = t("emptyCrest");
+      div.innerHTML = `<span class="crest-empty-rune">❖</span>`;
+      return div;
+    }
+    div.className = "crest-medallion filled";
+    const cdHtml = crest.countdown !== null ? `<span class="crest-cd">${crest.countdown}</span>` : "";
+    div.innerHTML = `<img src="${cardImgUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />${cdHtml}`;
+    div.addEventListener("mouseenter", () => showCrestTooltip(crest));
+    div.addEventListener("mouseleave", hideTooltip);
+    return div;
+  }
+
+  function makeFaithEl(faith) {
+    const div = document.createElement("div");
+    div.className = "crest-medallion faith-medallion filled";
+    div.innerHTML = `<img src="${cardImgUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" /><span class="crest-cd faith-val">${faith.faith_value}</span>`;
+    div.addEventListener("mouseenter", () => showFaithTooltip(faith));
+    div.addEventListener("mouseleave", hideTooltip);
+    return div;
+  }
+
+  function renderTopCrests(p) {
+    const box = $("top-crests");
+    box.innerHTML = "";
+    const faiths = p.faiths || [];
+    const list = p.crests || [];
+    faiths.forEach((ft) => box.appendChild(makeFaithEl(ft)));
+    if (list.length === 0 && faiths.length === 0) {
+      box.appendChild(makeCrestEl(null));
+    } else {
+      list.forEach((cr) => box.appendChild(makeCrestEl(cr)));
+    }
+  }
+
+  function renderBottomCrests(p) {
+    const box = $("bottom-crests");
+    box.innerHTML = "";
+    const faiths = p.faiths || [];
+    const list = p.crests || [];
+    const slots = Array.from({ length: 5 }, (_, i) => list[i] || null);
+
+    const rowTop = document.createElement("div");
+    rowTop.className = "crest-row crest-row-top";
+    faiths.forEach((ft) => rowTop.appendChild(makeFaithEl(ft)));
+    [slots[0], slots[1]].forEach((cr) => rowTop.appendChild(makeCrestEl(cr)));
+
+    const rowBot = document.createElement("div");
+    rowBot.className = "crest-row";
+    [slots[2], slots[3], slots[4]].forEach((cr) => rowBot.appendChild(makeCrestEl(cr)));
+
+    box.appendChild(rowTop);
+    box.appendChild(rowBot);
+  }
+
+  function renderCounters(container, p) {
+    const summaryTitle = `连击 ${p.combo_count} · 协作 ${p.rally_count} · 进化数 ${p.evolve_count}${p.is_overflow ? " · 觉醒中" : ""}${p.earth_sigils ? ` · 土之印 ${p.earth_sigils}` : ""}${p.evidence_count ? ` · 证据 ${p.evidence_count}` : ""}`;
+    container.title = summaryTitle;
+    container.innerHTML = `
+      <span class="cnt-item" title="手牌数量"><span class="cnt-ico">🂠</span>${p.hand.length}</span>
+      <span class="cnt-item" title="牌库剩余"><span class="cnt-ico">▤</span>${p.deck_count}</span>
+      <span class="cnt-item" title="墓场数量"><span class="cnt-ico">💀</span>${p.cemetery_count}</span>
+    `;
+  }
+
+  function renderPpGemsHtml(p) {
+    const count = Math.max(p.max_pp, p.pp, 1);
+    return Array.from({ length: Math.min(count, 10) }, (_, i) => {
+      const isBonus = i >= p.max_pp && i < p.pp;
+      const cls = isBonus ? "bonus" : i < p.pp ? "filled" : "";
+      return `<span class="pp-gem ${cls}"></span>`;
+    }).join("");
+  }
+
+  function renderRightTower(tPlayer, bPlayer, active) {
+    // Top & Bottom Emerald PP Plates
+    $("tower-top-pp").innerHTML = `
+      <div class="tower-pp-num"><span class="pp-tag">PP</span>${tPlayer.pp}<span class="pp-slash">/${tPlayer.max_pp}</span></div>
+      <div class="tower-pp-gems">${renderPpGemsHtml(tPlayer)}</div>
+    `;
+    $("tower-bottom-pp").innerHTML = `
+      <div class="tower-pp-num"><span class="pp-tag">PP</span>${bPlayer.pp}<span class="pp-slash">/${bPlayer.max_pp}</span></div>
+      <div class="tower-pp-gems">${renderPpGemsHtml(bPlayer)}</div>
+    `;
+
+    // Giant Circular Turn Orb
+    const orb = $("btn-end-turn");
+    const pvp = isPvpMode();
+    const myTurn = !pvp || active === mySeat();
+    orb.disabled = state.phase !== "MAIN" || !myTurn;
+    orb.classList.toggle("p2-turn", active === 1);
+    $("turn-orb-label").innerHTML =
+      state.phase !== "MAIN"
+        ? t("turnWaitHtml")
+        : !myTurn
+        ? t("oppTurnHtml")
+        : active === 0
+        ? t("turnEndHtml")
+        : (pvp ? t("turnEndHtml") : t("turnP2EndHtml"));
+
+    // Bonus PP Plaque (placed ABOVE top PP plate if P2 is on top; BELOW bottom PP plate if P2 is on bottom!)
+    const topSlot = $("bonus-pp-top-slot");
+    const botSlot = $("bonus-pp-bottom-slot");
+    topSlot.innerHTML = "";
+    botSlot.innerHTML = "";
+
+    const p2 = state.players[1];
+    const targetSlot = tPlayer.player_id === 1 ? topSlot : botSlot;
+    const ready = state.phase === "MAIN" && active === 1 && p2.can_use_bonus_pp && (!pvp || mySeat() === 1);
+
+    const btn = document.createElement("button");
+    btn.className = "bonus-plaque" + (ready ? " ready" : "");
+    btn.disabled = !ready;
+    btn.title = t("bonusTitle");
+    btn.innerHTML = `
+      <div class="bonus-pips">
+        <span class="bonus-pip-dot ${p2.bonus_pp_early_available ? "avail" : ""}"></span>
+        <span class="bonus-pip-dot ${p2.bonus_pp_late_available ? "avail" : ""}"></span>
+      </div>
+      <span class="bonus-plaque-txt">PP+1</span>
+    `;
+    if (ready) {
+      btn.addEventListener("click", () => sendAction({ action_type: "USE_BONUS_PP", player: 1 }));
+    }
+    targetSlot.appendChild(btn);
+  }
+
+  function renderHand(container, p, faceUp, isActiveOwner) {
+    container.innerHTML = "";
+    const fusibleByHost = new Map();
+    if (isActiveOwner) {
+      for (const opt of state.fusible_options || []) {
+        fusibleByHost.set(opt.host_index, opt);
+      }
+    }
+
+    p.hand.forEach((c, idx) => {
+      const el = document.createElement("div");
+      el.className = "sv-hand-card";
+      el.dataset.hidx = String(idx);
+      el.dataset.owner = String(p.player_id);
+
+      if (!faceUp || c.hidden) {
+        el.innerHTML = `<div class="sv-card-back">BYD</div>`;
+        container.appendChild(el);
+        return;
+      }
+
+      const playActs = isActiveOwner
+        ? findLegalActions((a) => a.action_type === "PLAY_CARD" && a.hand_index === idx)
+        : [];
+      const playable = state.phase === "MAIN" && playActs.length > 0;
+      const fuseOpt = fusibleByHost.get(idx);
+      const isSelected = pending && pending.handIndex === idx && isActiveOwner;
+
+      if (playable) {
+        el.classList.add(c.yellow_active || c.enhance_active ? "enhance-ready" : "playable");
+      } else if (fuseOpt && state.phase === "MAIN") {
+        el.classList.add("fusible-ready");
+      }
+      if (isSelected) el.classList.add("selected");
+
+      const stats =
+        c.card_type === "FOLLOWER"
+          ? `<div class="hc-atk">${c.atk}</div><div class="hc-life">${c.life}</div>`
+          : "";
+      const fuseHtml = fuseOpt ? `<button class="hc-fuse-btn" title="${escapeHtml(t("fuseTitle"))}">${escapeHtml(t("fuseBtn"))}</button>` : "";
+
+      const costCls = c.enhance_active ? "enh" : c.alt_play_mode ? "alt" : "";
+      const altBadge =
+        c.alt_play_mode === "ACCELERATE"
+          ? `<span class="hc-alt-tag">${escapeHtml(t("accelBadge"))}</span>`
+          : c.alt_play_mode === "CRYSTALLIZE"
+          ? `<span class="hc-alt-tag">${escapeHtml(t("crystBadge"))}</span>`
+          : "";
+
+      el.innerHTML = `
+        <div class="sv-card-inner">
+          <img class="sv-card-art" src="${cardImgUrl(c.base_id)}" alt="${escapeHtml(c.name)}" />
+          <div class="sv-card-title">${escapeHtml(c.name)}</div>
+        </div>
+        <div class="hc-cost ${costCls}">${c.effective_cost ?? c.cost}</div>
+        ${altBadge}
+        ${fuseHtml}
+        ${stats}
+      `;
+
+      el.addEventListener("mouseenter", () => showCardTooltip(c));
+      el.addEventListener("mouseleave", hideTooltip);
+      el.addEventListener("click", (ev) => {
+        if (ev.target.classList.contains("hc-fuse-btn") && fuseOpt) {
+          ev.stopPropagation();
+          openFusionModal(fuseOpt, p);
+          return;
+        }
+        // Unplayable fusible cards (e.g. Future Core / Past Core) open Fusion modal on direct card click!
+        if (!playable && fuseOpt && state.phase === "MAIN") {
+          openFusionModal(fuseOpt, p);
+          return;
+        }
+        if (playable) handleHandCardClick(p.player_id, idx, c, playActs);
+      });
+
+      container.appendChild(el);
+    });
+  }
+
+  function renderBoard(container, p, isActiveOwner) {
+    container.innerHTML = "";
+
+    p.board.forEach((u) => {
+      const el = document.createElement("div");
+      el.className = "unit-token";
+      el.dataset.iid = String(u.instance_id);
+      const kws = new Set(u.keywords || []);
+
+      if (u.card_type !== "FOLLOWER") el.classList.add("amulet");
+      if (u.super_evolved) el.classList.add("super-evolved");
+      else if (u.evolved) el.classList.add("evolved");
+      if (kws.has("AMBUSH")) el.classList.add("ambush");
+
+      const atkActs = isActiveOwner
+        ? findLegalActions((a) => a.action_type === "ATTACK" && a.source_id === u.instance_id)
+        : [];
+      const evoActs = isActiveOwner
+        ? findLegalActions((a) => a.action_type === "EVOLVE" && a.source_id === u.instance_id)
+        : [];
+      const sevoActs = isActiveOwner
+        ? findLegalActions((a) => a.action_type === "SUPER_EVOLVE" && a.source_id === u.instance_id)
+        : [];
+      const engageActs = isActiveOwner
+        ? findLegalActions((a) => a.action_type === "ENGAGE" && a.source_id === u.instance_id)
+        : [];
+
+      // Authentic Shadowverse attack glow colors:
+      // Green = can attack enemy leader (Storm or non-summoning-sick)
+      // Yellow = Rush / freshly-evolved (can ONLY attack enemy followers)
+      if (state.phase === "MAIN" && atkActs.length > 0 && !pending) {
+        if (u.can_attack_leader) {
+          el.classList.add("can-attack-leader");
+        } else {
+          el.classList.add("can-attack-rush");
+        }
+      } else if (state.phase === "MAIN" && engageActs.length > 0 && !pending) {
+        el.classList.add("can-engage");
+      }
+
+      const isSelected = pending && pending.sourceId === u.instance_id;
+      if (isSelected) el.classList.add("selected");
+
+      const targetable = isUnitTargetable(u.instance_id);
+      if (targetable) el.classList.add("targetable");
+
+      // Iconic keyword visual overlays
+      const wardOverlay = kws.has("WARD") && !kws.has("AMBUSH") && !kws.has("INTIMIDATE") ? `<div class="ward-shield-overlay"></div>` : "";
+      const barrierOverlay = kws.has("BARRIER") ? `<div class="barrier-aura-overlay"></div>` : "";
+
+      const iconDots = [];
+      if (kws.has("BANE")) iconDots.push(`<span class="kw-icon-dot bane" title="毁灭">💀</span>`);
+      if (kws.has("DRAIN")) iconDots.push(`<span class="kw-icon-dot drain" title="虹吸">♥</span>`);
+      if (kws.has("STORM")) iconDots.push(`<span class="kw-icon-dot storm" title="疾驰">⚡</span>`);
+      else if (kws.has("RUSH")) iconDots.push(`<span class="kw-icon-dot rush" title="突进">»</span>`);
+      if (kws.has("AURA")) iconDots.push(`<span class="kw-icon-dot aura" title="灵气">✦</span>`);
+      if (kws.has("INTIMIDATE")) iconDots.push(`<span class="kw-icon-dot intim" title="威慑">◈</span>`);
+      if (kws.has("LURE_ONLY")) iconDots.push(`<span class="kw-icon-dot lure" title="对手能力只能选择本卡">◎</span>`);
+
+      const amuletBadge =
+        u.stack_count > 0
+          ? `<div class="token-stack-badge">${kws.has("EARTH_SIGIL") ? t("earthShort") : t("evidShort")} ${u.stack_count}</div>`
+          : u.countdown
+          ? `<div class="token-cd-badge">${t("cdLbl")} ${u.countdown}</div>`
+          : "";
+
+      const statsHtml =
+        u.card_type === "FOLLOWER"
+          ? `<div class="token-atk">${u.atk}</div>
+             <div class="token-def">${u.life}</div>
+             ${iconDots.length ? `<div class="token-kw-icons">${iconDots.join("")}</div>` : ""}`
+          : amuletBadge;
+
+      let evoPopover = "";
+      if (isSelected && pending.kind === "attack" && (evoActs.length || sevoActs.length || engageActs.length)) {
+        const btns = [];
+        if (evoActs.length) btns.push(`<button class="evo-pop-btn ep" data-evo="EVOLVE">${escapeHtml(t("evoPop"))}</button>`);
+        if (sevoActs.length) btns.push(`<button class="evo-pop-btn sep" data-evo="SUPER_EVOLVE">${escapeHtml(t("sevoPop"))}</button>`);
+        if (engageActs.length) {
+          const costLbl = u.engage_cost > 0 ? ` (${u.engage_cost}PP)` : "";
+          btns.push(`<button class="evo-pop-btn eng" data-engage="1">${escapeHtml(t("engPop"))}${costLbl}</button>`);
+        }
+        evoPopover = `<div class="evo-popover">${btns.join("")}</div>`;
+      }
+
+      const evoCrest = u.super_evolved
+        ? `<div class="evo-state-crest sevo" title="超进化">★</div>`
+        : u.evolved
+        ? `<div class="evo-state-crest evo" title="已进化">✦</div>`
+        : "";
+
+      el.innerHTML = `
+        ${evoPopover}
+        ${wardOverlay}
+        ${barrierOverlay}
+        ${evoCrest}
+        <div class="unit-frame">
+          <img class="unit-art" src="${cardImgUrl(u.base_id, Boolean(u.evolved))}" alt="${escapeHtml(u.name)}" />
+        </div>
+        ${statsHtml}
+      `;
+
+      el.addEventListener("mouseenter", () => showCardTooltip(u));
+      el.addEventListener("mouseleave", hideTooltip);
+      el.addEventListener("click", (ev) => {
+        const evoBtn = ev.target.closest("[data-evo]");
+        if (evoBtn) {
+          ev.stopPropagation();
+          const etype = evoBtn.dataset.evo;
+          handleEvolveClick(p.player_id, u, etype, etype === "EVOLVE" ? evoActs : sevoActs);
+          return;
+        }
+        const engBtn = ev.target.closest("[data-engage]");
+        if (engBtn) {
+          ev.stopPropagation();
+          handleEngageClick(p.player_id, u, engageActs);
+          return;
+        }
+        if (targetable) {
+          handleUnitTargetClick(u.instance_id);
+          return;
+        }
+        if (isActiveOwner && state.phase === "MAIN") {
+          if (atkActs.length > 0 || evoActs.length > 0 || sevoActs.length > 0 || engageActs.length > 0) {
+            if (isSelected) {
+              pending = null;
+              setPrompt("");
+            } else {
+              pending = {
+                kind: "attack",
+                player: p.player_id,
+                sourceId: u.instance_id,
+                validTargets: new Set(atkActs.map((a) => a.target_id)),
+              };
+              const hints = [];
+              if (atkActs.length) hints.push(t("hintAttack"));
+              if (evoActs.length || sevoActs.length) hints.push(t("hintEvo"));
+              if (engageActs.length) hints.push(t("hintEng"));
+              setPrompt(t("promptUnit", u.name, hints.join(t("hintJoin"))));
+            }
+            render();
+          }
+        }
+      });
+
+      container.appendChild(el);
+    });
+  }
+
+  function handleHandCardClick(pid, handIdx, card, playActs) {
+    if (card.modes && card.modes.length > 0) {
+      openModeModal(pid, handIdx, card, playActs);
+      return;
+    }
+    if (playActs.length === 1 && playActs[0].target_id === null) {
+      sendAction(playActs[0]);
+      return;
+    }
+    pending = {
+      kind: "play_target",
+      player: pid,
+      handIndex: handIdx,
+      modeIndex: null,
+      validTargets: new Set(playActs.map((a) => a.target_id)),
+    };
+    setPrompt(t("promptPlayTarget", card.name));
+    render();
+  }
+
+  function openModeModal(pid, handIdx, card, playActs) {
+    $("mode-title").textContent = t("promptModeTitle", card.name);
+    const box = $("mode-options");
+    box.innerHTML = "";
+    card.modes.forEach((label, mIdx) => {
+      const btn = document.createElement("button");
+      btn.className = "mode-btn";
+      btn.textContent = `（${mIdx + 1}）${label}`;
+      btn.addEventListener("click", () => {
+        $("mode-modal").classList.add("hidden");
+        const matched = playActs.filter((a) => a.mode_index === mIdx);
+        if (matched.length === 1 && matched[0].target_id === null) {
+          sendAction(matched[0]);
+        } else if (matched.length > 0) {
+          pending = {
+            kind: "play_target",
+            player: pid,
+            handIndex: handIdx,
+            modeIndex: mIdx,
+            validTargets: new Set(matched.map((a) => a.target_id)),
+          };
+          setPrompt(t("promptPlayTarget", card.name));
+          render();
+        }
+      });
+      box.appendChild(btn);
+    });
+    $("mode-modal").classList.remove("hidden");
+  }
+
+  function handleEvolveClick(pid, unit, evoType, acts) {
+    if (acts.length === 1 && acts[0].target_id === null) {
+      sendAction(acts[0]);
+      return;
+    }
+    const needsTwo = acts.some((a) => a.target_id_2 !== null);
+    const firstTargets = new Set();
+    acts.forEach((a) => {
+      if (a.target_id !== null) firstTargets.add(a.target_id);
+      if (a.target_id_2 !== null) firstTargets.add(a.target_id_2);
+    });
+    pending = {
+      kind: needsTwo ? "sevo_target_2" : "evo_target",
+      player: pid,
+      evoType,
+      sourceId: unit.instance_id,
+      acts,
+      pickedFirst: null,
+      validTargets: firstTargets,
+    };
+    setPrompt(
+      needsTwo
+        ? t("promptSevo1", unit.name)
+        : t("promptEvoTarget", unit.name, evoType === "EVOLVE")
+    );
+    render();
+  }
+
+  function handleEngageClick(pid, unit, acts) {
+    if (acts.length === 1 && acts[0].target_id === null) {
+      sendAction(acts[0]);
+      return;
+    }
+    pending = {
+      kind: "engage_target",
+      player: pid,
+      sourceId: unit.instance_id,
+      validTargets: new Set(acts.map((a) => a.target_id)),
+    };
+    setPrompt(t("promptEngTarget", unit.name));
+    render();
+  }
+
+  function handleLeaderClick() {
+    if (!pending) return;
+    if (pending.kind === "attack") {
+      sendAction({ action_type: "ATTACK", player: pending.player, source_id: pending.sourceId, target_id: -1 });
+    } else if (pending.kind === "play_target") {
+      sendAction({
+        action_type: "PLAY_CARD",
+        player: pending.player,
+        hand_index: pending.handIndex,
+        target_id: -1,
+        mode_index: pending.modeIndex,
+      });
+    }
+  }
+
+  function handleUnitTargetClick(targetId) {
+    if (!pending) return;
+    if (pending.kind === "attack") {
+      sendAction({ action_type: "ATTACK", player: pending.player, source_id: pending.sourceId, target_id: targetId });
+    } else if (pending.kind === "play_target") {
+      sendAction({
+        action_type: "PLAY_CARD",
+        player: pending.player,
+        hand_index: pending.handIndex,
+        target_id: targetId,
+        mode_index: pending.modeIndex,
+      });
+    } else if (pending.kind === "engage_target") {
+      sendAction({ action_type: "ENGAGE", player: pending.player, source_id: pending.sourceId, target_id: targetId });
+    } else if (pending.kind === "evo_target") {
+      sendAction({ action_type: pending.evoType, player: pending.player, source_id: pending.sourceId, target_id: targetId });
+    } else if (pending.kind === "sevo_target_2") {
+      if (pending.pickedFirst === null) {
+        pending.pickedFirst = targetId;
+        pending.validTargets.delete(targetId);
+        setPrompt(t("promptSevo2"));
+        render();
+      } else {
+        sendAction({
+          action_type: pending.evoType,
+          player: pending.player,
+          source_id: pending.sourceId,
+          target_id: pending.pickedFirst,
+          target_id_2: targetId,
+        });
+      }
+    }
+  }
+
+  // ---- Fusion Modal ----
+  function openFusionModal(opt, player) {
+    fusionCtx = { opt, player, picked: new Set() };
+    $("fusion-title").textContent = t("fuseModalTitle", opt.host_name);
+    $("fusion-hint").textContent = opt.multi_select
+      ? t("fuseHintMulti")
+      : t("fuseHintSingle");
+    renderFusionItems();
+    $("fusion-modal").classList.remove("hidden");
+  }
+
+  function renderFusionItems() {
+    const { opt, player, picked } = fusionCtx;
+    const box = $("fusion-materials");
+    box.innerHTML = "";
+    opt.valid_material_indices.forEach((mi) => {
+      const c = player.hand[mi];
+      const div = document.createElement("div");
+      div.className = "mulligan-item" + (picked.has(mi) ? " fuse-picked" : "");
+      div.innerHTML = `
+        <img src="${cardImgUrl(c.base_id)}" alt="${escapeHtml(c.name)}" />
+        <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
+        <div class="m-tag">${picked.has(mi) ? t("pickedMat") : t("clickPick")}</div>
+      `;
+      div.addEventListener("click", () => {
+        const wasPicked = picked.has(mi);
+        if (!opt.multi_select) picked.clear();
+        if (!wasPicked) picked.add(mi);
+        else if (opt.multi_select) picked.delete(mi);
+        renderFusionItems();
+      });
+      box.appendChild(div);
+    });
+
+    const selectedCards = Array.from(picked).map((i) => player.hand[i]);
+    const totalCost = selectedCards.reduce((s, c) => s + c.cost, 0);
+    let preview = "";
+    if (selectedCards.length > 0) {
+      if (opt.host_base_id === 90071210) preview = "将变身为：攻击创造物 (3费 5/1 突进)";
+      else if (opt.host_base_id === 90071220) preview = "将变身为：城堡创造物 (3费 1/5 守护)";
+      else if (opt.host_base_id === 90072110 || opt.host_base_id === 90072120) {
+        const res = totalCost <= 1 ? "毁灭创造物α (5费 3/5 回血3)" : totalCost === 2 ? "毁灭创造物β (5费 4/4 打脸3)" : "毁灭创造物γ (5费 5/3 清场3)";
+        preview = `素材总费用 ${totalCost} → 变身为：${res}`;
+      } else if (opt.host_base_id === 90073110) {
+        preview = "融合至毁灭创造物α（集齐 β 与 γ 后变身为 卓越创造物Ω 10/10！）";
+      }
+    }
+    $("fusion-preview").textContent = preview;
+    $("btn-fusion-confirm").disabled = selectedCards.length === 0;
+  }
+
+  // ---- Mulligan & GameOver ----
+  function renderMulliganModal() {
+    const modal = $("mulligan-modal");
+    if (state.phase !== "MULLIGAN") {
+      modal.classList.add("hidden");
+      mulliganPicked.clear();
+      return;
+    }
+    const mp = state.mulligan_player;
+    if (isPvpMode() && mp !== mySeat()) {
+      modal.classList.add("hidden");
+      return;
+    }
+    const p = state.players[mp];
+    $("mulligan-title").textContent = t("mulliganTitle", p.name);
+    const box = $("mulligan-cards");
+    box.innerHTML = "";
+    p.hand.forEach((c, idx) => {
+      if (c.hidden) return;
+      const div = document.createElement("div");
+      div.className = "mulligan-item" + (mulliganPicked.has(idx) ? " picked" : "");
+      div.innerHTML = `
+        <img src="${cardImgUrl(c.base_id)}" alt="${escapeHtml(c.name)}" />
+        <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
+        <div class="m-tag">${mulliganPicked.has(idx) ? t("mullReplace") : t("mullKeep")}</div>
+      `;
+      div.addEventListener("mouseenter", () => showCardTooltip(c));
+      div.addEventListener("mouseleave", hideTooltip);
+      div.addEventListener("click", () => {
+        if (mulliganPicked.has(idx)) mulliganPicked.delete(idx);
+        else mulliganPicked.add(idx);
+        renderMulliganModal();
+      });
+      box.appendChild(div);
+    });
+    modal.classList.remove("hidden");
+  }
+
+  function renderGameOverModal() {
+    const modal = $("gameover-modal");
+    if (state.phase !== "GAME_OVER") {
+      modal.classList.add("hidden");
+      return;
+    }
+    const winner = state.players[state.winner];
+    const emb = $("gameover-emblem");
+    if (emb) {
+      const lostPvp = isPvpMode() && state.winner !== mySeat();
+      emb.textContent = lostPvp ? "DEFEAT" : "VICTORY";
+      emb.classList.toggle("defeat", lostPvp);
+    }
+    $("gameover-title").textContent = t("winTitle", winner ? winner.name : "");
+    $("gameover-reason").textContent = state.win_reason || "";
+    modal.classList.remove("hidden");
+  }
+
+  function renderLog() {
+    const box = $("battle-log");
+    box.innerHTML = "";
+    for (const item of state.log || []) {
+      const div = document.createElement("div");
+      div.className = `log-item ${item.kind || ""}`;
+      div.textContent = item.text;
+      box.appendChild(div);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // ---- Controls & Hotkeys ----
+  function toggleLog() {
+    $("log-drawer").classList.toggle("hidden");
+  }
+  async function doUndo() {
+    if (!state || !state.can_undo) return;
+    try {
+      pending = null;
+      state = await apiPost(withRoom("/api/undo"));
+      $("menu-modal").classList.add("hidden");
+      render();
+    } catch (e) {
+      setPrompt("⚠ " + e.message);
+    }
+  }
+  async function startNewGame() {
+    try {
+      pending = null;
+      mulliganPicked.clear();
+      $("menu-modal").classList.add("hidden");
+      const d0Id = $("deck0-select").value;
+      const d1Id = $("deck1-select").value;
+      const d0Obj = decks.find((d) => d.id === d0Id);
+      const d1Obj = decks.find((d) => d.id === d1Id);
+      const body = { deck0_id: d0Id, deck1_id: d1Id };
+      if (d0Obj && !d0Obj.is_preset) {
+        body.deck0 = { id: d0Obj.id, name: d0Obj.name, craft: d0Obj.craft, format: d0Obj.format, cards: d0Obj.cards };
+      }
+      if (d1Obj && !d1Obj.is_preset) {
+        body.deck1 = { id: d1Obj.id, name: d1Obj.name, craft: d1Obj.craft, format: d1Obj.format, cards: d1Obj.cards };
+      }
+      state = await apiPost(withRoom("/api/new_game"), body);
+      lastSeenEventId = (state.events && state.events.length) ? state.events[state.events.length - 1].id : 0;
+      render();
+    } catch (e) {
+      setPrompt("⚠ " + e.message);
+    }
+  }
+
+  $("btn-end-turn").addEventListener("click", () => {
+    if (!state || state.phase !== "MAIN") return;
+    if (isPvpMode() && state.active_player !== mySeat()) return;
+    sendAction({ action_type: "END_TURN", player: state.active_player });
+  });
+  $("btn-cancel-mode").addEventListener("click", () => { pending = null; hideTargetArrow(); render(); });
+
+  // Exit Match Modal (Always accessible!)
+  function openExitModal() {
+    $("menu-modal").classList.add("hidden");
+    const desc = $("exit-modal-desc");
+    if (desc) desc.textContent = isPvpMode() ? t("exitModalPvpDesc") : t("exitModalDesc");
+    $("exit-modal").classList.remove("hidden");
+  }
+  $("btn-exit-match")?.addEventListener("click", openExitModal);
+  $("btn-menu-exit")?.addEventListener("click", openExitModal);
+  $("btn-exit-cancel")?.addEventListener("click", () => $("exit-modal").classList.add("hidden"));
+  $("btn-exit-confirm")?.addEventListener("click", async () => {
+    if (isPvpMode() && roomId && pvpToken) {
+      try { await apiPost("/api/pvp/leave", { room_id: roomId, token: pvpToken }); } catch {}
+    }
+    window.location.href = "/";
+  });
+  $("btn-gameover-home")?.addEventListener("click", () => { window.location.href = "/"; });
+  async function refreshDeckSelectors() {
+    const deckRes = await apiGet(withLang("/api/decks"));
+    const srvDecks = deckRes.decks || [];
+    const presets = srvDecks.filter((d) => d.is_preset);
+    const byId = new Map();
+    for (const d of srvDecks.filter((x) => !x.is_preset)) byId.set(d.id, d);
+    for (const d of loadLocalUserDecks()) {
+      const prev = byId.get(d.id);
+      if (!prev || (d.updated_at || 0) >= (prev.updated_at || 0)) byId.set(d.id, d);
+    }
+    const merged = [...byId.values(), ...presets];
+    decks = merged.filter((d) => d.battle_ready !== false && (!d.cards || d.cards.length === 40));
+    const optsHtml = decks.map((d) => {
+      const prefix = d.is_preset ? t("tagPreset") : t("tagMine");
+      const suffix = d.craft_cn ? ` (${d.craft_cn})` : "";
+      return `<option value="${escapeHtml(d.id)}">${escapeHtml(prefix + d.name + suffix)}</option>`;
+    }).join("");
+    for (const selId of ["deck0-select", "deck1-select"]) {
+      $(selId).innerHTML = optsHtml;
+    }
+    if (state) {
+      if (decks.some((d) => d.id === state.deck0_id)) $("deck0-select").value = state.deck0_id;
+      if (decks.some((d) => d.id === state.deck1_id)) $("deck1-select").value = state.deck1_id;
+    }
+    if ($("menu-room-id")) $("menu-room-id").textContent = roomId;
+  }
+
+  async function switchLanguage(nextLang) {
+    const norm = normalizeLang(nextLang);
+    if (norm === currentLang) return;
+    currentLang = norm;
+    try { localStorage.setItem(LS_LANG_KEY, currentLang); } catch {}
+    applyI18n();
+    try {
+      const [cfg, st] = await Promise.all([
+        apiGet(withLang("/api/config")).catch(() => ({})),
+        apiGet(withRoom("/api/state")),
+      ]);
+      runtimeCfg = { ...runtimeCfg, ...cfg };
+      state = st;
+      await refreshDeckSelectors();
+      render();
+    } catch (e) {
+      setPrompt("⚠ " + e.message);
+    }
+  }
+
+  $("lang-select")?.addEventListener("change", (ev) => switchLanguage(ev.target.value));
+
+  $("btn-copy-room")?.addEventListener("click", async () => {
+    try {
+      if (roomId === "default") {
+        const res = await apiPost(withLang("/api/rooms"), { deck0_id: state?.deck0_id || "portal_puppet_artifact", deck1_id: state?.deck1_id || "sword_midrange" });
+        roomId = res.room_id;
+        state = res.state;
+        const nextUrl = `${window.location.origin}/?room=${encodeURIComponent(roomId)}`;
+        window.history.replaceState({}, "", nextUrl);
+        if ($("menu-room-id")) $("menu-room-id").textContent = roomId;
+        render();
+      }
+      const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(roomId)}`;
+      await navigator.clipboard.writeText(shareUrl);
+      setPrompt(t("roomCopied", shareUrl));
+      $("menu-modal").classList.add("hidden");
+    } catch {
+      setPrompt(t("roomManual", roomId));
+    }
+  });
+
+  $("btn-new-room")?.addEventListener("click", async () => {
+    try {
+      const res = await apiPost(withLang("/api/rooms"), {});
+      window.location.href = `/?room=${encodeURIComponent(res.room_id)}`;
+    } catch (e) {
+      setPrompt("⚠ " + e.message);
+    }
+  });
+
+  $("btn-menu").addEventListener("click", async () => {
+    try { await refreshDeckSelectors(); } catch {}
+    $("menu-modal").classList.remove("hidden");
+  });
+  $("btn-menu-close").addEventListener("click", () => $("menu-modal").classList.add("hidden"));
+  $("btn-log-toggle").addEventListener("click", toggleLog);
+  $("btn-log-mini").addEventListener("click", toggleLog);
+  $("btn-log-close").addEventListener("click", () => $("log-drawer").classList.add("hidden"));
+  $("btn-undo").addEventListener("click", doUndo);
+  $("btn-menu-undo").addEventListener("click", doUndo);
+  $("btn-gameover-undo").addEventListener("click", doUndo);
+  $("btn-new-game").addEventListener("click", startNewGame);
+  $("btn-gameover-restart").addEventListener("click", startNewGame);
+  $("god-view").addEventListener("change", render);
+  $("auto-flip").addEventListener("change", render);
+
+  $("btn-mulligan-confirm").addEventListener("click", () => {
+    const mp = state.mulligan_player;
+    const indices = Array.from(mulliganPicked);
+    mulliganPicked.clear();
+    sendAction({ action_type: "MULLIGAN", player: mp, indices });
+  });
+  $("btn-mode-cancel").addEventListener("click", () => $("mode-modal").classList.add("hidden"));
+  $("btn-fusion-cancel").addEventListener("click", () => { fusionCtx = null; $("fusion-modal").classList.add("hidden"); });
+  $("btn-fusion-confirm").addEventListener("click", () => {
+    if (!fusionCtx || fusionCtx.picked.size === 0) return;
+    const action = {
+      action_type: "FUSE",
+      player: state.active_player,
+      hand_index: fusionCtx.opt.host_index,
+      indices: Array.from(fusionCtx.picked),
+    };
+    fusionCtx = null;
+    $("fusion-modal").classList.add("hidden");
+    sendAction(action);
+  });
+
+  // Keyboard shortcuts matching screenshot hints: Space = End Turn, Tab = Battle Log, Z = Undo, Esc = Cancel
+  window.addEventListener("keydown", (ev) => {
+    if (ev.target && ["INPUT", "SELECT", "TEXTAREA"].includes(ev.target.tagName)) return;
+    if (ev.code === "Space" && state && state.phase === "MAIN") {
+      if (isPvpMode() && state.active_player !== mySeat()) return;
+      ev.preventDefault();
+      sendAction({ action_type: "END_TURN", player: state.active_player });
+    } else if (ev.code === "Tab") {
+      ev.preventDefault();
+      toggleLog();
+    } else if (ev.key === "z" || ev.key === "Z") {
+      doUndo();
+    } else if (ev.key === "Escape") {
+      pending = null;
+      hideTargetArrow();
+      $("menu-modal").classList.add("hidden");
+      $("mode-modal").classList.add("hidden");
+      $("fusion-modal").classList.add("hidden");
+      $("exit-modal")?.classList.add("hidden");
+      render();
+    }
+  });
+
+  // ---- Init ----
+  (async function init() {
+    applyI18n();
+    try {
+      const cfg = await apiGet(withLang("/api/config"));
+      runtimeCfg = { ...runtimeCfg, ...cfg };
+    } catch {}
+    // In cloud mode without an explicit ?room= param, auto-create an isolated room per visitor!
+    if (runtimeCfg.cloud_mode && !new URLSearchParams(window.location.search).get("room")) {
+      try {
+        const res = await apiPost(withLang("/api/rooms"), {});
+        roomId = res.room_id;
+        state = res.state;
+        window.history.replaceState({}, "", `/?room=${encodeURIComponent(roomId)}`);
+      } catch {
+        state = await apiGet(withRoom("/api/state"));
+      }
+    } else {
+      state = await apiGet(withRoom("/api/state"));
+    }
+    await refreshDeckSelectors();
+    lastSeenEventId = (state.events && state.events.length) ? state.events[state.events.length - 1].id : 0;
+    render();
+
+    // Real-time room sync poll (900ms for Online PvP, 2.5s for shared local rooms) + remote VFX playback!
+    const pollMs = isPvpMode() ? 900 : 2500;
+    setInterval(async () => {
+      if (!state || roomId === "default" || document.hidden) return;
+      if (!isPvpMode() && pending) return;
+      try {
+        const fresh = await apiGet(withRoom("/api/state"));
+        if (fresh.step_count !== state.step_count || fresh.phase !== state.phase) {
+          const prev = state;
+          const prevRects = captureSceneRects();
+          state = fresh;
+          render();
+          playTransitionVfx(prev, state, null, prevRects);
+        }
+      } catch {}
+    }, pollMs);
+  })();
+})();

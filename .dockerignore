@@ -1,0 +1,22 @@
+# Keep Docker / Cloud Build upload context under ~7 MB (exclude 1.57 GB raw PNGs & reverse dumps)
+*
+!Dockerfile
+!byd_sim/
+!byd_sim/**
+!official_cards/chs.json
+!official_cards/en.json
+!official_cards/ja.json
+!official_cards/image_index_chs.json
+!official_cards/image_index_en.json
+!official_cards/image_index_ja.json
+
+byd_sim/cache/
+byd_sim/saved_decks.json
+byd_sim/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.git/
+deploy/
+_unpack/
+tests/

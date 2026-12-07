@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadowverse: Worlds Beyond — 离线对战桌</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="stage" class="stage">
+    <!-- Ornate Baroque Perspective Battlefield Mat (SVG) -->
+    <svg class="board-mat-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="goldFrame" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d7b97d"/>
+          <stop offset="45%" stop-color="#8b6f42"/>
+          <stop offset="75%" stop-color="#e4cb95"/>
+          <stop offset="100%" stop-color="#69512d"/>
+        </linearGradient>
+        <radialGradient id="matGlow" cx="50%" cy="48%" r="46%">
+          <stop offset="0%" stop-color="#3c4f69" stop-opacity="0.42"/>
+          <stop offset="62%" stop-color="#1b2434" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#0d111a" stop-opacity="0.92"/>
+        </radialGradient>
+        <radialGradient id="roseMist" cx="20%" cy="68%" r="28%">
+          <stop offset="0%" stop-color="#9d3b68" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#9d3b68" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="mossMist" cx="82%" cy="32%" r="28%">
+          <stop offset="0%" stop-color="#2e6f5e" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#2e6f5e" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Atmospheric tints -->
+      <rect width="1600" height="900" fill="url(#roseMist)"/>
+      <rect width="1600" height="900" fill="url(#mossMist)"/>
+
+      <!-- Flat Ornate Baroque Stone & Bronze Arena Frame (No Perspective) -->
+      <rect x="260" y="106" width="1080" height="602" rx="14" fill="url(#matGlow)" stroke="url(#goldFrame)" stroke-width="5"/>
+      <rect x="278" y="122" width="1044" height="570" rx="8" fill="none" stroke="url(#goldFrame)" stroke-width="2" opacity="0.75"/>
+      <rect x="294" y="136" width="1012" height="542" rx="4" fill="none" stroke="#c8ab72" stroke-width="1" stroke-dasharray="10 6" opacity="0.38"/>
+
+      <!-- Arcane Center Ring & Ornate Filigree Circles -->
+      <circle cx="800" cy="407" r="205" fill="none" stroke="url(#goldFrame)" stroke-width="3" opacity="0.6"/>
+      <circle cx="800" cy="407" r="184" fill="none" stroke="#e4cb95" stroke-width="1.2" opacity="0.35"/>
+      <circle cx="800" cy="407" r="88" fill="none" stroke="url(#goldFrame)" stroke-width="2" opacity="0.45"/>
+      <!-- Midline dividing both battlefields -->
+      <line x1="294" y1="407" x2="1306" y2="407" stroke="url(#goldFrame)" stroke-width="1.6" opacity="0.48"/>
+      <!-- Side baroque arcs -->
+      <circle cx="520" cy="407" r="54" fill="none" stroke="url(#goldFrame)" stroke-width="1.6" opacity="0.42"/>
+      <circle cx="1080" cy="407" r="54" fill="none" stroke="url(#goldFrame)" stroke-width="1.6" opacity="0.42"/>
+      <!-- Corner diamond flourishes -->
+      <polygon points="278,122 296,132 278,142 260,132" fill="#d7b97d" opacity="0.7"/>
+      <polygon points="1322,122 1340,132 1322,142 1304,132" fill="#d7b97d" opacity="0.7"/>
+      <polygon points="278,692 296,682 278,672 260,682" fill="#d7b97d" opacity="0.7"/>
+      <polygon points="1322,692 1340,682 1322,672 1304,682" fill="#d7b97d" opacity="0.7"/>
+    </svg>
+
+    <!-- Top-Left Minimal Controls (Stacked within 84px width so P2 hand is never occluded) -->
+    <div class="hud-top-left">
+      <div class="hud-top-left-row">
+        <button id="btn-menu" class="icon-plate" title="对局菜单 / 换卡组 / 设置">☰</button>
+        <button id="btn-undo" class="icon-plate" title="撤回一步 (Z)" disabled>↶</button>
+      </div>
+      <a href="/deck" class="icon-plate icon-plate-wide" data-i18n="btnDeckBuilder" title="打开牌组编辑器">❖ 牌组</a>
+      <button id="btn-exit-match" class="icon-plate icon-plate-wide icon-plate-exit" data-i18n="btnExitShort" title="退出对局并返回主界面">⏻ 退出</button>
+      <span id="pvp-mode-badge" class="pvp-live-badge hidden">ONLINE PvP</span>
+    </div>
+
+    <!-- Mid-Left Iconic Blue Battle Log Button -->
+    <button id="btn-log-toggle" class="log-hex-btn" title="展开/收起战场记录 (Tab)">
+      <span class="log-hex-icon">▤</span>
+    </button>
+
+    <!-- Floating Hover Card / Crest Tooltip (Left side, non-blocking) -->
+    <aside id="card-tooltip" class="card-tooltip hidden"></aside>
+
+    <!-- Floating Slide-out Battle Log Drawer -->
+    <aside id="log-drawer" class="log-drawer hidden">
+      <div class="drawer-head">
+        <span data-i18n="battleLog">战场纪录</span>
+        <button id="btn-log-close" class="drawer-close">✕</button>
+      </div>
+      <div id="battle-log" class="battle-log"></div>
+    </aside>
+
+    <!-- Top Opponent Hand (Left-of-center hanging from top edge, like screenshot) -->
+    <div id="top-hand" class="top-hand-dock"></div>
+
+    <!-- Top Opponent Leader Cluster (Centered: Emerald PP Plaque + EP + Leader Portrait + Red Shield HP + SEP) -->
+    <div id="top-leader-cluster" class="top-leader-cluster"></div>
+
+    <!-- Top-Right: Opponent Crests + Counter Bar + Language Switcher -->
+    <div class="hud-top-right">
+      <div id="top-crests" class="top-crests"></div>
+      <div id="top-counters" class="counter-pill"></div>
+      <select id="lang-select" class="lang-plate" title="切换语言 / Language / 言語">
+        <option value="chs">🌐 简体中文</option>
+        <option value="en">🌐 English</option>
+        <option value="ja">🌐 日本語</option>
+      </select>
+    </div>
+    <div class="deck-stack deck-stack-top" id="top-deck-visual" title="对手牌库"></div>
+
+    <!-- Central Battlefield (Top Board + Prompt Ribbon + Bottom Board) -->
+    <div class="arena-boards">
+      <div id="top-board" class="board-lane top-lane"></div>
+      <div class="center-prompt-row">
+        <div id="action-banner" class="prompt-ribbon hidden"></div>
+        <button id="btn-cancel-mode" class="cancel-pill hidden" data-i18n="btnCancelSel">取消选择</button>
+      </div>
+      <div id="bottom-board" class="board-lane bottom-lane"></div>
+    </div>
+
+    <!-- Right Edge: Iconic BYD Turn + PP + Bonus-PP Tower -->
+    <div class="right-turn-tower">
+      <div id="bonus-pp-top-slot" class="tower-bonus-slot"></div>
+      <div id="tower-top-pp" class="tower-pp-plate top-plate"></div>
+
+      <button id="btn-end-turn" class="turn-orb-btn" title="结束回合 (Space)">
+        <span class="turn-orb-ring"></span>
+        <span id="turn-orb-label" class="turn-orb-text">回合<br/>结束</span>
+      </button>
+
+      <div id="tower-bottom-pp" class="tower-pp-plate bottom-plate"></div>
+      <div id="bonus-pp-bottom-slot" class="tower-bonus-slot"></div>
+    </div>
+
+    <!-- Bottom-Right Angled Deck Stack -->
+    <div class="deck-stack deck-stack-bottom" id="bottom-deck-visual" title="己方牌库"></div>
+
+    <!-- Bottom-Left: Combo Badge + 5-Slot Hexagonal Crest Cluster (2+3) + Counter Bar + Hotkeys -->
+    <div class="hud-bottom-left">
+      <div id="combo-badge" class="combo-badge hidden"><span data-i18n="comboLbl">连击数</span> <strong id="combo-val">×1</strong></div>
+      <div id="bottom-crests" class="crest-hex-cluster"></div>
+      <div id="bottom-counters" class="counter-pill bottom-counter-pill"></div>
+      <div class="hotkey-bar">
+        <button id="btn-log-mini" class="hk-btn"><span>Tab</span> <em data-i18n="battleLog">战场纪录</em></button>
+        <span class="hk-sep">·</span>
+        <span class="hk-item"><span>Space</span> <em data-i18n="hkEndTurn">回合结束</em></span>
+        <span class="hk-sep">·</span>
+        <span class="hk-item"><span>Z</span> <em data-i18n="hkUndo">撤回</em></span>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Leader Arch (Winged EP Left + Portrait & Shield HP Center + Winged SEP Right) -->
+    <div id="bottom-leader-cluster" class="bottom-leader-cluster"></div>
+
+    <!-- Bottom-Center Foreground Hand -->
+    <div id="bottom-hand" class="bottom-hand-dock"></div>
+
+    <!-- Official-Style Real-Time VFX Overlay Layers (Non-blocking) -->
+    <svg id="vfx-arrow-svg" class="vfx-arrow-svg" aria-hidden="true">
+      <defs>
+        <filter id="cyanArrowGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="arrowGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00cdff" stop-opacity="0.35"/>
+          <stop offset="60%" stop-color="#4ef2ff" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+        </linearGradient>
+      </defs>
+      <path id="vfx-arrow-path" class="vfx-arrow-path hidden" d="" />
+      <polygon id="vfx-arrow-head" class="vfx-arrow-head hidden" points="" />
+      <circle id="vfx-arrow-ring" class="vfx-arrow-ring hidden" cx="0" cy="0" r="18" />
+    </svg>
+    <div id="vfx-layer" class="vfx-layer" aria-hidden="true"></div>
+  </div>
+
+  <!-- Game Menu Overlay (replaces permanent SaaS navbar) -->
+  <div id="menu-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="menuTitle">对局菜单与设置</h2>
+        <button id="btn-menu-close" class="drawer-close">✕</button>
+      </div>
+      <div class="menu-form">
+        <div class="menu-row">
+          <label data-i18n="menuRoomLbl">当前房间（发链接可与好友同桌联机）</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <code id="menu-room-id" style="flex:1;padding:6px 10px;background:#0d111a;border:1px solid rgba(215,185,125,0.35);border-radius:4px;color:#7de6ff;font-size:12px;">default</code>
+            <button id="btn-copy-room" class="btn btn-secondary" type="button" style="padding:6px 12px;font-size:12px;" data-i18n="btnCopyRoom">🔗 复制房间链接</button>
+            <button id="btn-new-room" class="btn btn-secondary" type="button" style="padding:6px 12px;font-size:12px;" data-i18n="btnNewRoom">+ 新房间</button>
+          </div>
+        </div>
+        <div class="menu-row">
+          <label data-i18n="menuDeck0">P1 先手卡组（下方）</label>
+          <select id="deck0-select" class="ctrl-select"></select>
+        </div>
+        <div class="menu-row">
+          <label data-i18n="menuDeck1">P2 后手卡组（上方）</label>
+          <select id="deck1-select" class="ctrl-select"></select>
+        </div>
+        <label class="menu-check">
+          <input type="checkbox" id="god-view" checked />
+          <span data-i18n="menuGodView">双明牌模式（显示双方手牌，方便双人左右互搏）</span>
+        </label>
+        <label class="menu-check">
+          <input type="checkbox" id="auto-flip" />
+          <span data-i18n="menuAutoFlip">自动切换上下视角（默认关闭，固定 P1 下 / P2 上）</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-menu-exit" class="btn btn-crimson" data-i18n="btnExitMatch">退出对局</button>
+        <a href="/deck" class="btn btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;" data-i18n="menuDeckEditor">❖ 牌组编辑器</a>
+        <button id="btn-menu-undo" class="btn btn-secondary" data-i18n="btnUndoStep">↶ 撤回一步</button>
+        <button id="btn-new-game" class="btn btn-gold" data-i18n="btnRestartGame">重开对局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mulligan Modal -->
+  <div id="mulligan-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <h2 id="mulligan-title">起手换牌（Mulligan）</h2>
+      <p class="modal-sub" data-i18n="mulliganSub">点击想要换回牌库的卡牌（可多选，不选则全部保留），确认后开始对局。</p>
+      <div id="mulligan-cards" class="mulligan-cards"></div>
+      <div class="modal-actions">
+        <button id="btn-mulligan-confirm" class="btn btn-gold" data-i18n="btnMulliganOk">确认换牌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode Choice Modal -->
+  <div id="mode-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="mode-title">选择模式（Mode）</h2>
+      <div id="mode-options" class="mode-options"></div>
+      <div class="modal-actions">
+        <button id="btn-mode-cancel" class="btn btn-secondary" data-i18n="btnCancel">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Artifact Fusion Modal -->
+  <div id="fusion-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <h2 id="fusion-title">创造物融合</h2>
+      <p id="fusion-hint" class="modal-sub">选择要融合的手牌素材</p>
+      <div id="fusion-materials" class="mulligan-cards"></div>
+      <div id="fusion-preview" class="fusion-preview"></div>
+      <div class="modal-actions">
+        <button id="btn-fusion-cancel" class="btn btn-secondary" data-i18n="btnCancel">取消</button>
+        <button id="btn-fusion-confirm" class="btn btn-gold" disabled data-i18n="btnFuseConfirm">执行融合</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exit Match Confirm Modal -->
+  <div id="exit-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 data-i18n="exitModalTitle">退出当前对局</h2>
+      <p id="exit-modal-desc" class="modal-sub" data-i18n="exitModalDesc">确定要退出当前对局并返回主界面吗？</p>
+      <div class="modal-actions">
+        <button id="btn-exit-cancel" class="btn btn-secondary" data-i18n="btnCancel">取消</button>
+        <button id="btn-exit-confirm" class="btn btn-crimson" data-i18n="btnExitConfirm">确认退出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal (Official Radiant VICTORY / DEFEAT Style) -->
+  <div id="gameover-modal" class="modal hidden">
+    <div class="modal-card gameover-card">
+      <div class="victory-rays"></div>
+      <div id="gameover-emblem" class="victory-emblem">VICTORY</div>
+      <h2 id="gameover-title">胜负已分</h2>
+      <p id="gameover-reason" class="modal-sub"></p>
+      <div class="modal-actions" style="justify-content:center;position:relative;z-index:2;">
+        <button id="btn-gameover-home" class="btn btn-secondary" data-i18n="btnBackHome">返回主界面</button>
+        <button id="btn-gameover-undo" class="btn btn-secondary" data-i18n="btnUndoPlain">撤回一步</button>
+        <button id="btn-gameover-restart" class="btn btn-gold" data-i18n="btnPlayAgain">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
