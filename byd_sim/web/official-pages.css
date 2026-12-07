@@ -1,16 +1,54 @@
 /* =====================================================================
-   Shared official-asset styling for Cards (/cards) and Deck Builder (/deck)
+   Shared official-asset & typography styling for /cards, /deck/cardslist & /deck
    ===================================================================== */
-.sv-logo-img {
-  height: 48px;
-  width: auto;
-  display: block;
-  filter: drop-shadow(0 0 10px rgba(0, 205, 255, 0.35));
+:root {
+  --font-sans: var(--font-sans-lang);
+  --font-serif: var(--font-web-lang);
 }
-.etb-logo .sv-logo-img { height: 34px; }
-.sv-logo, .etb-logo { cursor: pointer; }
 
-/* Official class emblem images inside chips / tags / sidebar */
+html, body {
+  font-family: var(--font-sans-lang);
+}
+
+/* Official display font (--font-web-lang) on headings & emphasized labels */
+.kv-title,
+.sv-heading,
+.dpc-title,
+.action-banner .ab-copy strong,
+.ab-code-title,
+.setup-fmt-card strong,
+.craft-pick-card strong,
+.sb-craft-line strong,
+.detail-title-bar h2,
+.pph-cat,
+.pph-title,
+.phc-info h2,
+.pgc-name,
+.ch-copy h1,
+.ch-en {
+  font-family: var(--font-web-lang) !important;
+}
+
+/* ---------- Persistent Global Header inside 40-Card Deck Editor ---------- */
+body.has-sv-subpage #view-editor.editor-screen {
+  height: calc(100vh - var(--sv-header-h));
+}
+body.has-sv-subpage .editor-main-col,
+body.has-sv-subpage .deck-sidebar {
+  height: calc(100vh - var(--sv-header-h));
+}
+body.has-sv-subpage .editor-topbar {
+  height: 58px;
+}
+
+.deck-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Official class emblem images ---------- */
 .craft-ico-img {
   width: 22px;
   height: 22px;
@@ -30,18 +68,20 @@
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .craft-chip.active .cc-ico,
-.craft-chip:hover .cc-ico { transform: scale(1.12); box-shadow: 0 0 0 1px #e7cd9c, 0 0 10px var(--cc, #00cdff); }
+.craft-chip:hover .cc-ico {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 1px #e7cd9c, 0 0 10px var(--cc, #00cdff);
+}
 .craft-chip.active { box-shadow: inset 0 -2px 0 var(--cc, #00cdff); }
 
-/* Page backdrop picks up the chosen class art */
 body.has-craft-bg {
   background:
-    linear-gradient(180deg, rgba(17, 22, 28, 0.9), rgba(17, 22, 28, 0.96)),
+    linear-gradient(180deg, rgba(19, 24, 31, 0.9), rgba(19, 24, 31, 0.96)),
     var(--page-craft-bg) center / cover fixed no-repeat,
     #171d23;
 }
 
-/* ---------- Deck setup: official class select tabs ---------- */
+/* ---------- Deck setup: official diagonal class select tabs ---------- */
 .setup-crafts:has(.official-tab) {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
@@ -69,10 +109,15 @@ body.has-craft-bg {
   transition: opacity 0.25s ease;
 }
 .craft-pick-card.official-tab .cp-on { opacity: 0; }
-.craft-pick-card.official-tab:hover { transform: translateY(-3px); }
+.craft-pick-card.official-tab:hover { transform: translateY(-3px); background: none; border: none; }
 .craft-pick-card.official-tab:hover .cp-on { opacity: 0.7; }
-.craft-pick-card.official-tab.selected { transform: translateY(-5px) scale(1.04); filter: drop-shadow(0 0 12px rgba(0, 205, 255, 0.55)); background: none !important; border: none !important; box-shadow: none !important; }
-.craft-pick-card.official-tab:hover { background: none; border: none; }
+.craft-pick-card.official-tab.selected {
+  transform: translateY(-5px) scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(0, 205, 255, 0.55));
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
 .craft-pick-card.official-tab.selected .cp-on { opacity: 1; }
 .craft-pick-card.official-tab.selected .cp-off { opacity: 0; }
 .craft-pick-card.official-tab strong {
@@ -83,14 +128,262 @@ body.has-craft-bg {
   color: #d9d2c0;
   text-shadow: 0 1px 4px #000;
 }
-.craft-pick-card.official-tab.selected strong { color: #fff3d4; }
+.craft-pick-card.official-tab.selected strong { color: #fff7ea; }
 .craft-pick-card.official-tab.selected::after { display: none; }
 
-/* ---------- Cards page hero band ---------- */
+/* =====================================================================
+   OFFICIAL CARD PACKS PAGE (/cards -> #packs-overview)
+   ===================================================================== */
+.cards-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #171d23;
+}
+
+.packs-overview {
+  flex: 1;
+  padding: 40px 28px 80px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 140, 220, 0.14), transparent 55%),
+    #171d23;
+}
+
+.packs-page-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 34px;
+}
+.pph-cat {
+  font-size: 15px;
+  letter-spacing: 3px;
+  color: #ccb68e;
+}
+.pph-title {
+  margin-top: 4px;
+  font-size: 40px;
+  letter-spacing: 5px;
+  color: #fff7ea;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+.pph-rule {
+  position: relative;
+  display: block;
+  margin-top: 12px;
+  width: min(360px, 68vw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(231, 205, 156, 0.78), transparent);
+}
+.pph-rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: #e7cd9c;
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 8px rgba(0, 205, 255, 0.55);
+}
+
+.packs-latest {
+  width: min(1140px, 94vw);
+  margin: 0 auto 32px;
+}
+.pack-hero-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 36px;
+  padding: 34px 44px;
+  border: 1px solid rgba(231, 205, 156, 0.45);
+  background: rgba(20, 26, 36, 0.92);
+  overflow: hidden;
+  text-decoration: none;
+  color: #fff7ea;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+.pack-hero-card:hover {
+  border-color: #e7cd9c;
+  transform: translateY(-3px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 205, 255, 0.25);
+}
+.phc-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.phc-logo, .phc-info { position: relative; z-index: 1; }
+.phc-logo img {
+  width: 100%;
+  max-height: 210px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.65));
+}
+.phc-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #062230;
+  background: linear-gradient(90deg, #7fe6ff, #00cdff);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.phc-info h2 {
+  margin: 12px 0 8px;
+  font-size: 32px;
+  letter-spacing: 2px;
+  color: #fff7ea;
+}
+.phc-info p {
+  font-size: 14px;
+  color: #b4becd;
+  margin-bottom: 18px;
+}
+.phc-cta {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 24px;
+  font-family: var(--font-web-lang);
+  font-size: 15px;
+  letter-spacing: 1.5px;
+  color: #1b1408;
+  background: linear-gradient(180deg, #fff3d4, #e7cd9c 45%, #b8955a);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.packs-grid-wrap {
+  width: min(1140px, 94vw);
+  margin: 0 auto;
+}
+.packs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.pack-grid-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px 18px;
+  min-height: 210px;
+  background: linear-gradient(180deg, rgba(30, 39, 54, 0.9), rgba(16, 21, 30, 0.96));
+  border: 1px solid rgba(231, 205, 156, 0.25);
+  text-decoration: none;
+  color: #fff7ea;
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+.pack-grid-card:hover {
+  border-color: #e7cd9c;
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), 0 0 18px rgba(0, 205, 255, 0.22);
+}
+.pgc-no {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  font-family: var(--font-web-lang);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #ccb68e;
+}
+.pgc-logo {
+  height: 118px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pgc-logo img {
+  max-width: 92%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55));
+}
+.pgc-name {
+  margin-top: 10px;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #fff7ea;
+  text-align: center;
+}
+.pgc-cnt {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #9ba8bc;
+}
+
+/* ---------- Card Library (/deck/cardslist & /cards?pack=...) ---------- */
+.cards-toolbar {
+  background: rgba(43, 44, 53, 0.94);
+  border-bottom: 1px solid #6d7072;
+  padding: 12px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.cards-craft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 28px 0;
+  background: #171d23;
+}
+.cards-craft-bar .craft-chip {
+  height: 36px;
+  padding: 0 12px;
+  min-width: 86px;
+}
+.cards-grid-wrap {
+  flex: 1;
+  padding: 16px 28px 48px;
+  background: #171d23;
+}
+.cards-grid-wrap .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(194px, 1fr));
+  gap: 22px 14px;
+}
+.cg-card-name {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #d6deea;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.back-packs-btn {
+  align-self: flex-start;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  font-family: var(--font-web-lang);
+  font-size: 13px;
+  color: #e7cd9c;
+  background: rgba(12, 16, 24, 0.78);
+  border: 1px solid rgba(231, 205, 156, 0.5);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.back-packs-btn:hover { background: rgba(231, 205, 156, 0.18); }
+
 .cards-hero {
   --hc: #00cdff;
   position: relative;
-  height: 210px;
+  height: 204px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -104,14 +397,14 @@ body.has-craft-bg {
   background-position: center 40%;
   filter: brightness(0.62) saturate(1.1);
   transition: background-image 0.4s ease;
-  animation: chPan 30s ease-in-out infinite alternate;
 }
-@keyframes chPan { from { transform: scale(1.02); } to { transform: scale(1.08) translateX(-1%); } }
 .cards-hero::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(10, 13, 20, 0.92) 0%, rgba(10, 13, 20, 0.45) 45%, rgba(10, 13, 20, 0.2) 70%, rgba(10, 13, 20, 0.6) 100%), linear-gradient(180deg, transparent 60%, rgba(23, 29, 35, 1) 100%);
+  background:
+    linear-gradient(90deg, rgba(10, 13, 20, 0.92) 0%, rgba(10, 13, 20, 0.45) 45%, rgba(10, 13, 20, 0.2) 70%, rgba(10, 13, 20, 0.6) 100%),
+    linear-gradient(180deg, transparent 60%, rgba(23, 29, 35, 1) 100%);
   pointer-events: none;
 }
 .ch-bust {
@@ -122,25 +415,19 @@ body.has-craft-bg {
   width: auto;
   z-index: 1;
   filter: drop-shadow(0 0 18px var(--hc));
-  animation: chBustIn 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both;
   pointer-events: none;
 }
-@keyframes chBustIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 .ch-copy { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 2px; }
-.ch-set { height: 74px; width: auto; margin-bottom: 4px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)); }
+.ch-set { height: 70px; width: auto; margin-bottom: 4px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)); }
 .ch-en {
-  font-family: "Trajan Pro", "Cinzel", Georgia, serif;
   font-size: 13px;
-  letter-spacing: 6px;
+  letter-spacing: 4px;
   color: var(--hc);
-  text-shadow: 0 0 10px var(--hc);
 }
 .ch-copy h1 {
-  font-family: "Noto Serif SC", "Songti SC", serif;
   font-size: 34px;
-  font-weight: 900;
-  letter-spacing: 5px;
-  color: #fff3d4;
+  letter-spacing: 4px;
+  color: #fff7ea;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 .ch-sets {
@@ -160,19 +447,21 @@ body.has-craft-bg {
   background: rgba(8, 12, 20, 0.6);
   border-radius: 3px;
   cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
 }
 .ch-set-btn img { width: 100%; height: 100%; object-fit: contain; }
-.ch-set-btn:hover { border-color: #e7cd9c; transform: translateY(-2px); background: rgba(20, 28, 44, 0.85); }
+.ch-set-btn:hover { border-color: #e7cd9c; }
 .ch-set-btn.active { border-color: #00cdff; box-shadow: 0 0 0 1px #00cdff, 0 0 14px rgba(0, 205, 255, 0.45); background: rgba(0, 60, 100, 0.45); }
 
 @media (max-width: 1180px) {
   .ch-sets { display: none; }
   .ch-bust { right: 4%; }
+  .packs-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 720px) {
-  .cards-hero { height: 150px; padding: 0 18px; }
+  .cards-hero { height: 156px; padding: 0 18px; }
   .ch-copy h1 { font-size: 24px; }
   .ch-set { height: 48px; }
+  .pack-hero-card { grid-template-columns: 1fr; padding: 24px 20px; text-align: center; }
+  .packs-grid { grid-template-columns: 1fr; }
   .setup-crafts:has(.official-tab) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -1037,9 +1037,9 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                 rel = "index.html" if qs.get("room") else "home.html"
             elif path in ("/battle", "/battle/"):
                 rel = "index.html"
-            elif path in ("/cards", "/cards/"):
+            elif path in ("/cards", "/cards/", "/deck/cardslist", "/deck/cardslist/", "/cardslist", "/cardslist/"):
                 rel = "cards.html"
-            elif path in ("/deck", "/deck/"):
+            elif path in ("/deck", "/deck/", "/deck/build", "/deck/build/", "/deck/search", "/deck/search/"):
                 rel = "deck.html"
             else:
                 rel = path.lstrip("/")
@@ -1048,10 +1048,17 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             ct, _ = mimetypes.guess_type(str(fp))
-            if fp.suffix.lower() == ".mp4":
+            suf = fp.suffix.lower()
+            if suf == ".mp4":
                 ct = "video/mp4"
-            elif fp.suffix.lower() == ".webp":
+            elif suf == ".webp":
                 ct = "image/webp"
+            elif suf == ".woff2":
+                ct = "font/woff2"
+            elif suf == ".woff":
+                ct = "font/woff"
+            elif suf == ".svg":
+                ct = "image/svg+xml"
             raw = fp.read_bytes()
             ct_full = (ct or "application/octet-stream") + (
                 "; charset=utf-8" if (ct or "").startswith("text/") or ct == "application/javascript" else ""

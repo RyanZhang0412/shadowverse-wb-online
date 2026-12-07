@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_レイヤー_2" data-name="レイヤー 2" xmlns="http://www.w3.org/2000/svg" width="1404" height="683" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1404 683">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: url(#_名称未設定グラデーション_2);
+      }
+
+      .cls-1, .cls-2, .cls-3, .cls-4 {
+        fill-rule: evenodd;
+        stroke-width: 0px;
+      }
+
+      .cls-2 {
+        fill: url(#_名称未設定グラデーション_4);
+      }
+
+      .cls-3 {
+        fill: url(#_名称未設定グラデーション_3);
+      }
+
+      .cls-4 {
+        fill: url(#_名称未設定グラデーション);
+      }
+    </style>
+    <linearGradient id="_名称未設定グラデーション" data-name="名称未設定グラデーション" x1="1108.5" y1="14" x2="1108.5" y2="612" gradientTransform="translate(0 684) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b8dcec"/>
+      <stop offset=".2" stop-color="#b8dcec" stop-opacity=".5"/>
+      <stop offset=".9" stop-color="#b8dcec" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="_名称未設定グラデーション_2" data-name="名称未設定グラデーション 2" x1="1106.79" y1="1" x2="1106.79" y2="602.76" gradientTransform="translate(0 684) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b8dcec" stop-opacity=".3"/>
+      <stop offset=".95" stop-color="#b8dcec" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="_名称未設定グラデーション_3" data-name="名称未設定グラデーション 3" x1="403.5" y1="41" x2="403.5" y2="413" gradientTransform="translate(0 684) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a1dbea"/>
+      <stop offset="1" stop-color="#a1dbea" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="_名称未設定グラデーション_4" data-name="名称未設定グラデーション 4" x1="404.5" y1="55" x2="404.5" y2="684" gradientTransform="translate(0 684) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#273037"/>
+      <stop offset=".15" stop-color="#273037"/>
+      <stop offset=".85" stop-color="#273037" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g id="line.svg">
+    <path id="line_right.svg" data-name="line right.svg" class="cls-4" d="M1404,670L813,72h236l355,358v2l-356-359h-232l588,595v2Z"/>
+    <path id="line_right_face.svg" data-name="line right face.svg" class="cls-1" d="M1404,443l-358.62-361.55-235.8-.21,594.42,601.76v-240Z"/>
+    <path id="line_left.svg" data-name="line left.svg" class="cls-3" d="M4,273l363,370h436l-14-14h-2l13,13h-432L4,271v2Z"/>
+    <path id="line_left_face.svg" data-name="line left face.svg" class="cls-2" d="M0,0v249l373,380h436L193,0H0Z"/>
+  </g>
+</svg>

@@ -64,10 +64,17 @@ def _trim_alpha(im: Image.Image, threshold: int = 20, pad: int = 6) -> Image.Ima
 
 
 def build_images() -> None:
-    # Brand logos (transparent margins trimmed so CSS sizing is predictable)
-    for name, width in (("header-logo", 380), ("kv-logo", 946), ("wordmark", 1200), ("footer-logo", 819)):
-        im = _trim_alpha(Image.open(SRC / "brand" / f"{name}.png").convert("RGBA"))
-        _save_webp(_resize_w(im, width), DST / "brand" / f"{name}.webp", 90)
+    # Brand logos: keep kv-logo (946x910) & header-logo (380x160) uncropped so official CSS % coordinates match 1:1
+    for name, width, trim in (
+        ("header-logo", 380, False),
+        ("kv-logo", 946, False),
+        ("wordmark", 1200, True),
+        ("footer-logo", 819, True),
+    ):
+        im = Image.open(SRC / "brand" / f"{name}.png").convert("RGBA")
+        if trim:
+            im = _trim_alpha(im)
+        _save_webp(_resize_w(im, width), DST / "brand" / f"{name}.webp", 92)
 
     # Craft backgrounds (full + small), icons, select tabs
     for c in CRAFTS:

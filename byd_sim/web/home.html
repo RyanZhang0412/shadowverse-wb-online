@@ -6,6 +6,9 @@
   <link rel="icon" href="/official/craft/icon/portal.png" />
   <title>Shadowverse: Worlds Beyond</title>
   <link rel="preload" as="image" href="/official/video/kv-poster.webp" />
+  <link rel="preload" as="image" href="/official/brand/kv-logo.webp" />
+  <link rel="stylesheet" href="/fonts.css" />
+  <link rel="stylesheet" href="/header.css" />
   <link rel="stylesheet" href="/home.css" />
 </head>
 <body>
@@ -15,132 +18,72 @@
     <button type="button" id="intro-skip" class="intro-skip">SKIP <span>›</span></button>
   </div>
 
-  <!-- ==================== GLOBAL HEADER ==================== -->
-  <header id="gh" class="gh">
-    <a href="/" class="gh-brand" aria-label="Shadowverse: Worlds Beyond">
-      <img src="/official/brand/header-logo.webp" alt="Shadowverse: Worlds Beyond" />
-    </a>
-    <nav class="gh-nav">
-      <a href="#top" class="gh-link" data-i18n="navHome">首页</a>
-      <a href="#crafts" class="gh-link" data-i18n="navCrafts">职业</a>
-      <a href="#sets" class="gh-link" data-i18n="navSets">卡包</a>
-      <a href="/cards" class="gh-link" data-i18n="navCards">卡牌</a>
-      <a href="/deck" class="gh-link" data-i18n="navDeck">牌组编辑器</a>
-    </nav>
-    <div class="gh-right">
-      <button type="button" id="btn-nav-play" class="gh-play">
-        <span class="gh-play-ico">⚔</span><span data-i18n="navBattle">开始对战</span>
-      </button>
-      <label class="gh-lang">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
-        <select id="home-lang-select" title="Language">
-          <option value="chs">简体中文</option>
-          <option value="en">English</option>
-          <option value="ja">日本語</option>
-        </select>
-      </label>
-    </div>
-  </header>
+  <!-- ==================== UNIFIED OFFICIAL GLOBAL HEADER ==================== -->
+  <header id="sv-gnav" class="sv-gnav"></header>
 
-  <!-- ==================== KEY VISUAL HERO ==================== -->
-  <main>
-    <section id="top" class="kv">
-      <div class="kv-media">
+  <!-- ==================== OFFICIAL KEY VISUAL (1:1 PIXEL ALIGNED) ==================== -->
+  <main id="top">
+    <section class="kv-area">
+      <div class="kv-area__bg">
         <img class="kv-poster" src="/official/video/kv-poster.webp" alt="" />
         <video id="kv-video" class="kv-video" muted loop playsinline preload="auto" poster="/official/video/kv-poster.webp"></video>
       </div>
-      <div class="kv-shade"></div>
-      <canvas id="kv-motes" class="kv-motes"></canvas>
 
-      <div class="kv-center">
-        <h1 class="kv-logo"><img src="/official/brand/kv-logo.webp" alt="Shadowverse: Worlds Beyond" /></h1>
-        <p class="kv-tagline" data-i18n="kvTagline">在浏览器中体验超凡世界的卡牌对决</p>
-        <div class="kv-cta">
-          <button type="button" id="btn-hero-play" class="cta-main">
-            <span class="cta-main-glow"></span>
-            <span class="cta-main-sub">BATTLE START</span>
-            <span class="cta-main-txt" data-i18n="portalPlayTitle">开始对战</span>
+      <h1 class="kv-area__logo">
+        <img src="/official/brand/kv-logo.webp" alt="Shadowverse: Worlds Beyond" width="946" height="910" />
+      </h1>
+
+      <div class="kv-area__contents">
+        <div class="kv-area__actions">
+          <button type="button" id="btn-hero-play" class="kv-action-btn kv-action-btn--primary">
+            <span class="kv-btn-en">BATTLE START</span>
+            <strong data-i18n="btnBattleNow">开始对战</strong>
           </button>
-          <div class="cta-row">
-            <a href="/cards" class="cta-sub"><span class="cta-sub-en">CARDS</span><span data-i18n="navCards">卡牌</span></a>
-            <a href="/deck" class="cta-sub"><span class="cta-sub-en">DECK BUILDER</span><span data-i18n="navDeck">牌组编辑器</span></a>
-          </div>
+          <a href="/deck" class="kv-action-btn kv-action-btn--sub">
+            <span class="kv-btn-en">DECK PORTAL</span>
+            <strong data-i18n="btnDeckPortal">牌组编辑器</strong>
+          </a>
         </div>
       </div>
-
-      <a href="#sets" class="kv-news" id="kv-news">
-        <div class="kv-news-logo"><img id="kv-news-img" src="/official/set/deicide-in-nacreheim.webp" alt="" /></div>
-        <div class="kv-news-copy">
-          <span class="kv-news-kicker" data-i18n="newsKicker">NEWS</span>
-          <p id="kv-news-line"></p>
-        </div>
-      </a>
-
-      <a href="#crafts" class="kv-scroll" aria-label="scroll"><span>SCROLL</span><i></i></a>
     </section>
 
-    <!-- ==================== CLASS / LEADER SHOWCASE ==================== -->
-    <section id="crafts" class="crafts">
-      <div class="crafts-bg" id="crafts-bg"></div>
-      <div class="crafts-shade"></div>
-
-      <div class="sec-head sec-head-light">
-        <span class="sec-en">CLASS</span>
-        <h2 data-i18n="secCrafts">职业介绍</h2>
-      </div>
-
-      <div class="crafts-body">
-        <div class="crafts-info" id="crafts-info">
-          <div class="ci-emblem"><img id="ci-icon" src="/official/craft/icon/portal.png" alt="" /></div>
-          <div class="ci-craft" id="ci-craft">超越者</div>
-          <div class="ci-leader-lbl" data-i18n="leaderLbl">主战者</div>
-          <div class="ci-leader" id="ci-leader">德莱泽恩</div>
-          <div class="ci-leader-en" id="ci-leader-en">DREIZEHN</div>
-          <p class="ci-desc" id="ci-desc"></p>
-          <div class="ci-actions">
-            <a href="/deck" id="ci-build" class="ci-btn ci-btn-gold" data-i18n="ciBuild">使用该职业组牌</a>
-            <a href="/cards" id="ci-cards" class="ci-btn" data-i18n="ciCards">浏览职业卡牌</a>
-          </div>
-        </div>
-        <div class="crafts-stage">
-          <div class="crafts-ring"></div>
-          <img id="ci-full" class="ci-full" src="/official/leader/full/dreizehn.webp" alt="" />
-        </div>
-      </div>
-
-      <div class="crafts-tabs" id="crafts-tabs"></div>
-    </section>
-
-    <!-- ==================== CARD SETS ==================== -->
+    <!-- ==================== CARD PACKS (卡包一览) ==================== -->
     <section id="sets" class="sets">
       <div class="sec-head">
-        <span class="sec-en">CARD PACKS</span>
+        <span class="sec-cat" data-i18n="secSetsCat">卡牌</span>
         <h2 data-i18n="secSets">卡包一览</h2>
+        <span class="sec-rule" aria-hidden="true"></span>
       </div>
+
       <div class="sets-feature" id="sets-feature">
         <div class="sf-logo"><img id="sf-img" src="/official/set/deicide-in-nacreheim.webp" alt="" /></div>
         <div class="sf-copy">
           <span class="sf-badge" data-i18n="sfLatest">最新卡包</span>
           <h3 id="sf-name"></h3>
           <p id="sf-desc"></p>
-          <a href="/cards?set=10010" id="sf-link" class="ci-btn ci-btn-gold" data-i18n="sfView">查看收录卡牌</a>
+          <div class="sf-btns">
+            <a href="/cards?pack=10010" id="sf-link" class="ci-btn ci-btn-gold" data-i18n="sfView">查看收录卡牌</a>
+            <a href="/deck/cardslist" class="ci-btn" data-i18n="sfAllCards">卡牌一览（全卡检索）</a>
+          </div>
         </div>
       </div>
+
       <div class="sets-grid" id="sets-grid"></div>
     </section>
 
-    <!-- ==================== BATTLE MODES ==================== -->
+    <!-- ==================== BATTLE MODES (对战模式) ==================== -->
     <section id="modes" class="modes">
       <div class="sec-head">
-        <span class="sec-en">BATTLE</span>
+        <span class="sec-cat">BATTLE</span>
         <h2 data-i18n="secModes">对战模式</h2>
+        <span class="sec-rule" aria-hidden="true"></span>
       </div>
       <div class="modes-grid">
         <button type="button" class="mode-card mc-online" data-open-tab="pvp">
           <div class="mc-bg" style="background-image:url('/official/craft/bg-sm/rune.webp')"></div>
           <img class="mc-bust" src="/official/leader/bust/rune-2.webp" alt="" loading="lazy" />
           <div class="mc-copy">
-            <span class="mc-badge mc-badge-on" data-i18n="badgeOnline">ONLINE</span>
+            <span class="mc-badge mc-badge-on">ONLINE</span>
             <h3 data-i18n="tabOnlineTitle">线上真人对战</h3>
             <p data-i18n="tabOnlineSub">双方输入同一 6 位 PIN 面对面联机</p>
           </div>
@@ -149,7 +92,7 @@
           <div class="mc-bg" style="background-image:url('/official/craft/bg-sm/sword.webp')"></div>
           <img class="mc-bust" src="/official/leader/bust/sword-2.webp" alt="" loading="lazy" />
           <div class="mc-copy">
-            <span class="mc-badge mc-badge-off" data-i18n="badgeOffline">OFFLINE</span>
+            <span class="mc-badge mc-badge-off">OFFLINE</span>
             <h3 data-i18n="local2pTitle">本地双人自由操控</h3>
             <p data-i18n="mcLocalSub">一台设备 · 双方明牌 · 自由撤回</p>
           </div>
@@ -160,7 +103,7 @@
           <div class="mc-copy">
             <span class="mc-badge mc-badge-soon" data-i18n="tagSoon">即将推出</span>
             <h3 data-i18n="localAiTitle">本地人机对战（VS AI）</h3>
-            <p data-i18n="mcAiSub">单人挑战 AI 对手</p>
+            <p data-i18n="mcAiSub">单人挑战 AI 对手（开发中）</p>
           </div>
         </button>
       </div>
@@ -171,126 +114,16 @@
     <img class="gf-logo" src="/official/brand/footer-logo.webp" alt="Shadowverse: Worlds Beyond" loading="lazy" />
     <nav class="gf-nav">
       <a href="/cards" data-i18n="navCards">卡牌</a>
-      <a href="/deck" data-i18n="navDeck">牌组编辑器</a>
-      <a href="#modes" data-i18n="navBattle">开始对战</a>
+      <a href="/deck" data-i18n="btnDeckPortal">牌组编辑器</a>
+      <a href="/deck/cardslist" data-i18n="subCardList">卡牌一览</a>
+      <a href="#modes" data-i18n="btnBattleNow">开始对战</a>
       <a href="https://github.com/RyanZhang0412/shadowverse-wb-online" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <p class="gf-note" data-i18n="footerNote">本站为非官方粉丝制作的模拟器，与 Cygames 无关。游戏图像与素材版权归 ©Cygames, Inc. 所有。</p>
   </footer>
 
-  <!-- ==================== BATTLE MODE SELECTOR MODAL ==================== -->
-  <div id="modal-play" class="modal-backdrop hidden">
-    <div class="play-dialog">
-      <div class="pd-bg" id="pd-bg"></div>
-      <button type="button" id="btn-play-close" class="pd-close" title="Close">✕</button>
-
-      <div class="play-dialog-head">
-        <span class="pd-eyebrow">BATTLE ARENA</span>
-        <h2 data-i18n="modeModalTitle">选择对战模式</h2>
-      </div>
-
-      <div class="mode-tabs">
-        <button type="button" class="mode-tab active" data-mode-tab="pvp">
-          <span class="mt-badge mt-online" data-i18n="badgeOnline">ONLINE</span>
-          <strong data-i18n="tabOnlineTitle">线上真人对战</strong>
-          <small data-i18n="tabOnlineSub">双方输入同一 6 位 PIN 面对面联机</small>
-        </button>
-        <button type="button" class="mode-tab" data-mode-tab="local">
-          <span class="mt-badge mt-local" data-i18n="badgeOffline">OFFLINE</span>
-          <strong data-i18n="tabLocalTitle">本地对战</strong>
-          <small data-i18n="tabLocalSub">无需联网 · 双人操控 / 人机对战</small>
-        </button>
-      </div>
-
-      <!-- PANEL 1: ONLINE 6-DIGIT PIN PVP -->
-      <div id="panel-pvp" class="mode-panel">
-        <div id="pvp-form-area">
-          <p class="panel-desc" data-i18n="pvpDesc">与好友约定同一个 6 位数字 PIN 码。</p>
-          <div class="deck-pick">
-            <div class="deck-face" id="pvp-deck-face"></div>
-            <div class="form-field">
-              <label for="pvp-deck-select" data-i18n="lblYourDeck">选择你的出战牌组（40 张）</label>
-              <select id="pvp-deck-select" class="sv-select"></select>
-            </div>
-          </div>
-          <div class="form-field">
-            <label for="pvp-pin-input" data-i18n="lblPinCode">6 位面对面联机 PIN 码</label>
-            <div class="pin-row">
-              <input id="pvp-pin-input" class="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
-              <button type="button" id="btn-gen-pin" class="sv-btn sv-btn-slate" data-i18n="btnGenPin">随机生成</button>
-            </div>
-          </div>
-          <div class="panel-actions">
-            <a href="/deck" class="sv-btn sv-btn-slate" data-i18n="btnGoBuildDeck">去配牌组</a>
-            <button type="button" id="btn-pvp-join" class="sv-btn sv-btn-primary sv-btn-lg" data-i18n="btnPvpJoin">创建 / 加入联机对局</button>
-          </div>
-        </div>
-
-        <div id="pvp-waiting-area" class="pvp-waiting hidden">
-          <div class="wait-ring"><img src="/official/brand/kv-logo.webp" alt="" /></div>
-          <div class="wait-pin-label" data-i18n="waitPinLbl">联机房间 6 位 PIN 码</div>
-          <div id="wait-pin-display" class="wait-pin-digits">0 0 0 0 0 0</div>
-          <p class="wait-status" id="wait-status-text" data-i18n="waitStatus">正在等待对手输入相同 6 位 PIN 加入对局……</p>
-          <div class="wait-actions">
-            <button type="button" id="btn-copy-pin" class="sv-btn sv-btn-primary" data-i18n="btnCopyPin">复制 PIN 码</button>
-            <button type="button" id="btn-cancel-wait" class="sv-btn sv-btn-crimson" data-i18n="btnCancelWait">取消等待</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- PANEL 2: LOCAL OFFLINE BATTLE -->
-      <div id="panel-local" class="mode-panel hidden">
-        <div class="local-submodes">
-          <div class="submode-card active" id="card-local-hotseat">
-            <div class="sm-head">
-              <div>
-                <span class="sm-tag sm-tag-ready" data-i18n="tagReady">可立即游玩</span>
-                <h3 data-i18n="local2pTitle">本地双人自由操控</h3>
-              </div>
-            </div>
-            <p class="sm-desc" data-i18n="local2pDesc">无需联网，单设备可同时操控先手与后手双方。</p>
-            <div class="local-vs">
-              <div class="deck-pick deck-pick-col">
-                <div class="deck-face" id="local-deck0-face"></div>
-                <div class="form-field">
-                  <label for="local-deck0" data-i18n="lblP1Deck">P1 先手牌组（下方）</label>
-                  <select id="local-deck0" class="sv-select"></select>
-                </div>
-              </div>
-              <div class="local-vs-mark">VS</div>
-              <div class="deck-pick deck-pick-col">
-                <div class="deck-face" id="local-deck1-face"></div>
-                <div class="form-field">
-                  <label for="local-deck1" data-i18n="lblP2Deck">P2 后手牌组（上方）</label>
-                  <select id="local-deck1" class="sv-select"></select>
-                </div>
-              </div>
-            </div>
-            <div class="panel-actions">
-              <button type="button" id="btn-local-start" class="sv-btn sv-btn-primary sv-btn-lg" data-i18n="btnStartLocal2p">开始本地双人对战</button>
-            </div>
-          </div>
-
-          <div class="submode-card submode-ai">
-            <div class="sm-head">
-              <div>
-                <span class="sm-tag sm-tag-soon" data-i18n="tagSoon">即将推出</span>
-                <h3 data-i18n="localAiTitle">本地人机对战（VS AI）</h3>
-              </div>
-            </div>
-            <p class="sm-desc" data-i18n="localAiDesc">单人离线挑战智能 AI 对手。</p>
-            <div class="panel-actions">
-              <button type="button" id="btn-local-ai" class="sv-btn sv-btn-slate sv-btn-ai-soon" data-i18n="btnStartAiSoon">人机对战（敬请期待）</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="home-toast" class="home-toast hidden"></div>
-
   <script src="/official.js"></script>
+  <script src="/header.js"></script>
   <script src="/home.js"></script>
 </body>
 </html>

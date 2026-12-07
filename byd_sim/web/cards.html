@@ -4,129 +4,85 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="/official/craft/icon/portal.png" />
-  <title>Shadowverse: Worlds Beyond — 卡牌一览</title>
+  <title>Shadowverse: Worlds Beyond — 卡牌</title>
+  <link rel="stylesheet" href="/fonts.css" />
+  <link rel="stylesheet" href="/header.css" />
   <link rel="stylesheet" href="/deck.css" />
-  <style>
-    .cards-page { min-height: 100vh; display: flex; flex-direction: column; }
-    .cards-toolbar {
-      background: rgba(43, 44, 53, 0.94);
-      border-bottom: 1px solid #6d7072;
-      padding: 12px 28px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-    .cards-craft-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 12px 28px 0;
-      background: #171d23;
-    }
-    .cards-craft-bar .craft-chip {
-      height: 36px;
-      padding: 0 12px;
-      min-width: 86px;
-    }
-    .cards-grid-wrap {
-      flex: 1;
-      padding: 16px 28px 48px;
-      background:
-        linear-gradient(125deg, rgba(255,255,255,0.03) 0%, transparent 48%),
-        #171d23;
-    }
-    .cards-grid-wrap .card-grid {
-      grid-template-columns: repeat(auto-fill, minmax(194px, 1fr));
-      gap: 22px 14px;
-    }
-    .cg-card-name {
-      margin-top: 4px;
-      font-size: 12px;
-      color: #d6deea;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-  </style>
   <link rel="stylesheet" href="/official-pages.css" />
 </head>
-<body class="cards-page">
-  <header class="site-header">
-    <a href="/" class="sv-logo" style="text-decoration:none;">
-      <img class="sv-logo-img" src="/official/brand/header-logo.webp" alt="Shadowverse: Worlds Beyond" />
-    </a>
-    <nav class="site-nav">
-      <a href="/" class="site-nav-link" style="text-decoration:none;" data-i18n="navHome">首页</a>
-      <a href="/cards" class="site-nav-link active" style="text-decoration:none;" data-i18n="navCards">卡牌</a>
-      <a href="/deck" class="site-nav-link" style="text-decoration:none;" data-i18n="navDeck">牌组编辑器</a>
-      <a href="/?play=1" class="site-nav-link site-nav-battle" style="text-decoration:none;" data-i18n="navBattle">⚔ 开始对战</a>
-    </nav>
-    <div class="site-header-right">
-      <select id="cg-lang-select" class="lang-select" title="切换语言 / Language / 言語">
-        <option value="chs">🌐 简体中文</option>
-        <option value="en">🌐 English</option>
-        <option value="ja">🌐 日本語</option>
+<body class="cards-page has-sv-subpage">
+  <!-- Unified Official Global Header (identical across the whole site) -->
+  <header id="sv-gnav" class="sv-gnav sv-gnav--sub"></header>
+
+  <!-- ==================== VIEW A: OFFICIAL CARD PACKS (/cards) ==================== -->
+  <section id="packs-overview" class="packs-overview hidden">
+    <div class="packs-page-head">
+      <span class="pph-cat" data-i18n="packsCat">卡牌</span>
+      <h1 class="pph-title" data-i18n="packsTitle">卡包</h1>
+      <span class="pph-rule" aria-hidden="true"></span>
+    </div>
+
+    <div class="packs-latest" id="packs-latest"></div>
+
+    <div class="packs-grid-wrap">
+      <div class="packs-grid" id="packs-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW B: CARD LIBRARY (/deck/cardslist) OR SINGLE PACK (/cards?pack=...) ==================== -->
+  <div id="library-view" class="hidden">
+    <section class="cards-hero" id="cg-hero">
+      <div class="ch-bg" id="cg-hero-bg"></div>
+      <img class="ch-bust hidden" id="cg-hero-bust" alt="" />
+      <div class="ch-copy">
+        <button type="button" id="btn-back-packs" class="back-packs-btn hidden" data-i18n="btnBackPacks">‹ 返回卡包一览</button>
+        <img class="ch-set hidden" id="cg-hero-set" alt="" />
+        <span class="ch-en" id="cg-hero-en">DECK PORTAL</span>
+        <h1 id="cg-hero-title">卡牌一览</h1>
+      </div>
+      <div class="ch-sets" id="cg-set-strip"></div>
+    </section>
+
+    <section class="cards-toolbar">
+      <select id="cg-format" class="etb-select" style="padding-left:10px;">
+        <option value="unlimited" data-i18n="fmtUnlimited">无限制（全部）</option>
+        <option value="rotation" data-i18n="fmtRotation">指定系列</option>
+        <option value="basic" data-i18n="fmtBasic">基础系列</option>
       </select>
-    </div>
-  </header>
+      <select id="cg-set" class="etb-select" style="padding-left:10px;min-width:170px;"></select>
+      <select id="cg-type" class="etb-select" style="padding-left:10px;min-width:105px;">
+        <option value="" data-i18n="typeAll">全部种类</option>
+        <option value="FOLLOWER" data-i18n="typeFollower">随从</option>
+        <option value="SPELL" data-i18n="typeSpell">法术</option>
+        <option value="AMULET" data-i18n="typeAmulet">护符</option>
+      </select>
+      <select id="cg-rarity" class="etb-select" style="padding-left:10px;min-width:105px;">
+        <option value="" data-i18n="rarAll">全部稀有度</option>
+        <option value="1" data-i18n="rar1">铜卡</option>
+        <option value="2" data-i18n="rar2">银卡</option>
+        <option value="3" data-i18n="rar3">金卡</option>
+        <option value="4" data-i18n="rar4">虹卡</option>
+      </select>
+      <div class="search-input-wrap" style="max-width:260px;">
+        <span class="search-ico">
+          <svg viewBox="0 0 20 20" width="14" height="14"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13 L17.5 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <input id="cg-keyword" type="text" data-i18n-ph="searchPh" placeholder="请输入关键词" />
+      </div>
+      <button type="button" id="cg-reset" class="sv-btn sv-btn-crimson etb-btn" data-i18n="btnReset">全部重置</button>
+      <div id="cg-cost-orbs" class="dd-cost-orbs" style="flex:0 1 auto;margin-left:auto;"></div>
+    </section>
 
-  <!-- Official craft / card-pack hero band -->
-  <section class="cards-hero" id="cg-hero">
-    <div class="ch-bg" id="cg-hero-bg"></div>
-    <img class="ch-bust" id="cg-hero-bust" alt="" />
-    <div class="ch-copy">
-      <img class="ch-set" id="cg-hero-set" alt="" />
-      <span class="ch-en" id="cg-hero-en">CARD LIST</span>
-      <h1 id="cg-hero-title" data-i18n="heroCards">卡牌一览</h1>
-    </div>
-    <div class="ch-sets" id="cg-set-strip"></div>
-  </section>
+    <div id="cg-craft-bar" class="cards-craft-bar"></div>
 
-  <!-- Official Filter Toolbar -->
-  <section class="cards-toolbar">
-    <select id="cg-format" class="etb-select" style="padding-left:10px;">
-      <option value="unlimited" data-i18n="fmtUnlimited">无限制（全部）</option>
-      <option value="rotation" data-i18n="fmtRotation">指定系列</option>
-      <option value="basic" data-i18n="fmtBasic">基础系列</option>
-    </select>
-    <select id="cg-set" class="etb-select" style="padding-left:10px;min-width:165px;"></select>
-    <select id="cg-type" class="etb-select" style="padding-left:10px;min-width:105px;">
-      <option value="" data-i18n="typeAll">全部种类</option>
-      <option value="FOLLOWER" data-i18n="typeFollower">随从</option>
-      <option value="SPELL" data-i18n="typeSpell">法术</option>
-      <option value="AMULET" data-i18n="typeAmulet">护符</option>
-    </select>
-    <select id="cg-rarity" class="etb-select" style="padding-left:10px;min-width:105px;">
-      <option value="" data-i18n="rarAll">全部稀有度</option>
-      <option value="1" data-i18n="rar1">铜卡</option>
-      <option value="2" data-i18n="rar2">银卡</option>
-      <option value="3" data-i18n="rar3">金卡</option>
-      <option value="4" data-i18n="rar4">虹卡</option>
-    </select>
-    <div class="search-input-wrap" style="max-width:260px;">
-      <span class="search-ico">
-        <svg viewBox="0 0 20 20" width="14" height="14"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13 L17.5 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </span>
-      <input id="cg-keyword" type="text" data-i18n-ph="searchPh" placeholder="请输入关键词" />
-    </div>
-    <button type="button" id="cg-reset" class="sv-btn sv-btn-crimson etb-btn" data-i18n="btnReset">全部重置</button>
-    <div id="cg-cost-orbs" class="dd-cost-orbs" style="flex:0 1 auto;margin-left:auto;"></div>
-  </section>
-
-  <!-- Craft Filter Chips (All + Neutral + 7 Crafts) -->
-  <div id="cg-craft-bar" class="cards-craft-bar"></div>
-
-  <!-- Full-Width Official Card Gallery -->
-  <main class="cards-grid-wrap">
-    <div class="catalog-bar">
-      <div class="catalog-count"><span data-i18n="countPrefix">共</span><strong id="cg-count">0</strong><span data-i18n="countSuffix">张</span></div>
-      <div class="catalog-tip" data-i18n="galleryTip">点击任意卡牌查看高清卡图、进化形态、异画风格与关联衍生卡</div>
-    </div>
-    <div id="cg-grid" class="card-grid"></div>
-  </main>
+    <main class="cards-grid-wrap">
+      <div class="catalog-bar">
+        <div class="catalog-count"><span data-i18n="countPrefix">共</span><strong id="cg-count">0</strong><span data-i18n="countSuffix">张</span></div>
+        <div class="catalog-tip" data-i18n="galleryTip">点击任意卡牌查看高清卡图、进化形态、异画风格与关联衍生卡</div>
+      </div>
+      <div id="cg-grid" class="card-grid"></div>
+    </main>
+  </div>
 
   <!-- 1:1 Official Card Detail Modal -->
   <div id="modal-detail" class="modal-backdrop hidden">
@@ -173,6 +129,7 @@
   </div>
 
   <script src="/official.js"></script>
+  <script src="/header.js"></script>
   <script src="/cards.js"></script>
 </body>
 </html>

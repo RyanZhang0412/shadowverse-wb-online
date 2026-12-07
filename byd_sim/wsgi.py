@@ -217,9 +217,9 @@ def create_wsgi_app(
                 rel = "index.html" if qs.get("room") else "home.html"
             elif path in ("/battle", "/battle/"):
                 rel = "index.html"
-            elif path in ("/cards", "/cards/"):
+            elif path in ("/cards", "/cards/", "/deck/cardslist", "/deck/cardslist/", "/cardslist", "/cardslist/"):
                 rel = "cards.html"
-            elif path in ("/deck", "/deck/"):
+            elif path in ("/deck", "/deck/", "/deck/build", "/deck/build/", "/deck/search", "/deck/search/"):
                 rel = "deck.html"
             else:
                 rel = path.lstrip("/")
@@ -228,10 +228,17 @@ def create_wsgi_app(
             if not str(fp).startswith(str(WEB_DIR.resolve())) or not fp.is_file():
                 return _resp(start_response, b"Not Found", "text/plain; charset=utf-8", status=404)
             ct, _ = mimetypes.guess_type(str(fp))
-            if fp.suffix.lower() == ".mp4":
+            suf = fp.suffix.lower()
+            if suf == ".mp4":
                 ct = "video/mp4"
-            elif fp.suffix.lower() == ".webp":
+            elif suf == ".webp":
                 ct = "image/webp"
+            elif suf == ".woff2":
+                ct = "font/woff2"
+            elif suf == ".woff":
+                ct = "font/woff"
+            elif suf == ".svg":
+                ct = "image/svg+xml"
             raw = fp.read_bytes()
             ct_full = (ct or "application/octet-stream") + (
                 "; charset=utf-8" if (ct or "").startswith("text/") or ct == "application/javascript" else ""

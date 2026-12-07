@@ -444,10 +444,22 @@ class TestOnlinePinPvP(unittest.TestCase):
             status, _, raw = _call("GET", "/cards")
             self.assertTrue(status.startswith("200"))
             self.assertIn(b"cards.js", raw)
+            self.assertIn(b"header.js", raw)
 
-            status, _, raw = _call("GET", "/deck")
+            status, _, raw = _call("GET", "/deck/cardslist")
             self.assertTrue(status.startswith("200"))
-            self.assertIn(b"deck.js", raw)
+            self.assertIn(b"cards.js", raw)
+
+            for sub_route in ("/deck", "/deck/build", "/deck/search"):
+                status, _, raw = _call("GET", sub_route)
+                self.assertTrue(status.startswith("200"))
+                self.assertIn(b"deck.js", raw)
+                self.assertIn(b"header.js", raw)
+
+            status, hdrs, raw_font = _call("GET", "/official/font/MementoSemiBold.woff2")
+            self.assertTrue(status.startswith("200"))
+            self.assertTrue(any(k.lower() == "content-type" and "font/woff2" in v for k, v in hdrs))
+            self.assertGreater(len(raw_font), 1000)
 
             status, _, raw = _call("GET", "/battle")
             self.assertTrue(status.startswith("200"))

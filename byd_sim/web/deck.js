@@ -674,6 +674,7 @@
   // Portal state
   let portalFmtFilter = "all";
   let portalCraftFilter = "ALL";
+  let portalSearchKw = "";
 
   // Setup state
   let setupFormat = "rotation";
@@ -769,13 +770,22 @@
   }
 
   // ==================== VIEW SWITCHING ====================
-  function showView(viewName) {
+  function showView(viewName, { pushUrl = true } = {}) {
     $("view-portal").classList.toggle("hidden", viewName !== "portal");
     $("view-setup").classList.toggle("hidden", viewName !== "setup");
     $("view-editor").classList.toggle("hidden", viewName !== "editor");
     document.querySelectorAll(".site-nav-link[data-nav]").forEach((b) => {
       b.classList.toggle("active", b.dataset.nav === viewName);
     });
+    if (pushUrl) {
+      const curPath = window.location.pathname.replace(/\/+$/, "");
+      if (viewName === "setup" && curPath !== "/deck/build") {
+        window.history.replaceState({}, "", "/deck/build");
+      } else if (viewName === "portal" && curPath === "/deck/build") {
+        window.history.replaceState({}, "", "/deck");
+      }
+    }
+    window.SVHeader?.refreshActive();
     if (viewName === "portal") renderPortal();
     if (viewName === "setup") renderSetup();
     if (viewName === "editor") renderEditorAll();
@@ -801,9 +811,14 @@
       strip.appendChild(chip);
     }
 
+    const kw = portalSearchKw.trim().toLowerCase();
     const filterDeck = (d) => {
       if (portalFmtFilter !== "all" && d.format !== portalFmtFilter) return false;
       if (portalCraftFilter !== "ALL" && d.craft !== portalCraftFilter) return false;
+      if (kw) {
+        const hay = `${d.name || ""} ${d.short_code || ""} ${craftName(d.craft) || ""}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
       return true;
     };
 
@@ -1721,6 +1736,10 @@
 
   // ==================== BATTLE LAUNCH MODAL ====================
   function openBattleModal(preferredDeck0Id = null) {
+    if (window.SVHeader) {
+      window.SVHeader.openBattleModal("pvp", preferredDeck0Id);
+      return;
+    }
     const ready = allDecks.filter((d) => d.battle_ready);
     if (!ready.length) {
       showToast(t("toastNoReady"), true);
@@ -1786,16 +1805,46 @@
 
   // ==================== EVENT WIRING ====================
   function wireEvents() {
-    // Portal & Setup top nav
+    // Portal & Setup top nav + unified SVHeader integration
     document.querySelectorAll(".site-nav-link[data-nav]").forEach((btn) => {
       btn.onclick = () => showView(btn.dataset.nav);
     });
-    $("btn-logo-home").onclick = () => showView("portal");
-    $("btn-setup-back-home").onclick = () => showView("portal");
+    if ($("btn-logo-home")) $("btn-logo-home").onclick = () => showView("portal");
+    if ($("btn-setup-back-home")) $("btn-setup-back-home").onclick = () => showView("portal");
     if ($("btn-editor-logo")) $("btn-editor-logo").onclick = () => showView("portal");
     if ($("btn-setup-goto-mine")) $("btn-setup-goto-mine").onclick = () => showView("portal");
-    $("btn-portal-battle").onclick = () => openBattleModal();
-    $("btn-setup-battle").onclick = () => openBattleModal();
+    if ($("btn-portal-battle")) $("btn-portal-battle").onclick = () => openBattleModal();
+    if ($("btn-setup-battle")) $("btn-setup-battle").onclick = () => openBattleModal();
+
+    if ($("portal-deck-search")) {
+      $("portal-deck-search").oninput = (e) => {
+        portalSearchKw = e.target.value;
+        renderPortal();
+      };
+    }
+
+    if (window.SVHeader) {
+      window.SVHeader.onDeckRoute = (route) => {
+        if (route === "build") {
+          window.history.pushState({}, "", "/deck/build");
+          showView("setup", { pushUrl: false });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (route === "search") {
+          window.history.pushState({}, "", "/deck/search");
+          showView("portal", { pushUrl: false });
+          $("deck-search-anchor")?.scrollIntoView({ behavior: "smooth" });
+          setTimeout(() => $("portal-deck-search")?.focus(), 180);
+        } else {
+          window.history.pushState({}, "", "/deck");
+          showView("portal", { pushUrl: false });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      };
+    }
+
+    window.addEventListener("sv:langchange", (e) => {
+      if (e.detail?.lang) switchLanguage(e.detail.lang);
+    });
 
     $("btn-hero-create").onclick = () => showView("setup");
     $("btn-section-new").onclick = () => showView("setup");
@@ -2089,13 +2138,20 @@
         }
       }
       const qCraft = String(sp.get("craft") || "").toUpperCase();
+      const curPath = window.location.pathname.replace(/\/+$/, "");
       if (CRAFT_META[qCraft]) {
         setupCraft = qCraft;
-        showView("setup");
-      } else if (sp.get("view") === "setup") {
-        showView("setup");
+        showView("setup", { pushUrl: false });
+      } else if (curPath === "/deck/build" || sp.get("view") === "setup") {
+        showView("setup", { pushUrl: false });
+      } else if (curPath === "/deck/search" || sp.get("view") === "search") {
+        showView("portal", { pushUrl: false });
+        setTimeout(() => {
+          $("deck-search-anchor")?.scrollIntoView({ behavior: "smooth" });
+          $("portal-deck-search")?.focus();
+        }, 120);
       } else {
-        showView("portal");
+        showView("portal", { pushUrl: false });
       }
     } catch (err) {
       document.body.innerHTML = `<div style="padding:40px;color:#ff8a97;font-size:16px;">${escapeHtml(t("initFailed") + err.message)}</div>`;
