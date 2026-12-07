@@ -25,14 +25,14 @@ CRAFTS = ["forest", "sword", "rune", "dragon", "abyss", "haven", "portal"]
 
 # Face focal point for circular leader medallions: (center_x, center_y, crop_side) as fractions of width/height
 FACE_CROPS = {
-    "abyss": (0.625, 0.335, 0.26),
-    "dragon": (0.505, 0.085, 0.20),
-    "forest": (0.475, 0.10, 0.21),
-    "haven": (0.46, 0.145, 0.20),
-    "portal": (0.49, 0.135, 0.20),
-    "rune": (0.475, 0.125, 0.20),
-    "sword": (0.525, 0.165, 0.20),
-    "portal-eudie": (0.495, 0.15, 0.20),
+    "abyss": (0.625, 0.375, 0.23),
+    "dragon": (0.505, 0.130, 0.15),
+    "forest": (0.478, 0.145, 0.165),
+    "haven": (0.468, 0.212, 0.15),
+    "portal": (0.492, 0.205, 0.15),
+    "rune": (0.475, 0.188, 0.15),
+    "sword": (0.525, 0.225, 0.16),
+    "portal-eudie": (0.495, 0.205, 0.16),
 }
 
 
@@ -90,7 +90,7 @@ def build_images() -> None:
             w, h = im.size
             side = int(s * w)
             cx, cy = int(fx * w), int(fy * h)
-            box = (cx - side // 2, cy - int(side * 0.42), cx + side // 2, cy + int(side * 0.58))
+            box = (cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2)
             face = im.crop(box).resize((360, 360), Image.LANCZOS)
             _save_webp(face, DST / "leader" / "face" / f"{p.stem}.webp", 88)
 

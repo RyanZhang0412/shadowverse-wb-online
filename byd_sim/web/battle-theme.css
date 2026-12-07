@@ -74,7 +74,7 @@
 }
 .leader-portrait img {
   transform: none !important;
-  object-position: center 38% !important;
+  object-position: center 42% !important;
   filter: contrast(1.04) saturate(1.08);
 }
 .top-leader-cluster .leader-portrait.is-active,
