@@ -2037,8 +2037,8 @@
     div.className = "crest-medallion filled";
     const cdHtml = crest.countdown !== null ? `<span class="crest-cd">${crest.countdown}</span>` : "";
     div.innerHTML = `<img src="${crestArtUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />${cdHtml}`;
-    div.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showCrestTooltip(crest); });
-    div.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+    div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCrestTooltip(crest); });
+    div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
     div.addEventListener("click", (ev) => { ev.stopPropagation(); showCrestTooltip(crest, true); });
     return div;
   }
@@ -2047,8 +2047,8 @@
     const div = document.createElement("div");
     div.className = "crest-medallion faith-medallion filled";
     div.innerHTML = `<img src="${crestArtUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" /><span class="crest-cd faith-val">${faith.faith_value}</span>`;
-    div.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showFaithTooltip(faith); });
-    div.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+    div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showFaithTooltip(faith); });
+    div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
     div.addEventListener("click", (ev) => { ev.stopPropagation(); showFaithTooltip(faith, true); });
     return div;
   }
@@ -2249,8 +2249,8 @@
         ${fuseHtml}
       `;
 
-      el.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showCardTooltip(c); });
-      el.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+      el.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCardTooltip(c); });
+      el.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
       el.addEventListener("click", (ev) => {
         if (isHandCardTargetable(p.player_id, idx)) {
           ev.stopPropagation();
@@ -2446,8 +2446,8 @@
         ${statsHtml}
       `;
 
-      el.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showCardTooltip(u); });
-      el.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+      el.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCardTooltip(u); });
+      el.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
 
       let lpTimer = null;
       let lpTriggered = false;

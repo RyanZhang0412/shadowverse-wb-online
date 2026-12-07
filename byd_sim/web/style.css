@@ -2792,13 +2792,13 @@ html, body {
   }
 
   .log-hex-btn {
-    left: max(6px, env(safe-area-inset-left, 6px));
-    top: calc(max(6px, env(safe-area-inset-top, 6px)) + 104px);
+    left: calc(max(6px, env(safe-area-inset-left, 6px)) + 68px);
+    top: max(6px, env(safe-area-inset-top, 6px));
     transform: none;
     width: 28px;
     height: 28px;
     font-size: 13px;
-    border-radius: 7px;
+    border-radius: 6px;
   }
   .log-hex-btn:hover { transform: scale(1.06); }
 
@@ -3163,15 +3163,15 @@ html, body {
   .deck-stack { display: none; }
 
   .arena-boards {
-    top: 64px;
-    bottom: 84px;
+    top: 68px;
+    bottom: 88px;
     left: max(48px, calc(env(safe-area-inset-left, 0px) + 46px));
     right: max(100px, calc(env(safe-area-inset-right, 0px) + 98px));
   }
   .board-lane { gap: 8px; }
   .unit-token {
-    width: clamp(64px, 9.2vw, 80px);
-    height: clamp(76px, 22dvh, 96px);
+    width: clamp(64px, 9.2vw, 78px);
+    height: clamp(72px, 21.5dvh, 92px);
   }
   .unit-frame { border-width: 2.5px; }
   .token-atk, .token-def {
@@ -3232,19 +3232,19 @@ html, body {
 
   /* Landscape Bottom Row: Crests Left + Leader Center-Left + Hand Center-Right */
   .hud-bottom-left {
-    bottom: max(4px, env(safe-area-inset-bottom, 4px));
+    bottom: max(3px, env(safe-area-inset-bottom, 3px));
     left: max(8px, env(safe-area-inset-left, 8px));
-    gap: 2px;
+    gap: 1px;
   }
   .combo-badge { padding: 1px 6px; font-size: 9px; margin-bottom: 1px; }
-  .combo-badge strong { font-size: 10.5px; }
+  .combo-badge strong { font-size: 10px; }
   .crest-hex-cluster { gap: 2px; padding: 0; }
   .crest-row { gap: 3px; }
   .crest-row-top { margin-bottom: -2px; }
-  .crest-medallion { width: 22px; height: 22px; border-width: 1.5px; }
-  .crest-empty-rune { font-size: 8px; }
-  .crest-cd { min-width: 12px; height: 12px; font-size: 8px; }
-  .bottom-counter-pill { padding: 1px 5px; gap: 4px; font-size: 9.5px; }
+  .crest-medallion { width: 20px; height: 20px; border-width: 1.5px; }
+  .crest-empty-rune { font-size: 7.5px; }
+  .crest-cd { min-width: 11px; height: 11px; font-size: 7.5px; }
+  .bottom-counter-pill { padding: 1px 5px; gap: 4px; font-size: 9px; }
   .hotkey-bar { display: none; }
 
   .bottom-leader-cluster {
@@ -3283,8 +3283,8 @@ html, body {
     transform: none;
     max-width: none;
     width: auto;
-    height: 92px;
-    padding: 14px 6px 2px;
+    height: 84px;
+    padding: 10px 6px 2px;
     justify-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
@@ -3293,13 +3293,13 @@ html, body {
   }
   .bottom-hand-dock::-webkit-scrollbar { display: none; }
   .bottom-hand-dock .sv-hand-card {
-    width: 58px;
-    height: 75px;
+    width: 55px;
+    height: 71px;
     margin-left: -10px;
   }
   .bottom-hand-dock .sv-hand-card.is-face-down {
-    width: 52px;
-    height: 68px;
+    width: 49px;
+    height: 64px;
     margin-left: -12px;
   }
   .bottom-hand-dock .sv-hand-card:first-child { margin-left: auto; }
