@@ -2676,7 +2676,11 @@
   }
 
   function renderHand(container, p, faceUp, isActiveOwner) {
+    const prevScroll = container.scrollLeft;
     container.innerHTML = "";
+    requestAnimationFrame(() => {
+      if (container.scrollWidth > container.clientWidth) container.scrollLeft = prevScroll;
+    });
     const fusibleByHost = new Map();
     if (isActiveOwner) {
       for (const opt of state.fusible_options || []) {

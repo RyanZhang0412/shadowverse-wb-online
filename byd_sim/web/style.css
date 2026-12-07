@@ -3260,9 +3260,9 @@ html, body {
   .bottom-hand-dock .sv-hand-card.selected,
   .bottom-hand-dock .sv-hand-card.touch-preview {
     transform: translateY(-12px) scale(1.08);
-    margin-left: -4px;
-    margin-right: 4px;
+    z-index: 32;
   }
+  .bottom-hand-dock .sv-hand-card { transition: transform 0.14s ease, filter 0.14s ease; }
   .bottom-hand-dock .hc-cost-mod { width: 17px; height: 17px; font-size: 10.5px; }
   .bottom-hand-dock .hc-fuse-btn { font-size: 9px; padding: 1px 6px; top: -10px; }
 }
@@ -3516,9 +3516,9 @@ html, body {
   .bottom-hand-dock .sv-hand-card.selected,
   .bottom-hand-dock .sv-hand-card.touch-preview {
     transform: translateY(-10px) scale(1.08);
-    margin-left: -4px;
-    margin-right: 4px;
+    z-index: 32;
   }
+  .bottom-hand-dock .sv-hand-card { transition: transform 0.14s ease, filter 0.14s ease; }
   .bottom-hand-dock .hc-cost-mod { width: 15px; height: 15px; font-size: 9.5px; }
   .bottom-hand-dock .hc-fuse-btn { font-size: 8.5px; padding: 1px 5px; top: -9px; }
 }
