@@ -218,6 +218,7 @@ class SwbMatchEngine:
         )
         self.command_log: list[dict[str, Any]] = []
         self._choice_rollback: Optional[dict[str, Any]] = None
+        self._pending_attack: Optional[dict[str, Any]] = None
         self._next_event_id: int = 1
         self._forfeited_winner: Optional[int] = None
         self._forfeited_reason: str = ""
@@ -251,6 +252,8 @@ class SwbMatchEngine:
         eng._forfeited_reason = str(snap.get("forfeited_reason") or "")
         rb = snap.get("choice_rollback")
         eng._choice_rollback = dict(rb) if isinstance(rb, dict) else None
+        pa = snap.get("pending_attack")
+        eng._pending_attack = dict(pa) if isinstance(pa, dict) else None
         eng._sync_shim()
         return eng
 
@@ -267,6 +270,7 @@ class SwbMatchEngine:
             "name1": self.name1,
             "command_log": [dict(c) for c in self.command_log],
             "choice_rollback": dict(self._choice_rollback) if isinstance(self._choice_rollback, dict) else None,
+            "pending_attack": dict(self._pending_attack) if isinstance(self._pending_attack, dict) else None,
             "events": [dict(e) for e in self.state.events[-30:]],
             "log": [dict(l) for l in self.state.log[-100:]],
             "step_count": self.state.step_count,
@@ -289,6 +293,7 @@ class SwbMatchEngine:
         dup._match = self._match.clone_match()
         dup.command_log = [dict(c) for c in self.command_log]
         dup._choice_rollback = dict(self._choice_rollback) if isinstance(self._choice_rollback, dict) else None
+        dup._pending_attack = dict(self._pending_attack) if isinstance(self._pending_attack, dict) else None
         dup._next_event_id = self._next_event_id
         dup._forfeited_winner = self._forfeited_winner
         dup._forfeited_reason = self._forfeited_reason
@@ -366,6 +371,60 @@ class SwbMatchEngine:
         self.state.step_count += 1
         self._log("GAME_OVER", f"P{int(seat) + 1} 退出对局，P{winner + 1} 获胜！")
 
+    def _emit_resolved_attack(
+        self,
+        pid: int,
+        aid: int,
+        tid: int,
+        u_before: Optional[dict[str, Any]],
+        t_before: Optional[dict[str, Any]],
+        opp_life_before: int,
+        opp_barrier_before: bool,
+        raw_after: dict[str, Any],
+    ) -> None:
+        p_after = raw_after["players"][pid]
+        opp_after = raw_after["players"][1 - pid]
+        u_after = next((u for u in p_after["board"] if int(u["instance_id"]) == aid), None)
+        t_after = next((u for u in opp_after["board"] if int(u["instance_id"]) == tid), None) if tid != -1 else None
+
+        src_bid = int(u_before["base_id"]) if u_before else (int(u_after["base_id"]) if u_after else 0)
+        src_cd = self.repo.maybe_get(src_bid) if src_bid else None
+        src_name = src_cd.name if src_cd else "随从"
+        tgt_bid = int(t_before["base_id"]) if t_before else (int(t_after["base_id"]) if t_after else None)
+
+        if tid == -1:
+            barrier_broken = bool(opp_barrier_before and not opp_after.get("leader_barrier"))
+        else:
+            barrier_broken = bool(
+                t_before
+                and t_before.get("barrier")
+                and t_after is not None
+                and not t_after.get("barrier")
+                and int(t_after.get("life", 0)) == int(t_before.get("life", 0))
+            )
+
+        self._emit_event(
+            "ATTACK",
+            player=pid,
+            source_id=aid,
+            target_id=int(tid),
+            source_base_id=src_bid,
+            source_name=src_name,
+            source_atk=int(u_before.get("atk", 0)) if u_before else 0,
+            source_life_before=int(u_before.get("life", 0)) if u_before else 0,
+            source_life_after=int(u_after.get("life", 0)) if u_after else 0,
+            source_evolved=bool(u_before.get("evolved")) if u_before else False,
+            source_super_evolved=bool(u_before.get("super_evolved")) if u_before else False,
+            source_destroyed=bool(u_before is not None and u_after is None),
+            target_base_id=tgt_bid,
+            target_atk=int(t_before.get("atk", 0)) if t_before else 0,
+            target_life_before=int(t_before.get("life", 0)) if t_before else opp_life_before,
+            target_life_after=int(t_after.get("life", 0)) if t_after else (0 if tid != -1 else int(opp_after.get("health", 0))),
+            target_destroyed=bool(tid != -1 and t_before is not None and t_after is None),
+            target_barrier_broken=barrier_broken,
+            leader_damage=max(0, opp_life_before - int(opp_after.get("health", 0))),
+        )
+
     def _execute_command(self, cmd: dict[str, Any]) -> None:
         raw_before = self._raw_state()
         kind = str(cmd["cmd"])
@@ -418,12 +477,53 @@ class SwbMatchEngine:
                 cnt = bin(mask).count("1")
                 self._log("MULLIGAN", f"{self._pname(pid)} 更换了 {cnt} 张起手牌")
             else:
+                hit_opt = None
                 lbl = oid
                 for opt in pc.get("options") or ():
                     if opt.get("option_id") == oid:
+                        hit_opt = opt
                         lbl = str(opt.get("label") or oid)
                         break
                 self._log("CHOICE", f"{self._pname(pid)} 选择：{lbl}")
+                if hit_opt and str(pc.get("choice_kind") or "").lower() != "fusion":
+                    eid = hit_opt.get("entity_id")
+                    lpi = hit_opt.get("leader_player_index")
+                    board_ids_before = {
+                        int(u["instance_id"])
+                        for pl in raw_before.get("players") or ()
+                        for u in pl.get("board") or ()
+                    }
+                    is_board_tgt = eid is not None and int(eid) in board_ids_before
+                    is_leader_tgt = lpi in (0, 1)
+                    if is_board_tgt or is_leader_tgt:
+                        cont_head = str(pc.get("continuation_id") or "").split(":", 1)[0]
+                        src_bid = int(cont_head) if cont_head.isdigit() else 0
+                        src_u = None
+                        if src_bid > 0:
+                            matches = [u for u in p_before["board"] if int(u["base_id"]) == src_bid]
+                            if matches:
+                                src_u = matches[-1]
+                        self._emit_event(
+                            "EFFECT_TARGET",
+                            player=pid,
+                            source_id=int(src_u["instance_id"]) if src_u else None,
+                            source_base_id=src_bid,
+                            target_id=int(eid) if is_board_tgt else -1,
+                            target_leader=int(lpi) if is_leader_tgt else None,
+                        )
+            if self._pending_attack is not None and str(raw_after.get("phase") or "") != "AWAITING_CHOICE":
+                pa = self._pending_attack
+                self._pending_attack = None
+                self._emit_resolved_attack(
+                    pa["pid"],
+                    pa["aid"],
+                    pa["tid"],
+                    pa["u_before"],
+                    pa["t_before"],
+                    pa["opp_life_before"],
+                    pa["opp_barrier_before"],
+                    raw_after,
+                )
 
         elif kind == "PlayCard":
             mid = str(cmd.get("mode_id") or "normal")
@@ -468,15 +568,38 @@ class SwbMatchEngine:
             u_info = next((u for u in p_before["board"] if int(u["instance_id"]) == aid), None)
             u_cd = self.repo.maybe_get(int(u_info["base_id"])) if u_info else None
             u_name = u_cd.name if u_cd else "随从"
-            self._emit_event("ATTACK", player=pid, source_id=aid, target_id=int(tid))
+            opp_before = raw_before["players"][1 - pid]
+            t_info = next((u for u in opp_before["board"] if int(u["instance_id"]) == int(tid)), None) if int(tid) != -1 else None
+            opp_life_before = int(opp_before["health"])
+            opp_barrier_before = bool(opp_before.get("leader_barrier"))
             if int(tid) == -1:
                 self._log("ATTACK", f"{self._pname(pid)} 的『{u_name}』攻击敌方主战者")
             else:
-                opp_board = raw_before["players"][1 - pid]["board"]
-                t_info = next((u for u in opp_board if int(u["instance_id"]) == int(tid)), None)
                 t_cd = self.repo.maybe_get(int(t_info["base_id"])) if t_info else None
                 t_name = t_cd.name if t_cd else "随从"
                 self._log("ATTACK", f"『{u_name}』攻击了『{t_name}』")
+            if str(raw_after.get("phase") or "") == "AWAITING_CHOICE":
+                self._pending_attack = {
+                    "pid": pid,
+                    "aid": aid,
+                    "tid": int(tid),
+                    "u_before": u_info,
+                    "t_before": t_info,
+                    "opp_life_before": opp_life_before,
+                    "opp_barrier_before": opp_barrier_before,
+                }
+            else:
+                self._pending_attack = None
+                self._emit_resolved_attack(
+                    pid,
+                    aid,
+                    int(tid),
+                    u_info,
+                    t_info,
+                    opp_life_before,
+                    opp_barrier_before,
+                    raw_after,
+                )
 
         elif kind in ("Evolve", "SuperEvolve"):
             uid = int(cmd["unit_id"])
@@ -583,9 +706,36 @@ class SwbMatchEngine:
             return
 
         if at == ActionType.CHOOSE:
-            if not action.option_id:
+            opt_ids = [str(x) for x in action.option_ids] if action.option_ids else ([str(action.option_id)] if action.option_id else [])
+            if not opt_ids:
                 raise ValueError("缺少 option_id")
-            self._execute_command({"cmd": "Choose", "player_index": pid, "option_id": str(action.option_id)})
+            if len(opt_ids) == 1:
+                self._execute_command({"cmd": "Choose", "player_index": pid, "option_id": opt_ids[0]})
+                return
+            snap_match = self._match.clone_match()
+            snap_cmd_len = len(self.command_log)
+            snap_ev_len = len(self.state.events)
+            snap_log_len = len(self.state.log)
+            snap_step = self.state.step_count
+            snap_next_ev = self._next_event_id
+            snap_rb = dict(self._choice_rollback) if isinstance(self._choice_rollback, dict) else None
+            snap_pa = dict(self._pending_attack) if isinstance(self._pending_attack, dict) else None
+            try:
+                for oid in opt_ids:
+                    self._execute_command({"cmd": "Choose", "player_index": pid, "option_id": oid})
+            except Exception:
+                self._match = snap_match
+                del self.command_log[snap_cmd_len:]
+                del self.state.events[snap_ev_len:]
+                del self.state.log[snap_log_len:]
+                self.state.step_count = snap_step
+                self._next_event_id = snap_next_ev
+                self._choice_rollback = snap_rb
+                self._pending_attack = snap_pa
+                self._sync_shim()
+                raise
+            if snap_rb is not None and str(self._raw_state().get("phase") or "") == "AWAITING_CHOICE":
+                self._choice_rollback = snap_rb
             return
 
         if at == ActionType.CANCEL_CHOICE:
@@ -598,6 +748,7 @@ class SwbMatchEngine:
             del self.state.log[int(rb["log_len"]):]
             self.state.step_count += 1
             self._choice_rollback = None
+            self._pending_attack = None
             rebuilt = _SWB_MOD.WebMatch(
                 self.deck0,
                 int(self.craft0),

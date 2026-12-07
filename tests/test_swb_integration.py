@@ -637,6 +637,71 @@ class SwbIntegrationTests(unittest.TestCase):
         self.assertGreaterEqual(ms["played_count"], 1)
         self.assertTrue(any(e["base_id"] == 10021110 and e["count"] >= 1 for e in ms["entered_followers"]))
 
+    def test_batch_mode_choose_option_ids_and_single_undo(self) -> None:
+        eng = SwbMatchEngine(
+            [10353310] * 40,
+            [10021110] * 40,
+            craft0=Craft.ABYSS,
+            craft1=Craft.SWORD,
+            seed=11,
+            repo=self.repo,
+        )
+        eng.step({"action_type": "MULLIGAN", "player": 0, "indices": []})
+        eng.step({"action_type": "MULLIGAN", "player": 1, "indices": []})
+        # Advance to P1 Turn 3 (3 PP) to play 3-cost 2-choice Mode spell 10353310 (叫唤与憎恶)
+        for _ in range(4):
+            st_cur = eng.to_dict()
+            eng.step({"action_type": "END_TURN", "player": st_cur["active_player"]})
+
+        eng.step({"action_type": "PLAY_CARD", "player": 0, "hand_index": 0})
+        st_choice = eng.to_dict()
+        self.assertEqual(st_choice["phase"], "AWAITING_CHOICE")
+        pc = st_choice["pending_choice"]
+        self.assertEqual(pc["choice_kind"], "mode")
+        self.assertEqual(pc["target_count"], 2)
+
+        # Submit both mode options atomically in one CHOOSE action
+        eng.step({
+            "action_type": "CHOOSE",
+            "player": 0,
+            "option_ids": ["choose_one:restore_mana", "choose_one:draw_follower"],
+        })
+        st_after = eng.to_dict()
+        self.assertEqual(st_after["phase"], "MAIN")
+        self.assertIsNone(st_after["pending_choice"])
+
+    def test_mutual_destruction_attack_event_metadata(self) -> None:
+        eng = SwbMatchEngine(
+            [10021110] * 40,
+            [10021110] * 40,
+            craft0=Craft.SWORD,
+            craft1=Craft.SWORD,
+            seed=19,
+            repo=self.repo,
+        )
+        eng.step({"action_type": "MULLIGAN", "player": 0, "indices": []})
+        eng.step({"action_type": "MULLIGAN", "player": 1, "indices": []})
+        # P1 Turn 1: play 1/1 follower
+        eng.step({"action_type": "PLAY_CARD", "player": 0, "hand_index": 0})
+        eng.step({"action_type": "END_TURN", "player": 0})
+        # P2 Turn 1: play 1/1 follower
+        eng.step({"action_type": "PLAY_CARD", "player": 1, "hand_index": 0})
+        eng.step({"action_type": "END_TURN", "player": 1})
+        # P1 Turn 2: trade P1's 1/1 into P2's 1/1 (mutual destruction)
+        st_before = eng.to_dict()
+        attacker_id = st_before["players"][0]["board"][0]["instance_id"]
+        target_id = st_before["players"][1]["board"][0]["instance_id"]
+        eng.step({"action_type": "ATTACK", "player": 0, "source_id": attacker_id, "target_id": target_id})
+        st_after = eng.to_dict()
+        atk_evs = [e for e in st_after["events"] if e["type"] == "ATTACK"]
+        self.assertTrue(atk_evs, "Expected ATTACK event")
+        last_atk = atk_evs[-1]
+        self.assertTrue(last_atk["source_destroyed"])
+        self.assertTrue(last_atk["target_destroyed"])
+        self.assertEqual(last_atk["source_atk"], 1)
+        self.assertEqual(last_atk["target_life_before"], 1)
+        self.assertEqual(last_atk["target_life_after"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

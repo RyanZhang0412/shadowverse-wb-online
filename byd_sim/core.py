@@ -216,6 +216,7 @@ class Action:
     mode_index: Optional[int] = None
     mode_id: Optional[str] = None
     option_id: Optional[str] = None
+    option_ids: tuple[str, ...] = ()
     indices: tuple[int, ...] = ()        # mulligan swap indices or fusion material hand indices
 
     def to_dict(self) -> dict[str, Any]:
@@ -230,6 +231,7 @@ class Action:
             "mode_index": self.mode_index,
             "mode_id": self.mode_id,
             "option_id": self.option_id,
+            "option_ids": list(self.option_ids),
             "indices": list(self.indices),
         }
 
@@ -249,6 +251,7 @@ class Action:
             mode_index=d.get("mode_index"),
             mode_id=str(raw_mid) if raw_mid is not None else None,
             option_id=str(raw_oid) if raw_oid is not None else None,
+            option_ids=tuple(str(x) for x in (d.get("option_ids") or ())),
             indices=tuple(int(i) for i in (d.get("indices") or ())),
         )
 

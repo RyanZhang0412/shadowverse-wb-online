@@ -252,11 +252,12 @@
 
   <!-- Mode Choice Modal -->
   <div id="mode-modal" class="modal hidden">
-    <div class="modal-card">
+    <div class="modal-card is-mode-choice">
       <h2 id="mode-title">选择模式（Mode）</h2>
       <div id="mode-options" class="mode-options"></div>
       <div class="modal-actions">
         <button id="btn-mode-cancel" class="btn btn-secondary" data-i18n="btnCancel">取消</button>
+        <button id="btn-mode-confirm" class="btn btn-mode-confirm" type="button" disabled data-i18n="btnModeConfirm">确定</button>
       </div>
     </div>
   </div>
@@ -270,6 +271,7 @@
       <div id="choice-options" class="mode-options"></div>
       <div id="choice-modal-actions" class="modal-actions hidden">
         <button id="btn-choice-cancel" class="btn btn-secondary" type="button" data-i18n="btnCancelSel">取消选择</button>
+        <button id="btn-choice-confirm" class="btn btn-mode-confirm hidden" type="button" data-i18n="btnModeConfirm">确定</button>
       </div>
     </div>
   </div>

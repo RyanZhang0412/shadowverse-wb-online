@@ -1333,6 +1333,7 @@ export class GameRoomDO extends DurableObject {
       command_log: [],
       undo_stack: [],
       choice_rollback: null,
+      pending_attack: null,
       events: [],
       next_event_id: 1,
       log: [
@@ -1380,6 +1381,52 @@ export class GameRoomDO extends DurableObject {
     if (this._room.undo_stack.length > 90) {
       this._room.undo_stack.shift();
     }
+  }
+
+  _emitResolvedAttack(meta, pid, aid, tid, uBefore, tBefore, oppLifeBefore, oppBarrierBefore, rawAfter) {
+    const pAfter = rawAfter.players[pid];
+    const oppAfter = rawAfter.players[1 - pid];
+    const uAfter = pAfter.board.find((u) => Number(u.instance_id) === aid) || null;
+    const tAfter = tid !== -1 ? (oppAfter.board.find((u) => Number(u.instance_id) === tid) || null) : null;
+
+    const srcBid = uBefore ? Number(uBefore.base_id) : (uAfter ? Number(uAfter.base_id) : 0);
+    const srcName = srcBid ? getCardName(meta, srcBid, "chs") : "随从";
+    const tgtBid = tBefore ? Number(tBefore.base_id) : (tAfter ? Number(tAfter.base_id) : null);
+
+    let barrierBroken = false;
+    if (tid === -1) {
+      barrierBroken = Boolean(oppBarrierBefore && !oppAfter.leader_barrier);
+    } else {
+      barrierBroken = Boolean(
+        tBefore &&
+        tBefore.barrier &&
+        tAfter &&
+        !tAfter.barrier &&
+        Number(tAfter.life || 0) === Number(tBefore.life || 0)
+      );
+    }
+
+    this._emitEvent({
+      type: "ATTACK",
+      player: pid,
+      source_id: aid,
+      target_id: tid,
+      source_base_id: srcBid,
+      source_name: srcName,
+      source_atk: uBefore ? Number(uBefore.atk || 0) : 0,
+      source_life_before: uBefore ? Number(uBefore.life || 0) : 0,
+      source_life_after: uAfter ? Number(uAfter.life || 0) : 0,
+      source_evolved: Boolean(uBefore && uBefore.evolved),
+      source_super_evolved: Boolean(uBefore && uBefore.super_evolved),
+      source_destroyed: Boolean(uBefore && !uAfter),
+      target_base_id: tgtBid,
+      target_atk: tBefore ? Number(tBefore.atk || 0) : 0,
+      target_life_before: tBefore ? Number(tBefore.life || 0) : oppLifeBefore,
+      target_life_after: tAfter ? Number(tAfter.life || 0) : (tid !== -1 ? 0 : Number(oppAfter.health || 0)),
+      target_destroyed: Boolean(tid !== -1 && tBefore && !tAfter),
+      target_barrier_broken: barrierBroken,
+      leader_damage: Math.max(0, oppLifeBefore - Number(oppAfter.health || 0)),
+    });
   }
 
   _executeCommand(meta, cmd) {
@@ -1436,6 +1483,45 @@ export class GameRoomDO extends DurableObject {
         const hit = (pc.options || []).find((o) => o.option_id === oid);
         const lbl = hit?.label || oid;
         this._appendLog("CHOICE", `${this._seatLabel(pid)} 选择：${lbl}`);
+        if (hit && String(pc.choice_kind || "").toLowerCase() !== "fusion") {
+          const eid = hit.entity_id;
+          const lpi = hit.leader_player_index;
+          const boardIdsBefore = new Set();
+          for (const pl of rawBefore.players || []) {
+            for (const u of pl.board || []) boardIdsBefore.add(Number(u.instance_id));
+          }
+          const isBoardTgt = eid != null && boardIdsBefore.has(Number(eid));
+          const isLeaderTgt = lpi === 0 || lpi === 1;
+          if (isBoardTgt || isLeaderTgt) {
+            const contHead = String(pc.continuation_id || "").split(":")[0];
+            const srcBid = /^\d+$/.test(contHead) ? Number(contHead) : 0;
+            const matches = srcBid > 0 ? pBefore.board.filter((u) => Number(u.base_id) === srcBid) : [];
+            const srcU = matches.length ? matches[matches.length - 1] : null;
+            this._emitEvent({
+              type: "EFFECT_TARGET",
+              player: pid,
+              source_id: srcU ? Number(srcU.instance_id) : null,
+              source_base_id: srcBid,
+              target_id: isBoardTgt ? Number(eid) : -1,
+              target_leader: isLeaderTgt ? Number(lpi) : null,
+            });
+          }
+        }
+      }
+      if (this._room.pending_attack && String(rawAfter.phase || "") !== "AWAITING_CHOICE") {
+        const pa = this._room.pending_attack;
+        this._room.pending_attack = null;
+        this._emitResolvedAttack(
+          meta,
+          pa.pid,
+          pa.aid,
+          pa.tid,
+          pa.u_before,
+          pa.t_before,
+          pa.opp_life_before,
+          pa.opp_barrier_before,
+          rawAfter
+        );
       }
     } else if (kind === "PlayCard" && playedCardMeta) {
       const mid = String(cmd.mode_id || "normal");
@@ -1464,15 +1550,31 @@ export class GameRoomDO extends DurableObject {
     } else if (kind === "Attack") {
       const aid = Number(cmd.attacker_id);
       const tid = cmd.target_id == null ? -1 : Number(cmd.target_id);
-      const uInfo = pBefore.board.find((u) => Number(u.instance_id) === aid);
+      const uInfo = pBefore.board.find((u) => Number(u.instance_id) === aid) || null;
       const uName = uInfo ? getCardName(meta, uInfo.base_id, "chs") : "随从";
-      this._emitEvent({ type: "ATTACK", player: pid, source_id: aid, target_id: tid });
+      const oppBefore = rawBefore.players[1 - pid];
+      const tInfo = tid !== -1 ? (oppBefore.board.find((u) => Number(u.instance_id) === tid) || null) : null;
+      const oppLifeBefore = Number(oppBefore.health || 0);
+      const oppBarrierBefore = Boolean(oppBefore.leader_barrier);
       if (tid === -1) {
         this._appendLog("ATTACK", `${this._seatLabel(pid)} 的『${uName}』攻击敌方主战者`);
       } else {
-        const tInfo = rawBefore.players[1 - pid].board.find((u) => Number(u.instance_id) === tid);
         const tName = tInfo ? getCardName(meta, tInfo.base_id, "chs") : "随从";
         this._appendLog("ATTACK", `『${uName}』攻击了『${tName}』`);
+      }
+      if (String(rawAfter.phase || "") === "AWAITING_CHOICE") {
+        this._room.pending_attack = {
+          pid,
+          aid,
+          tid,
+          u_before: uInfo,
+          t_before: tInfo,
+          opp_life_before: oppLifeBefore,
+          opp_barrier_before: oppBarrierBefore,
+        };
+      } else {
+        this._room.pending_attack = null;
+        this._emitResolvedAttack(meta, pid, aid, tid, uInfo, tInfo, oppLifeBefore, oppBarrierBefore, rawAfter);
       }
     } else if (kind === "Evolve" || kind === "SuperEvolve") {
       const uid = Number(cmd.unit_id);
@@ -1624,6 +1726,7 @@ export class GameRoomDO extends DurableObject {
           this._room.forfeited_reason = `P${seat + 1} 已退出对局`;
           this._room.step_count += 1;
           this._room.choice_rollback = null;
+          this._room.pending_attack = null;
           this._appendLog("GAME_OVER", `P${seat + 1} 退出对局，P${winner + 1} 获胜！`);
           this._saveRoomDoc();
         }
@@ -1666,6 +1769,7 @@ export class GameRoomDO extends DurableObject {
           }
           this._room.step_count += 1;
           this._room.choice_rollback = null;
+          this._room.pending_attack = null;
           const rebuilt = WasmMatchHandle.create({
             deck0: this._room.deck0,
             class0: this._room.craft0_id,
@@ -1688,8 +1792,42 @@ export class GameRoomDO extends DurableObject {
             for (const i of body.indices || []) mask |= 1 << Number(i);
             this._executeCommand(meta, { cmd: "Choose", player_index: pid, option_id: `mulligan:${mask}` });
           } else if (at === "CHOOSE") {
-            if (!body.option_id) throw new Error("缺少 option_id");
-            this._executeCommand(meta, { cmd: "Choose", player_index: pid, option_id: String(body.option_id) });
+            const optIds = Array.isArray(body.option_ids) && body.option_ids.length
+              ? body.option_ids.map((x) => String(x))
+              : (body.option_id ? [String(body.option_id)] : []);
+            if (!optIds.length) throw new Error("缺少 option_id");
+            if (optIds.length === 1) {
+              this._executeCommand(meta, { cmd: "Choose", player_index: pid, option_id: optIds[0] });
+            } else {
+              const backup = this._handle.cloneMatch();
+              const prevCmdLen = this._room.command_log.length;
+              const prevEvLen = this._room.events.length;
+              const prevLogLen = this._room.log.length;
+              const prevStep = this._room.step_count;
+              const prevNextEv = this._room.next_event_id;
+              const prevRb = this._room.choice_rollback;
+              const prevPa = this._room.pending_attack;
+              try {
+                for (const oid of optIds) {
+                  this._executeCommand(meta, { cmd: "Choose", player_index: pid, option_id: oid });
+                }
+                backup.free();
+              } catch (err) {
+                this._handle.free();
+                this._handle = backup;
+                this._room.command_log.length = prevCmdLen;
+                this._room.events.length = prevEvLen;
+                this._room.log.length = prevLogLen;
+                this._room.step_count = prevStep;
+                this._room.next_event_id = prevNextEv;
+                this._room.choice_rollback = prevRb;
+                this._room.pending_attack = prevPa;
+                throw err;
+              }
+              if (prevRb && String(this._handle.exportState().phase || "") === "AWAITING_CHOICE") {
+                this._room.choice_rollback = prevRb;
+              }
+            }
           } else if (at === "FUSE") {
             this._applyFuseMacro(meta, body);
           } else if (at === "PLAY_CARD") {
@@ -1788,6 +1926,7 @@ export class GameRoomDO extends DurableObject {
         this._room.forfeited_winner = null;
         this._room.forfeited_reason = "";
         this._room.choice_rollback = null;
+        this._room.pending_attack = null;
 
         const rebuilt = WasmMatchHandle.create({
           deck0: this._room.deck0,

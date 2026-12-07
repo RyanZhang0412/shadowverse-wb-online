@@ -188,6 +188,10 @@
       modeAiP2: "人机对战：我方后手 (VS AI)",
       choiceTitle: "请选择效果目标 / 选项",
       choiceProgress: (cur, tot) => `已选 ${cur} / ${tot}`,
+      btnModeConfirm: "确定",
+      modeBadge: (n) => `模式 ${n}`,
+      modePickHint: (tot) => tot > 1 ? `点击点亮 ${tot} 项模式，选好后点击【确定】` : "点击点亮要发动的模式，点击【确定】生效",
+      baneLethal: "💀 必杀",
       sideSelf: "我方",
       sideOpp: "敌方",
     },
@@ -362,6 +366,10 @@
       modeAiP2: "VS AI: You Go 2nd (P2)",
       choiceTitle: "Choose Effect Target / Option",
       choiceProgress: (cur, tot) => `Selected ${cur} / ${tot}`,
+      btnModeConfirm: "Confirm",
+      modeBadge: (n) => `MODE ${n}`,
+      modePickHint: (tot) => tot > 1 ? `Select ${tot} modes to light them up, then click Confirm` : "Select a mode to light it up, then click Confirm",
+      baneLethal: "💀 BANE",
       sideSelf: "Ally",
       sideOpp: "Enemy",
     },
@@ -536,6 +544,10 @@
       modeAiP2: "AI対戦：自分が後攻 (P2)",
       choiceTitle: "対象・選択肢を選んでください",
       choiceProgress: (cur, tot) => `選択済み ${cur} / ${tot}`,
+      btnModeConfirm: "決定",
+      modeBadge: (n) => `モード ${n}`,
+      modePickHint: (tot) => tot > 1 ? `${tot}つのモードを選んで点灯させ、「決定」を押してください` : "発動するモードを選んで点灯させ、「決定」を押してください",
+      baneLethal: "💀 必殺",
       sideSelf: "味方",
       sideOpp: "相手",
     },
@@ -585,6 +597,9 @@
   let dragState = null;
   let dragJustEnded = false;
   let activeStatsPid = null;
+  let modeSelectCtx = null;
+  let activeVfxCleanups = [];
+  let vfxBusyUntil = 0;
   const knownCardsById = new Map();
 
   window.addEventListener("pointerdown", (ev) => {
@@ -823,6 +838,91 @@
       map.set("l_" + el.dataset.leader, { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r });
     });
     return map;
+  }
+
+  function captureSceneDomSnapshots() {
+    const snaps = new Map();
+    document.querySelectorAll(".unit-token[data-iid]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      snaps.set(Number(el.dataset.iid), {
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+        html: el.outerHTML,
+      });
+    });
+    return snaps;
+  }
+
+  function registerVfxCleanup(fn) {
+    if (typeof fn === "function") activeVfxCleanups.push(fn);
+  }
+
+  function flushActiveVfx() {
+    while (activeVfxCleanups.length) {
+      const fn = activeVfxCleanups.pop();
+      try { fn(); } catch {}
+    }
+    const layer = $("vfx-layer");
+    if (layer) layer.innerHTML = "";
+  }
+
+  function createUnitGhost(snap, fallbackUnit) {
+    let ghost = null;
+    if (snap && snap.html) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = snap.html.trim();
+      ghost = wrap.firstElementChild;
+    }
+    if (!ghost && fallbackUnit) {
+      ghost = document.createElement("div");
+      ghost.className = "unit-token" + (fallbackUnit.super_evolved ? " super-evolved" : fallbackUnit.evolved ? " evolved" : "");
+      const bid = fallbackUnit.base_id || fallbackUnit.source_base_id || 0;
+      const evo = Boolean(fallbackUnit.evolved || fallbackUnit.super_evolved);
+      const atkVal = fallbackUnit.atk ?? 0;
+      const lifeVal = fallbackUnit.life ?? 1;
+      ghost.innerHTML = `
+        <div class="unit-frame">
+          <img class="unit-art" src="${cardArtUrl(bid, evo)}" alt="" draggable="false" />
+        </div>
+        <div class="token-atk">${atkVal}</div>
+        <div class="token-def">${lifeVal}</div>
+      `;
+    }
+    if (!ghost) return null;
+    ghost.removeAttribute("data-iid");
+    ghost.classList.remove("can-attack-leader", "can-attack-rush", "can-engage", "targetable", "selected", "vfx-lunge-up", "vfx-lunge-down", "vfx-just-summoned", "vfx-slam-land");
+    ghost.classList.add("vfx-unit-ghost");
+    const w = snap?.width || (ghost.classList.contains("super-evolved") ? 132 : 108);
+    const h = snap?.height || (ghost.classList.contains("super-evolved") ? 136 : 132);
+    const left = snap ? snap.left : (window.innerWidth * 0.5 - w / 2);
+    const top = snap ? snap.top : (window.innerHeight * 0.42 - h / 2);
+    ghost.style.left = `${left}px`;
+    ghost.style.top = `${top}px`;
+    ghost.style.width = `${w}px`;
+    ghost.style.height = `${h}px`;
+    return ghost;
+  }
+
+  function spawnAttackStreak(x1, y1, x2, y2) {
+    const layer = $("vfx-layer");
+    if (!layer) return;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 18) return;
+    const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const el = document.createElement("div");
+    el.className = "vfx-atk-trail";
+    el.style.left = `${x1}px`;
+    el.style.top = `${y1 - 3.5}px`;
+    el.style.width = `${Math.max(40, len * 0.85)}px`;
+    el.style.transform = `rotate(${ang}deg)`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 360);
   }
 
   function triggerStageShake() {
@@ -1105,6 +1205,7 @@
     if (preUnitEl) {
       preUnitEl.style.opacity = "0";
       preUnitEl.style.transition = "opacity 0.08s ease";
+      registerVfxCleanup(() => { preUnitEl.style.opacity = ""; });
     }
 
     // Stage 2: Slam onto the board slot (followers/amulets) OR fire spell energy bolt!
@@ -1145,6 +1246,7 @@
         setTimeout(() => el.remove(), 260);
       }
     }, holdMs);
+    return holdMs + 240;
   }
 
   function normKeywords(card) {
@@ -1443,8 +1545,9 @@
     if (dragState) cleanupDrag(dragState.started);
   });
 
-  function playTransitionVfx(prev, next, action, prevRects) {
+  function playTransitionVfx(prev, next, action, prevRects, prevDomSnaps = new Map()) {
     if (!prev || !next) return;
+    const layer = $("vfx-layer");
     const curRects = captureSceneRects();
     const prevUnits = new Map();
     const nextUnits = new Map();
@@ -1459,9 +1562,12 @@
     }
     const playEvs = newEvents.filter((e) => e.type === "PLAY_CARD");
     const atkEvs = newEvents.filter((e) => e.type === "ATTACK");
+    const effTgtEvs = newEvents.filter((e) => e.type === "EFFECT_TARGET");
     const engEvs = newEvents.filter((e) => e.type === "ENGAGE");
     const fuseEvs = newEvents.filter((e) => e.type === "FUSE");
     const playedBoardIds = new Set(playEvs.map((e) => e.instance_id).filter((x) => x != null));
+    let maxDurationMs = 0;
+    const bumpDur = (ms) => { if (ms > maxDurationMs) maxDurationMs = ms; };
 
     // 1. Turn transition banner sweep
     let turnBannerShown = false;
@@ -1476,46 +1582,71 @@
         : (ap === 0 ? t("bannerP1Turn") : t("bannerP2Turn"));
       spawnTurnBanner(ap, tn, label);
       turnBannerShown = true;
+      bumpDur(1400);
     }
 
     // 2. Shadowverse-style Card Play Reveal & Slam-to-Board (staggered cleanly if multiple arrived in one poll)
-    //    When a turn banner is sweeping, wait for it so the reveal is never hidden behind it.
-    const playDelay = turnBannerShown && playEvs.length ? 1250 : 0;
+    const playDelay = turnBannerShown && playEvs.length ? 1150 : 0;
     if (playDelay) {
       for (const ev of playEvs) {
         const isSpellEv = ev.card_type === "SPELL" || ev.play_mode === "ACCELERATE";
         const tok = ev.instance_id != null && !isSpellEv ? document.querySelector(`.unit-token[data-iid="${ev.instance_id}"]`) : null;
-        if (tok) tok.style.opacity = "0";
+        if (tok) {
+          tok.style.opacity = "0";
+          registerVfxCleanup(() => { tok.style.opacity = ""; });
+        }
       }
     }
+    let lastPlayLandMs = playDelay;
     playEvs.forEach((ev, idx) => {
-      setTimeout(() => spawnCardPlaySlam(ev, captureSceneRects(), prevRects), playDelay + idx * 420);
+      const startAt = playDelay + idx * 440;
+      const isOppEv = ev.player !== bottomPlayerId();
+      const isSpellEv = ev.card_type === "SPELL" || ev.play_mode === "ACCELERATE";
+      const holdEst = isOppEv ? (isSpellEv ? 920 : 720) : (isSpellEv ? 460 : 260);
+      lastPlayLandMs = Math.max(lastPlayLandMs, startAt + holdEst + 240);
+      bumpDur(startAt + holdEst + 360);
+      setTimeout(() => spawnCardPlaySlam(ev, captureSceneRects(), prevRects), startAt);
     });
 
-    // 2b. Token / Fanfare bonus summons (units appearing on board that weren't directly played from hand)
+    // 2b. Token / Fanfare bonus summons (sequenced AFTER parent played card slams onto board!)
+    const bonusSummonIds = [];
     for (const [iid] of nextUnits.entries()) {
-      if (!prevUnits.has(iid) && !playedBoardIds.has(iid)) {
-        const pos = curRects.get("u_" + iid);
-        const el = document.querySelector(`.unit-token[data-iid="${iid}"]`);
-        if (el) el.classList.add("vfx-just-summoned");
+      if (!prevUnits.has(iid) && !playedBoardIds.has(iid)) bonusSummonIds.push(iid);
+    }
+    bonusSummonIds.forEach((iid, tokIdx) => {
+      const el = document.querySelector(`.unit-token[data-iid="${iid}"]`);
+      const waitMs = playEvs.length ? (lastPlayLandMs + 90 + tokIdx * 110) : 0;
+      if (waitMs > 0 && el) {
+        el.style.opacity = "0";
+        registerVfxCleanup(() => { el.style.opacity = ""; });
+      }
+      bumpDur(waitMs + 560);
+      setTimeout(() => {
+        const pos = captureSceneRects().get("u_" + iid) || curRects.get("u_" + iid);
+        if (el) {
+          el.style.opacity = "";
+          el.classList.add("vfx-just-summoned");
+        }
         if (pos) {
           spawnFlare(pos.x, pos.y);
           spawnRing(pos.x, pos.y);
           spawnSparks(pos.x, pos.y, 10, "", 68);
         }
-      }
-    }
+      }, waitMs);
+    });
 
-    // 3. Engage & Artifact Fusion (works for both self & remote opponent!)
+    // 3. Engage, Artifact Fusion & Choose-resolved Effect Target Bolts
     for (const ev of engEvs) {
       const pos = curRects.get("u_" + ev.source_id) || prevRects.get("u_" + ev.source_id);
       if (pos) {
         spawnFlare(pos.x, pos.y);
         spawnRing(pos.x, pos.y);
         spawnSparks(pos.x, pos.y, 12, "", 72);
+        bumpDur(680);
       }
       if (ev.player !== bottomPlayerId() && ev.base_id) {
         spawnCardPlaySlam({ ...ev, card_type: "SPELL", play_mode: "NORMAL" }, curRects, prevRects);
+        bumpDur(1200);
       }
     }
     for (const ev of fuseEvs) {
@@ -1524,15 +1655,37 @@
       const cy = isOpp ? 110 : window.innerHeight * 0.80;
       spawnRing(cx, cy, "sevo");
       spawnSparks(cx, cy, 14, "sevo", 86);
+      bumpDur(680);
+    }
+    const effectTargetedIds = new Set();
+    for (const ev of effTgtEvs) {
+      const isOpp = ev.player !== bottomPlayerId();
+      const srcPos = (ev.source_id != null && (curRects.get("u_" + ev.source_id) || prevRects.get("u_" + ev.source_id)))
+        || { x: window.innerWidth * 0.5, y: isOpp ? 110 : window.innerHeight - 130 };
+      const dstPos = ev.target_leader != null
+        ? curRects.get("l_" + ev.target_leader)
+        : (ev.target_id != null && ev.target_id !== -1 ? (curRects.get("u_" + ev.target_id) || prevRects.get("u_" + ev.target_id)) : null);
+      if (ev.target_id != null && ev.target_id !== -1) effectTargetedIds.add(ev.target_id);
+      if (srcPos && dstPos) {
+        spawnRing(srcPos.x, srcPos.y, "cyan");
+        spawnBolt(srcPos.x, srcPos.y, dstPos.x, dstPos.y, "", () => {
+          spawnRing(dstPos.x, dstPos.y, "cyan");
+          spawnSparks(dstPos.x, dstPos.y, 12, "cyan", 76);
+        });
+        bumpDur(620);
+      }
     }
 
     // 4. Evolve & Super-Evolve dramatic cut-in + pillar + floating +2/+2 or +3/+3 badges!
+    let evoShown = false;
     for (const [iid, { u }] of nextUnits.entries()) {
       const old = prevUnits.get(iid)?.u;
       if (!old) continue;
       const pos = curRects.get("u_" + iid);
       if (!old.super_evolved && u.super_evolved) {
         spawnEvolveCutin(u, true);
+        evoShown = true;
+        bumpDur(1450);
         if (pos) {
           spawnFlare(pos.x, pos.y, "sevo");
           spawnRing(pos.x, pos.y, "sevo");
@@ -1543,6 +1696,8 @@
         }
       } else if (!old.evolved && u.evolved) {
         spawnEvolveCutin(u, false);
+        evoShown = true;
+        bumpDur(1450);
         if (pos) {
           spawnFlare(pos.x, pos.y);
           spawnRing(pos.x, pos.y);
@@ -1553,79 +1708,262 @@
       }
     }
 
-    // 5. Attack Lunge, Slash & Super-Evolve Blowback Knockback Slam (for BOTH local & remote opponent attacks!)
+    // 5. Choreographed Vector Attack Lunge, Clash Damage & Death Shatter (works even when attacker/defender died!)
     const blowbackLeaders = new Set();
+    const handledDeadIds = new Set();
+    const handledDamagedIds = new Set();
+    const handledBarrierIds = new Set();
     const atkSources = atkEvs.length ? atkEvs : (action && action.action_type === "ATTACK" ? [action] : []);
-    for (const aev of atkSources) {
-      const atkEl = document.querySelector(`.unit-token[data-iid="${aev.source_id}"]`);
-      if (atkEl) {
-        atkEl.classList.add(aev.player === bottomPlayerId() ? "vfx-lunge-up" : "vfx-lunge-down");
-      }
-      const dstPos = aev.target_id === -1
-        ? curRects.get("l_" + (1 - aev.player))
-        : (curRects.get("u_" + aev.target_id) || prevRects.get("u_" + aev.target_id));
-      if (dstPos) {
-        spawnSlash(dstPos.x, dstPos.y);
-        spawnRing(dstPos.x, dstPos.y, "crimson");
-        spawnSparks(dstPos.x, dstPos.y, 12, "", 82);
-        triggerStageShake();
-      }
-      // Super-Evolve Blowback projectile from destroyed defender straight into enemy leader!
-      const atkUnit = prevUnits.get(aev.source_id)?.u;
-      const isSevoAtk = Boolean(aev.super_evolved || (atkUnit && atkUnit.super_evolved));
-      const oppPid = 1 - aev.player;
-      const oppDmg = (prev.players[oppPid]?.life || 0) - (next.players[oppPid]?.life || 0);
-      if (isSevoAtk && aev.target_id !== -1 && !nextUnits.has(aev.target_id) && oppDmg > 0) {
-        const defPos = prevRects.get("u_" + aev.target_id);
-        const ldrPos = curRects.get("l_" + oppPid);
-        if (defPos && ldrPos) {
-          blowbackLeaders.add(oppPid);
-          spawnBolt(defPos.x, defPos.y, ldrPos.x, ldrPos.y, "blowback", () => {
-            spawnRing(ldrPos.x, ldrPos.y, "sevo");
-            spawnSparks(ldrPos.x, ldrPos.y, 14, "sevo", 84);
-            spawnFloatText(ldrPos.x, ldrPos.y, `-${oppDmg}`);
-            triggerStageShake();
-          });
-        }
-      }
-      if (isSevoAtk && aev.target_id !== -1) {
-        const oldDef = prevUnits.get(aev.target_id)?.u;
-        const newAtk = nextUnits.get(aev.source_id)?.u;
-        const atkPos = curRects.get("u_" + aev.source_id) || prevRects.get("u_" + aev.source_id);
-        if (oldDef && oldDef.atk > 0 && newAtk && atkUnit && newAtk.life === atkUnit.life && atkPos) {
-          spawnRing(atkPos.x, atkPos.y, "sevo");
-          spawnFloatText(atkPos.x, atkPos.y - 24, t("sevoImmuneZero"), "zero");
-        }
-      }
-    }
+    const baseAtkOffset = evoShown ? 760 : (playEvs.length ? Math.max(0, lastPlayLandMs + 80) : 0);
 
-    // 6. Destroyed units & Damage / Heal / Barrier pops on all units & leaders
-    const attackedIds = new Set(atkSources.map((a) => a.target_id));
+    atkSources.forEach((aev, atkIdx) => {
+      const atkDelay = baseAtkOffset + atkIdx * 620;
+      const atkSnap = prevDomSnaps.get(aev.source_id);
+      const defSnap = aev.target_id !== -1 ? prevDomSnaps.get(aev.target_id) : null;
+      const srcPos = prevRects.get("u_" + aev.source_id) || curRects.get("u_" + aev.source_id);
+      const dstPos = aev.target_id === -1
+        ? (curRects.get("l_" + (1 - aev.player)) || prevRects.get("l_" + (1 - aev.player)))
+        : (prevRects.get("u_" + aev.target_id) || curRects.get("u_" + aev.target_id));
+
+      const atkUnitBefore = prevUnits.get(aev.source_id)?.u;
+      const defUnitBefore = aev.target_id !== -1 ? prevUnits.get(aev.target_id)?.u : null;
+      const atkSurvived = nextUnits.has(aev.source_id);
+      const defSurvived = aev.target_id !== -1 && nextUnits.has(aev.target_id);
+      const oppPid = 1 - aev.player;
+      const leaderDmg = typeof aev.leader_damage === "number"
+        ? aev.leader_damage
+        : Math.max(0, (prev.players[oppPid]?.life || 0) - (next.players[oppPid]?.life || 0));
+
+      if (aev.target_id !== -1) {
+        handledDamagedIds.add(aev.target_id);
+        handledBarrierIds.add(aev.target_id);
+      }
+      handledDamagedIds.add(aev.source_id);
+      handledBarrierIds.add(aev.source_id);
+
+      // Keep dead defender visibly on board until attacker impacts it!
+      let defGhost = null;
+      if (aev.target_id !== -1 && !defSurvived && layer) {
+        handledDeadIds.add(aev.target_id);
+        defGhost = createUnitGhost(defSnap, defUnitBefore || (aev.target_base_id ? {
+          base_id: aev.target_base_id,
+          atk: aev.target_atk,
+          life: aev.target_life_before,
+        } : null));
+        if (defGhost) {
+          defGhost.classList.add("is-target-waiting");
+          layer.appendChild(defGhost);
+          registerVfxCleanup(() => defGhost.remove());
+        }
+      }
+
+      // If defender survived, freeze its displayed DEF at pre-hit life until impact
+      const liveDefEl = defSurvived ? document.querySelector(`.unit-token[data-iid="${aev.target_id}"]`) : null;
+      const liveDefNumEl = liveDefEl ? liveDefEl.querySelector(".token-def") : null;
+      const newDefU = defSurvived ? nextUnits.get(aev.target_id)?.u : null;
+      if (liveDefNumEl && defUnitBefore && newDefU && newDefU.life !== defUnitBefore.life) {
+        liveDefNumEl.textContent = String(defUnitBefore.life);
+        registerVfxCleanup(() => { liveDefNumEl.textContent = String(newDefU.life); });
+      }
+
+      // Build attacker ghost (even if attacker died in combat!)
+      const atkGhost = layer ? createUnitGhost(atkSnap, atkUnitBefore || (aev.source_base_id ? {
+        base_id: aev.source_base_id,
+        atk: aev.source_atk,
+        life: aev.source_life_before,
+        evolved: aev.source_evolved,
+        super_evolved: aev.source_super_evolved,
+      } : null)) : null;
+
+      const liveAtkEl = atkSurvived ? document.querySelector(`.unit-token[data-iid="${aev.source_id}"]`) : null;
+      if (!atkSurvived) handledDeadIds.add(aev.source_id);
+      if (atkGhost) {
+        if (!atkSurvived) {
+          layer.appendChild(atkGhost);
+          registerVfxCleanup(() => atkGhost.remove());
+        }
+      }
+
+      const sx = atkSnap ? atkSnap.x : (srcPos ? srcPos.x : window.innerWidth * 0.5);
+      const sy = atkSnap ? atkSnap.y : (srcPos ? srcPos.y : (aev.player === bottomPlayerId() ? window.innerHeight * 0.62 : window.innerHeight * 0.34));
+      const tx = dstPos ? dstPos.x : window.innerWidth * 0.5;
+      const ty = dstPos ? dstPos.y : (aev.player === bottomPlayerId() ? window.innerHeight * 0.25 : window.innerHeight * 0.75);
+      const dx = tx - sx;
+      const dy = ty - sy;
+
+      bumpDur(atkDelay + 760);
+
+      // Phase A: Wind-up (0..120ms)
+      setTimeout(() => {
+        if (liveAtkEl) {
+          liveAtkEl.style.visibility = "hidden";
+          registerVfxCleanup(() => { liveAtkEl.style.visibility = ""; });
+        }
+        if (atkGhost) {
+          if (!atkGhost.parentElement && layer) {
+            layer.appendChild(atkGhost);
+            registerVfxCleanup(() => atkGhost.remove());
+          }
+          atkGhost.classList.add("is-attacker");
+          atkGhost.style.transition = "transform 0.12s cubic-bezier(0.25, 0.8, 0.25, 1)";
+          atkGhost.style.transform = `translate(${(-dx * 0.14).toFixed(1)}px, ${(-dy * 0.14).toFixed(1)}px) scale(1.12)`;
+        }
+      }, atkDelay);
+
+      // Phase B: Vector Charge (120..280ms)
+      setTimeout(() => {
+        spawnAttackStreak(sx, sy, tx, ty);
+        if (atkGhost) {
+          atkGhost.style.transition = "transform 0.16s cubic-bezier(0.55, 0.05, 0.85, 0.3)";
+          atkGhost.style.transform = `translate(${(dx * 0.78).toFixed(1)}px, ${(dy * 0.78).toFixed(1)}px) scale(1.16)`;
+        }
+      }, atkDelay + 120);
+
+      // Phase C: Impact, Floating Damage & Death Shatter (280ms)
+      setTimeout(() => {
+        spawnSlash(tx, ty);
+        spawnRing(tx, ty, "crimson");
+        spawnSparks(tx, ty, 12, "", 82);
+        triggerStageShake();
+
+        if (aev.target_id !== -1) {
+          const oldLife = defUnitBefore ? defUnitBefore.life : (aev.target_life_before ?? 0);
+          const newLife = defSurvived ? (newDefU ? newDefU.life : oldLife) : 0;
+          const atkDmg = typeof aev.source_atk === "number" ? aev.source_atk : (atkUnitBefore?.atk ?? 0);
+          const dmgToTarget = defSurvived ? Math.max(0, oldLife - newLife) : Math.max(oldLife, atkDmg);
+          const targetBarrierBroken = Boolean(
+            aev.target_barrier_broken ||
+            ((defUnitBefore?.keywords || []).includes("BARRIER") && defSurvived && !(newDefU?.keywords || []).includes("BARRIER"))
+          );
+          if (targetBarrierBroken) {
+            spawnRing(tx, ty, "cyan");
+            spawnFloatText(tx, ty - 24, t("barrierBlocked"), "zero");
+          } else if (dmgToTarget > 0) {
+            spawnFloatText(tx, ty - 12, `-${dmgToTarget}`);
+          } else if (!defSurvived && (atkUnitBefore?.keywords || []).includes("BANE")) {
+            spawnFloatText(tx, ty - 20, t("baneLethal"));
+          }
+
+          if (liveDefNumEl && newDefU) {
+            liveDefNumEl.textContent = String(newDefU.life);
+          }
+          if (liveDefEl) {
+            liveDefEl.classList.remove("vfx-hit-jolt");
+            void liveDefEl.offsetWidth;
+            liveDefEl.classList.add("vfx-hit-jolt");
+          }
+          if (defGhost) {
+            defGhost.classList.remove("is-target-waiting");
+            defGhost.classList.add("vfx-death-shatter");
+            setTimeout(() => defGhost.remove(), 450);
+          }
+        } else {
+          // Leader direct attack
+          if (aev.target_barrier_broken) {
+            spawnRing(tx, ty, "cyan");
+            spawnFloatText(tx, ty - 24, t("barrierBlocked"), "zero");
+          } else if (leaderDmg > 0) {
+            blowbackLeaders.add(oppPid);
+            spawnFloatText(tx, ty, `-${leaderDmg}`);
+          }
+        }
+
+        // Counter-damage / Super-Evolve immunity / shatter on attacker
+        const isSevoAtk = Boolean(aev.source_super_evolved || atkUnitBefore?.super_evolved);
+        if (aev.target_id !== -1) {
+          const oldSrcLife = atkUnitBefore ? atkUnitBefore.life : (aev.source_life_before ?? 0);
+          const newSrcU = atkSurvived ? nextUnits.get(aev.source_id)?.u : null;
+          const newSrcLife = atkSurvived ? (newSrcU ? newSrcU.life : oldSrcLife) : 0;
+          const defAtkVal = typeof aev.target_atk === "number" ? aev.target_atk : (defUnitBefore?.atk ?? 0);
+          const dmgToSrc = atkSurvived ? Math.max(0, oldSrcLife - newSrcLife) : Math.max(oldSrcLife, defAtkVal);
+          if (isSevoAtk && atkSurvived && defAtkVal > 0 && newSrcLife === oldSrcLife) {
+            spawnRing(sx, sy, "sevo");
+            spawnFloatText(sx, sy - 24, t("sevoImmuneZero"), "zero");
+          } else if (dmgToSrc > 0) {
+            spawnFloatText(sx + dx * 0.42, sy + dy * 0.42 - 14, `-${dmgToSrc}`);
+          }
+        }
+
+        if (!atkSurvived && atkGhost) {
+          atkGhost.classList.remove("is-attacker");
+          atkGhost.classList.add("vfx-death-shatter");
+          setTimeout(() => atkGhost.remove(), 440);
+        } else if (atkGhost) {
+          const curAtkPos = curRects.get("u_" + aev.source_id);
+          const retDx = curAtkPos ? (curAtkPos.x - sx) : 0;
+          const retDy = curAtkPos ? (curAtkPos.y - sy) : 0;
+          atkGhost.style.transition = "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)";
+          atkGhost.style.transform = `translate(${retDx.toFixed(1)}px, ${retDy.toFixed(1)}px) scale(1)`;
+          setTimeout(() => {
+            atkGhost.remove();
+            if (liveAtkEl) liveAtkEl.style.visibility = "";
+          }, 235);
+        }
+
+        // Super-Evolve Blowback projectile from destroyed defender straight into enemy leader!
+        if (isSevoAtk && aev.target_id !== -1 && !defSurvived && leaderDmg > 0) {
+          const ldrPos = curRects.get("l_" + oppPid);
+          if (ldrPos) {
+            blowbackLeaders.add(oppPid);
+            setTimeout(() => {
+              spawnBolt(tx, ty, ldrPos.x, ldrPos.y, "blowback", () => {
+                spawnRing(ldrPos.x, ldrPos.y, "sevo");
+                spawnSparks(ldrPos.x, ldrPos.y, 14, "sevo", 84);
+                spawnFloatText(ldrPos.x, ldrPos.y, `-${leaderDmg}`);
+                triggerStageShake();
+              });
+            }, 60);
+            bumpDur(atkDelay + 740);
+          }
+        }
+      }, atkDelay + 280);
+    });
+
+    // 6. Non-combat Destroyed Units & Damage / Heal / Barrier pops on all units & leaders
     for (const [iid, { u: oldU }] of prevUnits.entries()) {
       const pos = curRects.get("u_" + iid) || prevRects.get("u_" + iid);
       if (!pos) continue;
       if (!nextUnits.has(iid)) {
-        if (!attackedIds.has(iid)) {
-          spawnSlash(pos.x, pos.y);
-          spawnRing(pos.x, pos.y, "crimson");
-          spawnSparks(pos.x, pos.y, 10, "", 70);
+        if (!handledDeadIds.has(iid)) {
+          const snap = prevDomSnaps.get(iid);
+          const deadGhost = layer ? createUnitGhost(snap, oldU) : null;
+          if (deadGhost) {
+            layer.appendChild(deadGhost);
+            registerVfxCleanup(() => deadGhost.remove());
+          }
+          const waitMs = effectTargetedIds.has(iid) || playEvs.some((e) => e.card_type === "SPELL" || e.play_mode === "ACCELERATE") ? 280 : 60;
+          bumpDur(waitMs + 480);
+          setTimeout(() => {
+            spawnSlash(pos.x, pos.y);
+            spawnRing(pos.x, pos.y, "crimson");
+            spawnSparks(pos.x, pos.y, 10, "", 70);
+            if (oldU.life > 0) spawnFloatText(pos.x, pos.y - 12, `-${oldU.life}`);
+            if (deadGhost) {
+              deadGhost.classList.add("vfx-death-shatter");
+              setTimeout(() => deadGhost.remove(), 440);
+            }
+          }, waitMs);
         }
         continue;
       }
       const newU = nextUnits.get(iid).u;
       const dLife = newU.life - oldU.life;
-      if (dLife < 0) {
-        spawnFloatText(pos.x, pos.y - 10, `${dLife}`);
-        spawnRing(pos.x, pos.y, "crimson");
-      } else if (dLife > 0 && oldU.evolved === newU.evolved && oldU.super_evolved === newU.super_evolved) {
-        spawnFloatText(pos.x, pos.y - 10, `+${dLife}`, "heal");
-        spawnSparks(pos.x, pos.y, 8, "heal", 58);
+      if (!handledDamagedIds.has(iid)) {
+        if (dLife < 0) {
+          spawnFloatText(pos.x, pos.y - 10, `${dLife}`);
+          spawnRing(pos.x, pos.y, "crimson");
+        } else if (dLife > 0 && oldU.evolved === newU.evolved && oldU.super_evolved === newU.super_evolved) {
+          spawnFloatText(pos.x, pos.y - 10, `+${dLife}`, "heal");
+          spawnSparks(pos.x, pos.y, 8, "heal", 58);
+        }
       }
-      const hadBar = (oldU.keywords || []).includes("BARRIER");
-      const hasBar = (newU.keywords || []).includes("BARRIER");
-      if (hadBar && !hasBar) {
-        spawnRing(pos.x, pos.y, "cyan");
-        spawnFloatText(pos.x, pos.y - 24, t("barrierBlocked"), "zero");
+      if (!handledBarrierIds.has(iid)) {
+        const hadBar = (oldU.keywords || []).includes("BARRIER");
+        const hasBar = (newU.keywords || []).includes("BARRIER");
+        if (hadBar && !hasBar) {
+          spawnRing(pos.x, pos.y, "cyan");
+          spawnFloatText(pos.x, pos.y - 24, t("barrierBlocked"), "zero");
+        }
       }
     }
 
@@ -1650,6 +1988,10 @@
         spawnFloatText(pos.x, pos.y - 24, t("barrierBlocked"), "zero");
       }
     }
+
+    if (maxDurationMs > 0) {
+      vfxBusyUntil = Math.max(vfxBusyUntil, performance.now() + maxDurationMs);
+    }
   }
 
   function clearAiTimer() {
@@ -1671,7 +2013,9 @@
     }
     if (aiInFlight || aiTimer) return;
     setPrompt(t("aiThinking"));
-    const delay = (state.phase === "MULLIGAN" || state.phase === "AWAITING_CHOICE") ? 280 : 620;
+    const waitVfx = Math.max(0, vfxBusyUntil - performance.now());
+    const minBase = (state.phase === "MULLIGAN" || state.phase === "AWAITING_CHOICE") ? 320 : 650;
+    const delay = Math.max(minBase, Math.ceil(waitVfx + 120));
     aiTimer = setTimeout(async () => {
       aiTimer = null;
       if (!state || !isAiMode() || state.phase === "GAME_OVER" || decisionPlayerId() !== aiSeat()) return;
@@ -1679,11 +2023,13 @@
       try {
         const prev = state;
         const prevRects = captureSceneRects();
+        const prevDomSnaps = captureSceneDomSnapshots();
         const fresh = await apiPost(withRoom("/api/ai_step"), {});
         state = fresh;
         aiInFlight = false;
         render();
-        playTransitionVfx(prev, state, null, prevRects);
+        playTransitionVfx(prev, state, null, prevRects, prevDomSnaps);
+        scheduleAiTurn();
       } catch (err) {
         aiInFlight = false;
         setPrompt("⚠ " + err.message);
@@ -1696,12 +2042,14 @@
       clearAiTimer();
       const prev = state;
       const prevRects = captureSceneRects();
+      const prevDomSnaps = captureSceneDomSnapshots();
       pending = null;
       hideTargetArrow();
       hideTooltip();
       state = await apiPost(withRoom("/api/action"), action);
       render();
-      playTransitionVfx(prev, state, action, prevRects);
+      playTransitionVfx(prev, state, action, prevRects, prevDomSnaps);
+      scheduleAiTurn();
     } catch (err) {
       setPrompt("⚠ " + err.message);
     }
@@ -1976,16 +2324,132 @@
   function openChoiceModal(pc, boardUnits) {
     const modal = $("choice-modal");
     if (!modal) return;
-    const promptTxt = pc.prompt || t("choiceTitle");
-    $("choice-title").textContent = promptTxt;
-    const tc = Number(pc.target_count || 0);
-    const selCount = Array.isArray(pc.selected_options) ? pc.selected_options.length : 0;
-    $("choice-sub").textContent = tc > 1 ? t("choiceProgress", selCount, tc) : "";
+    const cardEl = modal.querySelector(".modal-card");
+    const isModeChoice = String(pc.choice_kind || "").toLowerCase() === "mode";
+    if (cardEl) cardEl.classList.toggle("is-mode-choice", isModeChoice);
 
+    const promptTxt = pc.prompt || t("choiceTitle");
+    const titleEl = $("choice-title");
+    const subEl = $("choice-sub");
     const cardsBox = $("choice-cards");
     const optsBox = $("choice-options");
+    const confirmBtn = $("btn-choice-confirm");
+    const actsRow = $("choice-modal-actions");
+
     cardsBox.innerHTML = "";
     optsBox.innerHTML = "";
+
+    if (isModeChoice) {
+      const modeKey = `${pc.player_index}:${pc.continuation_id || ""}:${pc.target_count || 1}`;
+      const preSelected = Array.isArray(pc.selected_options) ? pc.selected_options : [];
+      const curOpts = Array.isArray(pc.options) ? pc.options : [];
+      const mergedOpts = [];
+      const seenOids = new Set();
+      for (const o of [...preSelected, ...curOpts]) {
+        if (o && o.option_id && !seenOids.has(o.option_id)) {
+          seenOids.add(o.option_id);
+          mergedOpts.push(o);
+        }
+      }
+      const targetCount = Math.max(1, Number(pc.target_count || 1));
+      if (!modeSelectCtx || modeSelectCtx.key !== modeKey) {
+        const preIds = preSelected.map((o) => o.option_id);
+        modeSelectCtx = {
+          key: modeKey,
+          playerIndex: Number(pc.player_index),
+          targetCount,
+          preSubmitted: new Set(preIds),
+          pickedOrder: [...preIds],
+          options: mergedOpts,
+        };
+      }
+
+      const srcBid = Number(String(pc.continuation_id || "").split(":")[0]) || 0;
+      titleEl.innerHTML = "";
+      if (srcBid > 0) {
+        titleEl.innerHTML = `<div class="mode-card-header"><img class="mode-card-thumb" src="${cardImgUrl(srcBid, false)}" alt="" /><div class="mode-card-header-meta"><div>${escapeHtml(promptTxt)}</div><p class="mode-card-hint">${escapeHtml(t("modePickHint", targetCount))}</p></div></div>`;
+        subEl.textContent = "";
+      } else {
+        titleEl.textContent = promptTxt;
+        subEl.textContent = t("modePickHint", targetCount);
+      }
+
+      const syncModeRows = () => {
+        const pickedSet = new Set(modeSelectCtx.pickedOrder);
+        optsBox.querySelectorAll(".sv-mode-row").forEach((r) => {
+          r.classList.toggle("is-selected", pickedSet.has(r.dataset.oid));
+        });
+        if (confirmBtn) confirmBtn.disabled = modeSelectCtx.pickedOrder.length !== modeSelectCtx.targetCount;
+      };
+
+      modeSelectCtx.options.forEach((o, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sv-mode-row";
+        btn.dataset.oid = o.option_id;
+        const cleanLbl = String(o.label || o.card_name || o.option_id).replace(/_/g, " ");
+        btn.innerHTML = `
+          <span class="sv-mode-lamp" aria-hidden="true"></span>
+          <span class="sv-mode-badge">${escapeHtml(t("modeBadge", idx + 1))}</span>
+          <span class="sv-mode-text">${escapeHtml(cleanLbl)}</span>
+        `;
+        btn.addEventListener("click", () => {
+          const oid = o.option_id;
+          if (modeSelectCtx.preSubmitted.has(oid)) return;
+          const pos = modeSelectCtx.pickedOrder.indexOf(oid);
+          if (pos >= 0) {
+            modeSelectCtx.pickedOrder.splice(pos, 1);
+          } else if (modeSelectCtx.targetCount === 1) {
+            modeSelectCtx.pickedOrder = modeSelectCtx.pickedOrder.filter((id) => modeSelectCtx.preSubmitted.has(id));
+            modeSelectCtx.pickedOrder.push(oid);
+          } else {
+            while (modeSelectCtx.pickedOrder.length >= modeSelectCtx.targetCount) {
+              const dropIdx = modeSelectCtx.pickedOrder.findIndex((id) => !modeSelectCtx.preSubmitted.has(id));
+              if (dropIdx >= 0) modeSelectCtx.pickedOrder.splice(dropIdx, 1);
+              else break;
+            }
+            if (modeSelectCtx.pickedOrder.length < modeSelectCtx.targetCount) {
+              modeSelectCtx.pickedOrder.push(oid);
+            }
+          }
+          syncModeRows();
+        });
+        optsBox.appendChild(btn);
+      });
+
+      cardsBox.classList.add("hidden");
+      optsBox.classList.remove("hidden");
+      if (confirmBtn) {
+        confirmBtn.classList.remove("hidden");
+        confirmBtn.onclick = () => {
+          if (!modeSelectCtx || modeSelectCtx.pickedOrder.length !== modeSelectCtx.targetCount) return;
+          const toSend = modeSelectCtx.pickedOrder.filter((id) => !modeSelectCtx.preSubmitted.has(id));
+          const pIdx = modeSelectCtx.playerIndex;
+          modeSelectCtx = null;
+          closeChoiceModal();
+          if (toSend.length > 0) {
+            sendAction({ action_type: "CHOOSE", player: pIdx, option_ids: toSend, option_id: toSend[0] });
+          }
+        };
+      }
+      const canCancel = Boolean(state && state.can_cancel_choice);
+      const cancelBtn = $("btn-choice-cancel");
+      if (cancelBtn) cancelBtn.classList.toggle("hidden", !canCancel);
+      if (actsRow) actsRow.classList.remove("hidden");
+      syncModeRows();
+      modal.classList.remove("hidden");
+      return;
+    }
+
+    modeSelectCtx = null;
+    if (confirmBtn) confirmBtn.classList.add("hidden");
+    const cancelBtn = $("btn-choice-cancel");
+    if (cancelBtn) cancelBtn.classList.remove("hidden");
+
+    titleEl.textContent = promptTxt;
+    const tc = Number(pc.target_count || 0);
+    const selCount = Array.isArray(pc.selected_options) ? pc.selected_options.length : 0;
+    subEl.textContent = tc > 1 ? t("choiceProgress", selCount, tc) : "";
 
     const bPid = bottomPlayerId();
     let cardCount = 0;
@@ -2039,7 +2503,6 @@
     }
     cardsBox.classList.toggle("hidden", cardCount === 0);
     optsBox.classList.toggle("hidden", optsBox.children.length === 0);
-    const actsRow = $("choice-modal-actions");
     if (actsRow) actsRow.classList.toggle("hidden", !Boolean(state && state.can_cancel_choice));
     modal.classList.remove("hidden");
   }
@@ -2067,13 +2530,16 @@
 
   function syncChoiceInteraction(godView) {
     if (!state || state.phase !== "AWAITING_CHOICE" || !state.pending_choice) {
+      modeSelectCtx = null;
       closeChoiceModal();
       if (pending && pending.nonCancellable) pending = null;
       return;
     }
     const pc = state.pending_choice;
+    if (String(pc.choice_kind || "").toLowerCase() !== "mode") modeSelectCtx = null;
     const actor = Number(pc.player_index);
     if (pc.masked || (isPvpMode() && actor !== mySeat()) || (isAiMode() && actor === aiSeat())) {
+      modeSelectCtx = null;
       closeChoiceModal();
       if (pending && pending.nonCancellable) pending = null;
       setPrompt(isAiMode() ? t("aiThinking") : t("oppChoosing"));
@@ -2266,7 +2732,6 @@
     if (activeStatsPid !== null && !$("stats-modal")?.classList.contains("hidden")) {
       renderStatsModal();
     }
-    scheduleAiTurn();
   }
 
   function _evoOrbMeta(p, canAct) {
@@ -3090,19 +3555,41 @@
     $("mode-title").textContent = t("promptModeTitle", card.name);
     const box = $("mode-options");
     box.innerHTML = "";
+    let pickedModeIdx = null;
+    const confirmBtn = $("btn-mode-confirm");
+    if (confirmBtn) confirmBtn.disabled = true;
+
     card.modes.forEach((label, mIdx) => {
       const btn = document.createElement("button");
-      btn.className = "mode-btn";
-      btn.textContent = `（${mIdx + 1}）${label}`;
+      btn.type = "button";
+      btn.className = "sv-mode-row";
+      btn.innerHTML = `
+        <span class="sv-mode-lamp" aria-hidden="true"></span>
+        <span class="sv-mode-badge">${escapeHtml(t("modeBadge", mIdx + 1))}</span>
+        <span class="sv-mode-text">${escapeHtml(label)}</span>
+      `;
       btn.addEventListener("click", () => {
+        if (pickedModeIdx === mIdx) {
+          pickedModeIdx = null;
+        } else {
+          pickedModeIdx = mIdx;
+        }
+        box.querySelectorAll(".sv-mode-row").forEach((r, i) => r.classList.toggle("is-selected", i === pickedModeIdx));
+        if (confirmBtn) confirmBtn.disabled = pickedModeIdx === null;
+      });
+      box.appendChild(btn);
+    });
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        if (pickedModeIdx === null) return;
+        const mIdx = pickedModeIdx;
         $("mode-modal").classList.add("hidden");
         const matched = playActs.filter((a) => a.mode_index === mIdx);
         if (matched.length > 0) {
           _startPlayTargetPending(pid, handIdx, card, matched, mIdx);
         }
-      });
-      box.appendChild(btn);
-    });
+      };
+    }
     $("mode-modal").classList.remove("hidden");
   }
 
@@ -3398,11 +3885,15 @@
     if (!state || !state.can_undo) return;
     try {
       clearAiTimer();
+      flushActiveVfx();
+      vfxBusyUntil = 0;
       pending = null;
+      modeSelectCtx = null;
       closeChoiceModal();
       state = await apiPost(withRoom("/api/undo"));
       $("menu-modal").classList.add("hidden");
       render();
+      scheduleAiTurn();
     } catch (e) {
       setPrompt("⚠ " + e.message);
     }
@@ -3410,7 +3901,10 @@
   async function startNewGame() {
     try {
       clearAiTimer();
+      flushActiveVfx();
+      vfxBusyUntil = 0;
       pending = null;
+      modeSelectCtx = null;
       closeChoiceModal();
       mulliganPicked.clear();
       $("menu-modal").classList.add("hidden");
@@ -3439,6 +3933,7 @@
       try { sessionStorage.removeItem(vsIntroKey()); } catch {}
       stageCraftKey = "";
       render();
+      scheduleAiTurn();
     } catch (e) {
       setPrompt("⚠ " + e.message);
     }
@@ -3950,12 +4445,14 @@
     }
     lastSeenEventId = (state.events && state.events.length) ? state.events[state.events.length - 1].id : 0;
     render();
+    scheduleAiTurn();
 
     // Real-time room sync poll (900ms for Online PvP, 2.5s for shared local rooms) + remote VFX playback!
     const pollMs = isPvpMode() ? 900 : 2500;
     setInterval(async () => {
       if (!state || roomId === "default" || document.hidden) return;
       if (dragState?.started) return;
+      if (performance.now() < vfxBusyUntil) return;
       if (isAiMode()) return;
       if (!isPvpMode() && pending) return;
       try {
@@ -3963,9 +4460,10 @@
         if (fresh.step_count !== state.step_count || fresh.phase !== state.phase) {
           const prev = state;
           const prevRects = captureSceneRects();
+          const prevDomSnaps = captureSceneDomSnapshots();
           state = fresh;
           render();
-          playTransitionVfx(prev, state, null, prevRects);
+          playTransitionVfx(prev, state, null, prevRects, prevDomSnaps);
         }
       } catch {}
     }, pollMs);

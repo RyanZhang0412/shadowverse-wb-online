@@ -2821,6 +2821,181 @@ html, body {
   border-color: #f5c85c;
 }
 
+/* Official Blue-Lit Mode Selection UI */
+.modal-card.is-mode-choice {
+  width: min(94vw, 620px);
+  border-color: #7dd3fc;
+  background: linear-gradient(180deg, rgba(16, 26, 46, 0.97), rgba(10, 15, 28, 0.98));
+  box-shadow: 0 0 34px rgba(14, 165, 233, 0.34), 0 20px 55px rgba(0, 0, 0, 0.85);
+}
+.mode-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.mode-card-thumb {
+  width: 54px;
+  aspect-ratio: 530 / 687;
+  object-fit: contain;
+  border-radius: 5px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+}
+.mode-card-header-meta {
+  min-width: 0;
+  flex: 1;
+}
+.mode-card-header-meta h2 {
+  margin-bottom: 4px;
+}
+.mode-card-hint {
+  font-size: 12px;
+  color: #bae6fd;
+  margin: 0;
+}
+.sv-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(90deg, rgba(16, 24, 40, 0.94), rgba(22, 33, 54, 0.9));
+  color: #e2e8f0;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+  font-family: "Microsoft YaHei", sans-serif;
+}
+.sv-mode-row:hover {
+  border-color: rgba(125, 211, 252, 0.78);
+  background: linear-gradient(90deg, rgba(20, 34, 58, 0.96), rgba(28, 46, 78, 0.92));
+}
+.sv-mode-lamp {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #64748b;
+  background: #0b111e;
+  flex-shrink: 0;
+  position: relative;
+  transition: all 0.14s ease;
+}
+.sv-mode-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+.sv-mode-text {
+  flex: 1;
+  line-height: 1.38;
+}
+.sv-mode-row.is-selected {
+  border-color: #38bdf8;
+  background: linear-gradient(90deg, rgba(8, 58, 98, 0.95), rgba(14, 88, 142, 0.86) 55%, rgba(16, 42, 74, 0.94));
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.75), 0 0 18px rgba(14, 165, 233, 0.65), inset 0 0 16px rgba(56, 189, 248, 0.28);
+  color: #f0f9ff;
+}
+.sv-mode-row.is-selected .sv-mode-lamp {
+  border-color: #e0f2fe;
+  background: radial-gradient(circle at 38% 35%, #ffffff 0%, #7dd3fc 38%, #0284c7 80%);
+  box-shadow: 0 0 10px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.95);
+}
+.sv-mode-row.is-selected .sv-mode-badge {
+  background: rgba(2, 132, 199, 0.95);
+  border-color: #bae6fd;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+}
+.btn-mode-confirm {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  border-color: #bae6fd;
+  color: #ffffff;
+  min-width: 108px;
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.55);
+}
+
+/* Vector Attack Ghost, Target Lock, Hit Jolt & Death Shatter VFX */
+.vfx-unit-ghost {
+  position: fixed !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  z-index: 86;
+  will-change: transform, opacity, filter;
+  transition: none !important;
+}
+.vfx-unit-ghost.is-attacker {
+  z-index: 89;
+  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.92)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85));
+}
+.vfx-unit-ghost.is-target-waiting::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 52% 52% 24% 24% / 42% 42% 20% 20%;
+  border: 2.5px solid rgba(255, 84, 84, 0.94);
+  box-shadow: 0 0 18px rgba(255, 65, 65, 0.88), inset 0 0 10px rgba(255, 110, 110, 0.45);
+  animation: pulseRed 0.6s ease-in-out infinite;
+  z-index: 9;
+}
+.unit-token.vfx-hit-jolt {
+  animation: unitHitJolt 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes unitHitJolt {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  20% { transform: translate(-7px, 4px) scale(0.95); filter: brightness(2) saturate(1.4); }
+  45% { transform: translate(6px, -4px) scale(1.03); filter: brightness(1.45); }
+  75% { transform: translate(-4px, 2px) scale(0.98); filter: brightness(1.1); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+.vfx-unit-ghost.vfx-death-shatter {
+  animation: unitDeathShatter 0.44s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+.vfx-unit-ghost.vfx-death-shatter::after {
+  content: "";
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  top: 47%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fff8d6 25%, #ffffff 50%, #ff4848 75%, transparent);
+  box-shadow: 0 0 14px #ff5c4d, 0 0 26px #ff2222;
+  transform: rotate(-28deg);
+  z-index: 12;
+}
+@keyframes unitDeathShatter {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(2.1) drop-shadow(0 0 16px #ff5544); }
+  28% { transform: scale(1.09) rotate(-4deg); opacity: 0.96; filter: brightness(1.5) saturate(1.8) drop-shadow(0 0 14px #ff3333); }
+  65% { transform: scale(0.84) rotate(5deg) translateY(8px); opacity: 0.55; filter: grayscale(0.55) brightness(0.9); }
+  100% { transform: scale(0.45) rotate(11deg) translateY(22px); opacity: 0; filter: grayscale(1) blur(3px); }
+}
+.vfx-atk-trail {
+  position: fixed;
+  height: 7px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 88;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255, 214, 102, 0) 0%, rgba(255, 224, 130, 0.85) 42%, #ffffff 85%, #ff8b48 100%);
+  box-shadow: 0 0 14px rgba(255, 200, 80, 0.95), 0 0 24px rgba(255, 110, 50, 0.65);
+  animation: vfxAtkTrailFade 0.34s ease-out forwards;
+}
+@keyframes vfxAtkTrailFade {
+  0% { opacity: 0.95; transform: scaleX(0.35); }
+  55% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1.05); }
+}
+
 /* Equipped Leader Emblem Medallion beside Leader Portrait */
 .leader-emblem-ico {
   position: absolute;
