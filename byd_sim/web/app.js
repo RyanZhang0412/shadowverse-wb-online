@@ -1831,7 +1831,7 @@
     el.innerHTML = `
       ${closeHtml}
       <div class="tt-head-wrap">
-        <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
+        <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved || card.super_evolved))}" alt="${escapeHtml(card.name)}" />
         <div class="tt-head-meta">
           <div class="tt-name">${escapeHtml(card.name)}</div>
           <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
@@ -2912,18 +2912,44 @@
              ${iconDots.length ? `<div class="token-kw-icons">${iconDots.join("")}</div>` : ""}`
           : amuletBadge;
 
-      const evoCrest = u.super_evolved
-        ? `<div class="evo-state-crest sevo" title="超进化">★</div>`
+      const evoCrown = u.super_evolved
+        ? `<svg class="evo-crown sevo-crown" viewBox="0 0 180 42" aria-hidden="true">
+             <defs>
+               <linearGradient id="sevoWingG" x1="0%" y1="0%" x2="100%" y2="0%">
+                 <stop offset="0%" stop-color="#67e8f9"/>
+                 <stop offset="32%" stop-color="#f0abfc"/>
+                 <stop offset="50%" stop-color="#fef08a"/>
+                 <stop offset="68%" stop-color="#e879f9"/>
+                 <stop offset="100%" stop-color="#38bdf8"/>
+               </linearGradient>
+             </defs>
+             <path d="M8 38 L22 14 L46 25 L64 9 L90 22 L116 9 L134 25 L158 14 L172 38 L146 33 L122 24 L90 34 L58 24 L34 33 Z" fill="url(#sevoWingG)" stroke="#ffffff" stroke-width="1.6"/>
+             <polygon points="90,2 99,16 90,28 81,16" fill="#fffbeb" stroke="#e879f9" stroke-width="1.6"/>
+             <polygon points="48,11 55,22 45,27" fill="#a5f3fc"/>
+             <polygon points="132,11 125,22 135,27" fill="#f5d0fe"/>
+           </svg>
+           <div class="sevo-side-fin left" aria-hidden="true"></div>
+           <div class="sevo-side-fin right" aria-hidden="true"></div>`
         : u.evolved
-        ? `<div class="evo-state-crest evo" title="已进化">✦</div>`
+        ? `<svg class="evo-crown normal-evo-crown" viewBox="0 0 120 32" aria-hidden="true">
+             <defs>
+               <linearGradient id="evoWingG" x1="0%" y1="0%" x2="100%" y2="0%">
+                 <stop offset="0%" stop-color="#38bdf8"/>
+                 <stop offset="50%" stop-color="#f0abfc"/>
+                 <stop offset="100%" stop-color="#818cf8"/>
+               </linearGradient>
+             </defs>
+             <path d="M22 29 L37 9 L53 21 L60 12 L67 21 L83 9 L98 29 L80 24 L60 28 L40 24 Z" fill="url(#evoWingG)" stroke="#f8fafc" stroke-width="1.4"/>
+             <polygon points="60,4 66,14 60,23 54,14" fill="#fef9c3" stroke="#c084fc" stroke-width="1.2"/>
+           </svg>`
         : "";
 
       el.innerHTML = `
         ${wardOverlay}
         ${barrierOverlay}
-        ${evoCrest}
+        ${evoCrown}
         <div class="unit-frame">
-          <img class="unit-art" src="${cardArtUrl(u.base_id, Boolean(u.evolved))}" alt="${escapeHtml(u.name)}" draggable="false" />
+          <img class="unit-art" src="${cardArtUrl(u.base_id, Boolean(u.evolved || u.super_evolved))}" alt="${escapeHtml(u.name)}" draggable="false" />
         </div>
         ${statsHtml}
       `;
