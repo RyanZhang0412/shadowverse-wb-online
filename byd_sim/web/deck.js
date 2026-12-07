@@ -73,8 +73,9 @@
       btnCreateNew: "制作新牌组",
       btnCreateSub: "按形式与职业自由构筑 40 张牌组",
       codeImportTitle: "输入牌组代码进行编辑",
-      codeInputPh: "输入 4 位本地码或 BYD1-... 代码",
+      codeInputPh: "4位码 / BYD1 / 官方分享链接 ?hash=",
       btnConfirm: "决定",
+      btnScanQr: "📷 扫码导入",
       fmtAll: "全部形式",
       fmtRotation: "指定系列",
       fmtUnlimited: "无限制",
@@ -133,6 +134,7 @@
       svSaveAsNew: "另存为新牌组（不覆盖原牌组）",
       svShortCodeLbl: "4 位本地快捷码：",
       svPortableCodeLbl: "便携分享代码：",
+      svOfficialUrlLbl: "官方分享链接：",
       btnCopy: "复制",
       btnIssueCode: "发行牌组代码",
       btnSaveBattle: "⚔ 保存并进入对战",
@@ -146,9 +148,10 @@
       btP1: "P1 先手牌组（下方）",
       btP2: "P2 后手牌组（上方）",
       btLaunch: "⚔ 立即开始对战",
-      impTitle: "导入牌组代码",
-      impDesc: "输入 4 位本地牌组码或 BYD1-... 便携代码以载入当前编辑器：",
-      impPh: "例如 A7K2 或 BYD1-...",
+      impTitle: "导入牌组代码 / 二维码",
+      impDesc: "输入 4 位本地码、BYD1-... 便携码或官方分享链接（shadowverse-wb.com / 163.com），亦可扫码导入：",
+      impPh: "A7K2 / BYD1-... / https://shadowverse-wb.com/...?hash=...",
+      impQrHint: "支持官方二维码截图（可拖拽或 Ctrl+V 直接粘贴图片）",
       btnLoadDeck: "载入牌组",
       // Dynamic strings
       allCrafts: "全部职业",
@@ -215,8 +218,10 @@
       toastNoReady: "暂无满 40 张的可对战牌组",
       tagPreset: "[预设]",
       tagMine: "[我的]",
-      toastEnterCode: "请输入 4 位本地码或 BYD1-... 代码",
+      toastEnterCode: "请输入 4 位码、BYD1-... 代码或官方分享链接",
       toastImported: (name, n) => `已成功导入牌组『${name}』（${n} 张）`,
+      toastQrDecoding: "正在扫描识别二维码...",
+      toastQrNotFound: "未能在图片中识别到有效二维码，请上传更清晰的截图或直接粘贴官方分享链接",
       toastStripped: (n) => `已移除 ${n} 种不合规卡牌`,
       toastCleared: "已清空当前牌组",
       toastSaveBeforeBattle: "请先保存当前 40 张牌组后再进入对战",
@@ -241,8 +246,9 @@
       btnCreateNew: "Create New Deck",
       btnCreateSub: "Build a 40-card deck by format & class",
       codeImportTitle: "Edit from Deck Code",
-      codeInputPh: "Enter 4-char code or BYD1-... code",
+      codeInputPh: "4-char / BYD1 / Official ?hash= URL",
       btnConfirm: "Go",
+      btnScanQr: "📷 Scan QR",
       fmtAll: "All Formats",
       fmtRotation: "Rotation",
       fmtUnlimited: "Unlimited",
@@ -301,6 +307,7 @@
       svSaveAsNew: "Save as new deck (keep original)",
       svShortCodeLbl: "4-Char Local Code:",
       svPortableCodeLbl: "Portable Deck Code:",
+      svOfficialUrlLbl: "Official Share URL:",
       btnCopy: "Copy",
       btnIssueCode: "Generate Code",
       btnSaveBattle: "⚔ Save & Battle",
@@ -314,9 +321,10 @@
       btP1: "P1 Going 1st (Bottom)",
       btP2: "P2 Going 2nd (Top)",
       btLaunch: "⚔ Start Battle",
-      impTitle: "Import Deck Code",
-      impDesc: "Enter a 4-char local code or BYD1-... portable code to load into the editor:",
-      impPh: "e.g. A7K2 or BYD1-...",
+      impTitle: "Import Code / QR Screenshot",
+      impDesc: "Enter a 4-char code, BYD1-... code, or official share URL (?hash=), or scan a QR screenshot:",
+      impPh: "A7K2 / BYD1-... / https://shadowverse-wb.com/...?hash=...",
+      impQrHint: "Drop or Ctrl+V an official deck QR screenshot",
       btnLoadDeck: "Load Deck",
       allCrafts: "All Classes",
       emptyMyDecks: "No saved decks match the current filter.<br/>Click <strong>Create New Deck</strong> above to build from all 982 official cards, or copy a preset deck below!",
@@ -382,8 +390,10 @@
       toastNoReady: "No battle-ready 40-card decks available",
       tagPreset: "[Preset]",
       tagMine: "[Mine]",
-      toastEnterCode: "Enter a 4-char code or BYD1-... code",
+      toastEnterCode: "Enter a 4-char code, BYD1-... code, or official URL",
       toastImported: (name, n) => `Imported "${name}" (${n} cards)`,
+      toastQrDecoding: "Scanning QR code from image...",
+      toastQrNotFound: "No valid QR code found in image. Use a clearer screenshot or paste the share URL.",
       toastStripped: (n) => `Removed ${n} illegal card(s)`,
       toastCleared: "Cleared current deck",
       toastSaveBeforeBattle: "Save this 40-card deck first before battling",
@@ -408,8 +418,9 @@
       btnCreateNew: "新規デッキ作成",
       btnCreateSub: "フォーマットとクラスを選んで40枚編成",
       codeImportTitle: "デッキコードから編集",
-      codeInputPh: "4桁コード または BYD1-... を入力",
+      codeInputPh: "4桁 / BYD1 / 公式URL ?hash=",
       btnConfirm: "決定",
+      btnScanQr: "📷 QR読込",
       fmtAll: "すべて",
       fmtRotation: "ローテーション",
       fmtUnlimited: "アンリミテッド",
@@ -468,6 +479,7 @@
       svSaveAsNew: "別名で新規保存（元のデッキを上書きしない）",
       svShortCodeLbl: "4桁ローカルコード：",
       svPortableCodeLbl: "共有デッキコード：",
+      svOfficialUrlLbl: "公式共有URL：",
       btnCopy: "コピー",
       btnIssueCode: "デッキコード発行",
       btnSaveBattle: "⚔ 保存してバトル",
@@ -481,9 +493,10 @@
       btP1: "P1 先攻デッキ（下側）",
       btP2: "P2 後攻デッキ（上側）",
       btLaunch: "⚔ バトル開始",
-      impTitle: "デッキコード読込",
-      impDesc: "4桁コードまたは BYD1-... コードを入力してエディタに読み込みます：",
-      impPh: "例：A7K2 または BYD1-...",
+      impTitle: "デッキコード・QR読込",
+      impDesc: "4桁コード・BYD1-... コード・公式共有URL（?hash=）を入力、またはQR画像を読み込んでください：",
+      impPh: "A7K2 / BYD1-... / https://shadowverse-wb.com/...?hash=...",
+      impQrHint: "公式QRスクショ対応（ドロップまたは Ctrl+V 貼付）",
       btnLoadDeck: "読み込む",
       allCrafts: "全クラス",
       emptyMyDecks: "条件に合うマイデッキがありません。<br/>上の <strong>「新規デッキ作成」</strong> から982枚のカードで作成するか、サンプルデッキをコピーしましょう！",
@@ -549,8 +562,10 @@
       toastNoReady: "40枚揃った対戦可能デッキがありません",
       tagPreset: "[公式]",
       tagMine: "[マイ]",
-      toastEnterCode: "4桁コードまたは BYD1-... を入力してください",
+      toastEnterCode: "4桁コード・BYD1-...・公式共有URLを入力してください",
       toastImported: (name, n) => `「${name}」を読み込みました（${n}枚）`,
+      toastQrDecoding: "QRコードをスキャン中...",
+      toastQrNotFound: "画像から有効なQRコードを検出できませんでした。鮮明な画像または公式URLをご利用ください",
       toastStripped: (n) => `ルール非対応カード ${n} 種を削除しました`,
       toastCleared: "デッキを空にしました",
       toastSaveBeforeBattle: "対戦前にこの40枚デッキを保存してください",
@@ -1724,6 +1739,10 @@
     $("sv-short-code-row").classList.remove("hidden");
     $("sv-short-code-val").textContent = res.deck.short_code;
     $("sv-portable-code-val").value = res.deck.deck_code;
+    if ($("sv-official-url-val") && $("sv-official-url-row")) {
+      $("sv-official-url-val").value = res.deck.official_url || "";
+      $("sv-official-url-row").classList.toggle("hidden", !res.deck.official_url);
+    }
     $("sv-code-box").classList.remove("hidden");
     showToast(t("toastSaved", res.deck.name, res.deck.short_code));
 
@@ -1763,7 +1782,104 @@
     $("modal-battle").classList.remove("hidden");
   }
 
-  // ==================== DECK CODE IMPORT ====================
+  // ==================== QR SCREENSHOT DECODER & DECK CODE IMPORT ====================
+  async function decodeQrFromImageFile(file) {
+    if (!file) throw new Error(t("toastQrNotFound"));
+
+    // 1. Native BarcodeDetector when available
+    if (typeof window.BarcodeDetector === "function" && typeof window.createImageBitmap === "function") {
+      try {
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        const bmp = await window.createImageBitmap(file);
+        try {
+          const hits = await detector.detect(bmp);
+          const raw = hits && hits[0] && hits[0].rawValue ? String(hits[0].rawValue).trim() : "";
+          if (raw) return raw;
+        } finally {
+          bmp.close?.();
+        }
+      } catch {}
+    }
+
+    // 2. Pure-JS jsQR multi-scale + corner-crop scan for uncropped screenshots
+    if (typeof window.jsQR !== "function") {
+      throw new Error(t("toastQrNotFound"));
+    }
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.decoding = "sync";
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error(t("toastQrNotFound")));
+        img.src = objUrl;
+      });
+      const nw = img.naturalWidth || img.width;
+      const nh = img.naturalHeight || img.height;
+      if (!nw || !nh) throw new Error(t("toastQrNotFound"));
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = false;
+
+      const scanRegion = (sx, sy, sw, sh, dstW, dstH) => {
+        const w = Math.max(16, Math.round(dstW));
+        const h = Math.max(16, Math.round(dstH));
+        canvas.width = w;
+        canvas.height = h;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h);
+        const res = window.jsQR(id.data, w, h, { inversionAttempts: "attemptBoth" });
+        return res && res.data ? String(res.data).trim() : "";
+      };
+
+      const maxDim = Math.max(nw, nh);
+      const targetMaxSizes = [1200, 1800, maxDim <= 2600 ? maxDim : 2400];
+      for (const tmax of targetMaxSizes) {
+        const sc = Math.min(1, tmax / maxDim);
+        const hit = scanRegion(0, 0, nw, nh, nw * sc, nh * sc);
+        if (hit) return hit;
+      }
+
+      const crops = [
+        [0.55, 0.50, 0.45, 0.50, 1.0],
+        [0.65, 0.65, 0.35, 0.35, 1.5],
+        [0.00, 0.50, 0.45, 0.50, 1.0],
+        [0.55, 0.00, 0.45, 0.50, 1.0],
+        [0.00, 0.65, 1.00, 0.35, 1.0],
+        [0.00, 0.00, 0.45, 0.50, 1.0],
+        [0.20, 0.20, 0.60, 0.60, 1.0],
+      ];
+      for (const [rx, ry, rw, rh, upscale] of crops) {
+        const sx = Math.floor(nw * rx);
+        const sy = Math.floor(nh * ry);
+        const sw = Math.max(16, Math.floor(nw * rw));
+        const sh = Math.max(16, Math.floor(nh * rh));
+        const scale = Math.min(upscale, 1200 / Math.max(sw, sh));
+        const hit = scanRegion(sx, sy, sw, sh, sw * scale, sh * scale);
+        if (hit) return hit;
+      }
+      throw new Error(t("toastQrNotFound"));
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  async function handleQrImageFile(file) {
+    if (!file) return;
+    showToast(t("toastQrDecoding"));
+    try {
+      const qrText = await decodeQrFromImageFile(file);
+      if ($("imp-code-input")) $("imp-code-input").value = qrText;
+      $("modal-import")?.classList.add("hidden");
+      await importCodeAndEdit(qrText);
+    } catch (err) {
+      showToast(err.message || t("toastQrNotFound"), true);
+    }
+  }
+
   async function importCodeAndEdit(rawCode) {
     const code = (rawCode || "").trim();
     if (!code) {
@@ -1850,6 +1966,7 @@
     $("btn-section-new").onclick = () => showView("setup");
     $("btn-portal-code-go").onclick = () => importCodeAndEdit($("portal-code-input").value);
     $("portal-code-input").onkeydown = (e) => { if (e.key === "Enter") importCodeAndEdit($("portal-code-input").value); };
+    if ($("btn-portal-qr")) $("btn-portal-qr").onclick = () => $("qr-file-input")?.click();
 
     document.querySelectorAll("#portal-format-tabs .fmt-tab").forEach((btn) => {
       btn.onclick = () => {
@@ -1869,6 +1986,7 @@
     $("btn-start-build").onclick = () => openNewDeckInEditor(setupCraft, setupFormat);
     $("btn-setup-code-go").onclick = () => importCodeAndEdit($("setup-code-input").value);
     $("setup-code-input").onkeydown = (e) => { if (e.key === "Enter") importCodeAndEdit($("setup-code-input").value); };
+    if ($("btn-setup-qr")) $("btn-setup-qr").onclick = () => $("qr-file-input")?.click();
 
     // Editor topbar
     $("btn-editor-back").onclick = () => showView("portal");
@@ -2014,6 +2132,10 @@
           cards: deckCardsFlatArray(),
         });
         $("sv-portable-code-val").value = res.deck_code;
+        if ($("sv-official-url-val") && $("sv-official-url-row")) {
+          $("sv-official-url-val").value = res.official_url || "";
+          $("sv-official-url-row").classList.toggle("hidden", !res.official_url);
+        }
         if (editor.shortCode) {
           $("sv-short-code-val").textContent = editor.shortCode;
           $("sv-short-code-row").classList.remove("hidden");
@@ -2039,6 +2161,39 @@
       $("modal-import").classList.add("hidden");
       await importCodeAndEdit($("imp-code-input").value);
     };
+    if ($("btn-import-qr")) $("btn-import-qr").onclick = () => $("qr-file-input")?.click();
+    if ($("qr-file-input")) {
+      $("qr-file-input").onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (f) await handleQrImageFile(f);
+      };
+    }
+    const dropEl = $("imp-qr-drop");
+    if (dropEl) {
+      dropEl.ondragover = (e) => { e.preventDefault(); dropEl.classList.add("dragover"); };
+      dropEl.ondragleave = () => dropEl.classList.remove("dragover");
+      dropEl.ondrop = async (e) => {
+        e.preventDefault();
+        dropEl.classList.remove("dragover");
+        const f = e.dataTransfer?.files?.[0];
+        if (f) await handleQrImageFile(f);
+      };
+    }
+    document.addEventListener("paste", async (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const it of items) {
+        if (it.kind === "file" && it.type.startsWith("image/")) {
+          const f = it.getAsFile();
+          if (f) {
+            e.preventDefault();
+            await handleQrImageFile(f);
+            return;
+          }
+        }
+      }
+    });
 
     // Battle modal (creates isolated room + passes inline custom decks for Cloud Run statelessness!)
     $("btn-battle-close").onclick = () => $("modal-battle").classList.add("hidden");

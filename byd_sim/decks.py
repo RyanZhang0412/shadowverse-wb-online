@@ -18,8 +18,10 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import threading
 import time
+import urllib.parse
 import uuid
 import zlib
 from collections import Counter
@@ -181,6 +183,132 @@ def decode_portable_deck_code(code: str, repo: CardRepository) -> dict[str, Any]
     }
 
 
+OFFICIAL_QR_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+_OFFICIAL_QR_CHAR_MAP = {ch: idx for idx, ch in enumerate(OFFICIAL_QR_ALPHABET)}
+_OFFICIAL_QR_HASH_RE = re.compile(
+    r"(?<![A-Za-z0-9\-_.])([1-9]\.[1-7](?:\.[0-9A-Za-z\-_]{4}){1,40})(?![A-Za-z0-9\-_.])"
+)
+_LANG_URL_SEG = {"chs": "chs", "en": "en", "ja": "ja", "cht": "cht"}
+
+
+def encode_official_qr_hash(craft: Craft, battle_format: str, cards: list[int]) -> str:
+    """Encode a deck into official SVWB ``hash=format.class.c0.c1...`` format."""
+    fmt_id = FORMAT_TO_INT.get(battle_format, 1)
+    tokens: list[str] = []
+    for raw_bid in cards:
+        n = int(raw_bid)
+        if n < 0 or n >= 64**4:
+            raise ValueError(f"卡牌 ID 超出 4 位官方 64 进制范围：{raw_bid}")
+        tokens.append("".join(OFFICIAL_QR_ALPHABET[(n >> sh) & 63] for sh in (18, 12, 6, 0)))
+    return f"{fmt_id}.{int(craft)}." + ".".join(tokens) if tokens else f"{fmt_id}.{int(craft)}"
+
+
+def encode_official_share_url(
+    craft: Craft,
+    battle_format: str,
+    cards: list[int],
+    lang: str = "chs",
+) -> str:
+    """Build an official ``shadowverse-wb.com/.../deck/detail/?hash=...`` share URL."""
+    seg = _LANG_URL_SEG.get(lang, "chs")
+    h = encode_official_qr_hash(craft, battle_format, cards)
+    return f"https://shadowverse-wb.com/{seg}/deck/detail/?hash={h}"
+
+
+def extract_official_qr_hash(raw: str) -> Optional[str]:
+    """Extract an official SVWB ``<fmt>.<class>.<4-char>...`` hash from a URL, query, or bare string."""
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return None
+    if "hash=" in cleaned:
+        try:
+            parsed = urllib.parse.urlsplit(cleaned)
+            for qpart in (parsed.query, parsed.fragment):
+                if not qpart:
+                    continue
+                qs = urllib.parse.parse_qs(qpart)
+                for val in qs.get("hash") or ():
+                    v = val.strip()
+                    m_exact = _OFFICIAL_QR_HASH_RE.fullmatch(v)
+                    if m_exact:
+                        return m_exact.group(1)
+        except Exception:
+            pass
+    m = _OFFICIAL_QR_HASH_RE.search(cleaned)
+    return m.group(1) if m else None
+
+
+def decode_official_qr_hash(raw: str, repo: CardRepository) -> dict[str, Any]:
+    """Decode an official SVWB share URL or hash string and enforce swb-core rule coverage."""
+    from byd_sim.swb_adapter import swb_card_ids
+
+    h = extract_official_qr_hash(raw)
+    if not h:
+        raise ValueError("无法识别官方卡组分享链接或二维码 hash")
+
+    segs = h.split(".")
+    if len(segs) < 3:
+        raise ValueError("官方卡组 hash 缺少卡牌段")
+    fmt_id = int(segs[0])
+    cls_id = int(segs[1])
+    if cls_id not in Craft._value2member_map_ or Craft(cls_id) not in PLAYABLE_CRAFTS:
+        raise ValueError(f"官方卡组包含无效职业编号：{cls_id}")
+    craft = Craft(cls_id)
+    battle_format = INT_TO_FORMAT.get(fmt_id, "rotation" if fmt_id == 1 else "unlimited")
+
+    cards: list[int] = []
+    for tok in segs[2:]:
+        if len(tok) != 4:
+            raise ValueError(f"官方卡组卡牌编码长度异常：{tok}")
+        val = 0
+        for ch in tok:
+            digit = _OFFICIAL_QR_CHAR_MAP.get(ch)
+            if digit is None:
+                raise ValueError(f"官方卡组卡牌编码含非法字符：{tok}")
+            val = (val << 6) | digit
+        cards.append(val)
+
+    # Rule Coverage Gate (mirrors SWB-RL audit_official_deck)
+    swb_ids = swb_card_ids()
+    for bid in cards:
+        cd = repo.maybe_get(bid)
+        if cd is None:
+            raise ValueError(f"官方二维码含未知新弹卡牌 ID：{bid}（rule_not_covered:{bid}）")
+        if swb_ids and bid not in swb_ids:
+            raise ValueError(f"引擎尚未精确覆盖卡牌『{cd.name}』({bid})（rule_not_exact:{bid}）")
+
+    norm_cards = normalize_card_list(cards, repo)
+    errs = validate_deck(
+        craft=craft,
+        battle_format=battle_format,
+        cards=norm_cards,
+        repo=repo,
+        require_complete_40=False,
+    )
+    if errs and battle_format == "rotation":
+        errs_unlim = validate_deck(
+            craft=craft,
+            battle_format="unlimited",
+            cards=norm_cards,
+            repo=repo,
+            require_complete_40=False,
+        )
+        if not errs_unlim:
+            battle_format = "unlimited"
+            errs = []
+    if errs:
+        raise ValueError("；".join(errs[:3]))
+
+    return {
+        "source": "official_qr",
+        "craft": craft.name,
+        "format": battle_format,
+        "cards": norm_cards,
+        "trainable": len(norm_cards) == 40,
+        "official_hash": h,
+    }
+
+
 def _pick_default_cover(cards: list[int], repo: CardRepository) -> Optional[int]:
     if not cards:
         return None
@@ -282,6 +410,8 @@ class DeckStore:
             "is_preset": is_preset,
             "short_code": rec.get("short_code") or _make_short_code(f"{'preset' if is_preset else 'usr'}:{rec['id']}", set()),
             "deck_code": encode_deck_code(craft, battle_format, cards, self.repo),
+            "official_hash": encode_official_qr_hash(craft, battle_format, cards) if cards else "",
+            "official_url": encode_official_share_url(craft, battle_format, cards) if cards else "",
             "cost_curve": cost_curve,
             "type_counts": type_counts,
             "created_at": rec.get("created_at", 0),
@@ -431,7 +561,24 @@ class DeckStore:
                         "short_code": d["short_code"],
                     }
             raise ValueError(f"未找到本地 4 位牌组代码『{upper}』")
-        # 2. Portable BYD1-... code
+        # 2. Official SVWB share URL or hash (shadowverse-wb.com / 163.com / 1.4.dhqm...)
+        if extract_official_qr_hash(cleaned):
+            decoded_qr = decode_official_qr_hash(cleaned, self.repo)
+            cr = Craft[decoded_qr["craft"]]
+            fmt = decoded_qr["format"]
+            cr_cards = decoded_qr["cards"]
+            return {
+                "source": "official_qr",
+                "name": f"导入牌组 ({CRAFT_CN.get(cr, cr.name)})",
+                "craft": decoded_qr["craft"],
+                "format": fmt,
+                "cards": cr_cards,
+                "cover_card_id": _pick_default_cover(cr_cards, self.repo),
+                "trainable": decoded_qr["trainable"],
+                "official_hash": decoded_qr["official_hash"],
+                "official_url": encode_official_share_url(cr, fmt, cr_cards),
+            }
+        # 3. Portable BYD1-... code
         decoded = decode_portable_deck_code(cleaned, self.repo)
         return {
             "source": "portable_code",

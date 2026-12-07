@@ -45,6 +45,8 @@ from byd_sim.decks import (
     PLAYABLE_CRAFTS,
     DeckStore,
     encode_deck_code,
+    encode_official_qr_hash,
+    encode_official_share_url,
     normalize_card_list,
     validate_deck,
 )
@@ -1406,8 +1408,11 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                     craft_str = str(body.get("craft", "PORTAL")).upper()
                     battle_fmt = str(body.get("format", "rotation"))
                     cards_list = [int(x) for x in (body.get("cards") or [])]
-                    code = encode_deck_code(Craft[craft_str], battle_fmt, cards_list, rt.repo)
-                    self._send_json({"deck_code": code})
+                    cr_enum = Craft[craft_str]
+                    code = encode_deck_code(cr_enum, battle_fmt, cards_list, rt.repo)
+                    off_hash = encode_official_qr_hash(cr_enum, battle_fmt, cards_list) if cards_list else ""
+                    off_url = encode_official_share_url(cr_enum, battle_fmt, cards_list, lang=lang) if cards_list else ""
+                    self._send_json({"deck_code": code, "official_hash": off_hash, "official_url": off_url})
                 elif path == "/api/decks/decode":
                     code = str(body.get("code") or "")
                     decoded = rt.deck_store.decode_any_code(code)

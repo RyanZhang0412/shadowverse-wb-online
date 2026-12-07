@@ -53,6 +53,7 @@
       bannerP2Turn: "后手 P2 回合",
       bannerEvolve: "进化",
       bannerSuperEvolve: "超进化",
+      sevoImmuneZero: "0 · 超进化免伤",
       barrierBlocked: "屏障抵挡",
       revOppPlay: "对手打出",
       revSelfPlay: "打出",
@@ -204,6 +205,7 @@
       bannerP2Turn: "P2 TURN",
       bannerEvolve: "Evolve",
       bannerSuperEvolve: "Super Evolve",
+      sevoImmuneZero: "0 · SEVO Immune",
       barrierBlocked: "BARRIER",
       revOppPlay: "OPPONENT PLAYED",
       revSelfPlay: "PLAYED",
@@ -354,6 +356,7 @@
       bannerP2Turn: "P2 後攻ターン",
       bannerEvolve: "進化",
       bannerSuperEvolve: "超進化",
+      sevoImmuneZero: "0 · 超進化無敵",
       barrierBlocked: "バリア",
       revOppPlay: "相手のプレイ",
       revSelfPlay: "プレイ",
@@ -1234,6 +1237,15 @@
             spawnFloatText(ldrPos.x, ldrPos.y, `-${oppDmg}`);
             triggerStageShake();
           });
+        }
+      }
+      if (isSevoAtk && aev.target_id !== -1) {
+        const oldDef = prevUnits.get(aev.target_id)?.u;
+        const newAtk = nextUnits.get(aev.source_id)?.u;
+        const atkPos = curRects.get("u_" + aev.source_id) || prevRects.get("u_" + aev.source_id);
+        if (oldDef && oldDef.atk > 0 && newAtk && atkUnit && newAtk.life === atkUnit.life && atkPos) {
+          spawnRing(atkPos.x, atkPos.y, "sevo");
+          spawnFloatText(atkPos.x, atkPos.y - 24, t("sevoImmuneZero"), "zero");
         }
       }
     }
@@ -2206,8 +2218,14 @@
       const kws = new Set(u.keywords || []);
 
       if (u.card_type !== "FOLLOWER") el.classList.add("amulet");
-      if (u.super_evolved) el.classList.add("super-evolved");
-      else if (u.evolved) el.classList.add("evolved");
+      if (u.super_evolved) {
+        el.classList.add("super-evolved");
+        if (state.phase === "MAIN" && state.active_player === p.player_id) {
+          el.classList.add("sevo-turn-immune");
+        }
+      } else if (u.evolved) {
+        el.classList.add("evolved");
+      }
       if (kws.has("AMBUSH")) el.classList.add("ambush");
 
       const atkActs = isActiveOwner
@@ -2267,10 +2285,11 @@
           ? `<div class="token-cd-badge">${t("cdLbl")} ${u.countdown}</div>`
           : "";
 
+      const defCls = u.life < u.max_life ? " is-damaged" : (u.life > u.max_life ? " is-buffed" : "");
       const statsHtml =
         u.card_type === "FOLLOWER"
           ? `<div class="token-atk">${u.atk}</div>
-             <div class="token-def">${u.life}</div>
+             <div class="token-def${defCls}">${u.life}</div>
              ${iconDots.length ? `<div class="token-kw-icons">${iconDots.join("")}</div>` : ""}`
           : amuletBadge;
 

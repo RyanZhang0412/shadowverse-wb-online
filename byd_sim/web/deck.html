@@ -42,8 +42,9 @@
           <div class="ab-code-inner">
             <div class="ab-code-title" data-i18n="codeImportTitle">输入牌组代码进行编辑</div>
             <div class="ab-code-row">
-              <input id="portal-code-input" type="text" data-i18n-ph="codeInputPh" placeholder="输入 4 位本地码或 BYD1-... 代码" />
+              <input id="portal-code-input" type="text" data-i18n-ph="codeInputPh" placeholder="输入 4 位码 / BYD1 / 官方分享链接 ?hash=" />
               <button id="btn-portal-code-go" class="sv-btn sv-btn-primary" data-i18n="btnConfirm">决定</button>
+              <button id="btn-portal-qr" type="button" class="sv-btn sv-btn-slate" data-i18n="btnScanQr" title="上传官方分享二维码截图">📷 扫码导入</button>
             </div>
           </div>
         </div>
@@ -163,8 +164,9 @@
           <div class="edit-deck-col edit-deck-col-code">
             <p class="edit-deck-label" data-i18n="codeImportTitle">输入牌组代码进行编辑</p>
             <div class="setup-code-row">
-              <input id="setup-code-input" type="text" data-i18n-ph="codeInputPh" placeholder="请输入 4 位本地代码或 BYD1-... 便携码" />
+              <input id="setup-code-input" type="text" data-i18n-ph="codeInputPh" placeholder="请输入 4 位码 / BYD1 / 官方分享链接 ?hash=" />
               <button id="btn-setup-code-go" class="sv-btn sv-btn-primary setup-code-btn" data-i18n="btnConfirm">决定</button>
+              <button id="btn-setup-qr" type="button" class="sv-btn sv-btn-slate setup-code-btn" data-i18n="btnScanQr">📷 扫码导入</button>
             </div>
           </div>
         </div>
@@ -475,6 +477,11 @@
             <input id="sv-portable-code-val" type="text" readonly />
             <button type="button" class="sv-btn sv-btn-sm sv-btn-primary" data-copy="sv-portable-code-val" data-i18n="btnCopy">复制</button>
           </div>
+          <div class="sv-code-row hidden" id="sv-official-url-row">
+            <span data-i18n="svOfficialUrlLbl">官方分享链接：</span>
+            <input id="sv-official-url-val" type="text" readonly />
+            <button type="button" class="sv-btn sv-btn-sm sv-btn-primary" data-copy="sv-official-url-val" data-i18n="btnCopy">复制</button>
+          </div>
         </div>
       </div>
 
@@ -529,8 +536,12 @@
     <div class="confirm-dialog">
       <button id="btn-import-close" class="gold-close-btn">✕</button>
       <h3 data-i18n="impTitle">导入牌组代码</h3>
-      <p data-i18n="impDesc">输入 4 位本地牌组码或 BYD1-... 便携代码以载入当前编辑器：</p>
-      <input id="imp-code-input" class="imp-input" type="text" data-i18n-ph="impPh" placeholder="例如 A7K2 或 BYD1-..." />
+      <p data-i18n="impDesc">输入 4 位本地码、BYD1-... 便携码或官方分享链接（?hash=），亦可直接扫描二维码截图：</p>
+      <input id="imp-code-input" class="imp-input" type="text" data-i18n-ph="impPh" placeholder="例如 A7K2 / BYD1-... / https://shadowverse-wb.com/...?hash=..." />
+      <div id="imp-qr-drop" class="imp-qr-drop">
+        <button id="btn-import-qr" type="button" class="sv-btn sv-btn-sm sv-btn-slate" data-i18n="btnScanQr">📷 扫码导入</button>
+        <span data-i18n="impQrHint">支持官方二维码截图（可拖拽或 Ctrl+V 直接粘贴图片）</span>
+      </div>
       <div class="confirm-actions">
         <button id="btn-import-cancel" class="sv-btn sv-btn-slate" data-i18n="btnCancel">取消</button>
         <button id="btn-import-confirm" class="sv-btn sv-btn-primary" data-i18n="btnLoadDeck">载入牌组</button>
@@ -538,11 +549,14 @@
     </div>
   </div>
 
+  <input id="qr-file-input" type="file" accept="image/*" class="hidden" />
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
   <script src="/official.js"></script>
   <script src="/header.js"></script>
+  <script src="/vendor/jsQR.min.js"></script>
   <script src="/deck.js"></script>
 </body>
 </html>

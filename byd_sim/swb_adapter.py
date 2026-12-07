@@ -120,14 +120,32 @@ def _map_keywords(
     lure_only: bool = False,
     earth_sigil: bool = False,
     evidence: bool = False,
+    barrier_active: Optional[bool] = None,
+    ambush_active: Optional[bool] = None,
 ) -> tuple[list[str], list[str]]:
+    """Convert swb-core CN keyword strings into internal keys and localized labels.
+
+    For board units, ``barrier_active`` / ``ambush_active`` override the static
+    ``effective_keywords()`` list because swb-core retains printed keywords even
+    after a unit's barrier charge is consumed or ambush is broken.
+    """
     keys: list[str] = []
     seen: set[str] = set()
     for s in raw_cn or ():
         code = _RT_CN_TO_KEY.get(s)
+        if code == "BARRIER" and barrier_active is False:
+            continue
+        if code == "AMBUSH" and ambush_active is False:
+            continue
         if code and code not in seen:
             seen.add(code)
             keys.append(code)
+    if barrier_active is True and "BARRIER" not in seen:
+        seen.add("BARRIER")
+        keys.append("BARRIER")
+    if ambush_active is True and "AMBUSH" not in seen:
+        seen.add("AMBUSH")
+        keys.append("AMBUSH")
     if lure_only and "LURE_ONLY" not in seen:
         seen.add("LURE_ONLY")
         keys.append("LURE_ONLY")
@@ -838,6 +856,8 @@ class SwbMatchEngine:
             lure_only=bool(bc.get("lure_only")),
             earth_sigil=(es > 0),
             evidence=(clue > 0),
+            barrier_active=bool(bc.get("barrier")),
+            ambush_active=bool(bc.get("ambush")),
         )
         ctype = str(bc.get("card_type") or (cd.card_type.name if cd else "FOLLOWER"))
         return {

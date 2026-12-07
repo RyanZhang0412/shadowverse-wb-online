@@ -889,6 +889,18 @@ html, body {
   box-shadow: 0 0 10px rgba(217, 70, 239, 0.9), 0 2px 8px rgba(0, 0, 0, 0.85);
 }
 .unit-token.ambush .unit-frame { opacity: 0.64; filter: saturate(0.65); }
+.unit-token.sevo-turn-immune::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  z-index: 4;
+  border-radius: 52% 52% 20% 20% / 42% 42% 16% 16%;
+  border: 2px solid rgba(244, 180, 255, 0.85);
+  box-shadow:
+    0 0 14px rgba(232, 121, 249, 0.68),
+    inset 0 0 10px rgba(125, 211, 252, 0.35);
+}
 .unit-token.selected .unit-frame {
   border-color: #38bdf8;
   box-shadow: 0 0 24px rgba(56, 189, 248, 0.95);
@@ -982,6 +994,8 @@ html, body {
   background: linear-gradient(180deg, #ef5350, #b82020 65%, #691010);
   filter: drop-shadow(0 0 1.5px #ffd7c4) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
 }
+.token-def.is-damaged { color: #ff9f9f; }
+.token-def.is-buffed { color: #86efac; }
 
 /* Bottom-center keyword icons (Bane skull, Storm, Rush, Aura, Countdown) */
 .token-kw-icons {

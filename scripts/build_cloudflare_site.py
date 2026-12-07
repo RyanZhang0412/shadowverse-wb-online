@@ -34,6 +34,7 @@ from byd_sim.data import (  # noqa: E402
     Craft,
 )
 from byd_sim.decks import PLAYABLE_CRAFTS, _make_short_code, _pick_default_cover, normalize_card_list  # noqa: E402
+from byd_sim.swb_adapter import swb_card_ids  # noqa: E402
 from byd_sim.server import (  # noqa: E402
     FORMAT_LABELS,
     KEYWORD_LABELS,
@@ -85,6 +86,7 @@ def build_card_meta_payload() -> dict:
             all_ids.add(int(c.base_id))
 
     cards_meta: dict[str, dict] = {}
+    swb_set = swb_card_ids()
     for bid in sorted(all_ids):
         c_chs = repos["chs"].maybe_get(bid)
         c_en = repos["en"].maybe_get(bid)
@@ -129,6 +131,7 @@ def build_card_meta_payload() -> dict:
             "tr": [int(t) for t in ref.tribes],
             "ch": int(ref.chant_count),
             "tok": bool(ref.is_token),
+            "sc": bool(bid in swb_set),
             "n": {
                 "chs": c_chs.name if c_chs else ref.name,
                 "en": c_en.name if c_en else ref.name,

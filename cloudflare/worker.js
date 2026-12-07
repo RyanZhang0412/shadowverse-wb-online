@@ -212,10 +212,20 @@ function mapKeywords(meta, rawCn, opts = {}, lang = "chs") {
   const seen = new Set();
   for (const s of rawCn || []) {
     const code = RT_CN_TO_KEY[s];
+    if (code === "BARRIER" && opts.barrierActive === false) continue;
+    if (code === "AMBUSH" && opts.ambushActive === false) continue;
     if (code && !seen.has(code)) {
       seen.add(code);
       keys.push(code);
     }
+  }
+  if (opts.barrierActive === true && !seen.has("BARRIER")) {
+    seen.add("BARRIER");
+    keys.push("BARRIER");
+  }
+  if (opts.ambushActive === true && !seen.has("AMBUSH")) {
+    seen.add("AMBUSH");
+    keys.push("AMBUSH");
   }
   if (opts.lureOnly && !seen.has("LURE_ONLY")) {
     seen.add("LURE_ONLY");
@@ -355,6 +365,110 @@ function validateDeck(meta, craftStr, battleFormat, cards, requireComplete40 = f
   return errors;
 }
 
+const OFFICIAL_QR_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+const OFFICIAL_QR_CHAR_MAP = Object.fromEntries([...OFFICIAL_QR_ALPHABET].map((c, i) => [c, i]));
+const OFFICIAL_QR_HASH_RE = /(?:^|[^A-Za-z0-9\-_.])([1-9]\.[1-7](?:\.[0-9A-Za-z\-_]{4}){1,40})(?=$|[^A-Za-z0-9\-_.])/;
+const OFFICIAL_URL_LANG = { chs: "chs", en: "en", ja: "ja", cht: "cht" };
+
+function encodeOfficialQrHash(meta, craftStr, battleFormat, cards) {
+  const fmtId = FORMAT_TO_INT[battleFormat] || 1;
+  const craftId = (meta.craft_names_by_id || []).indexOf(craftStr);
+  if (craftId < 1 || craftId > 7) throw new Error(`无效职业：${craftStr}`);
+  const tokens = [];
+  for (const rawBid of cards || []) {
+    const n = Number(rawBid);
+    if (!Number.isFinite(n) || n < 0 || n >= 64 ** 4) {
+      throw new Error(`卡牌 ID 超出 4 位官方 64 进制范围：${rawBid}`);
+    }
+    tokens.push(
+      OFFICIAL_QR_ALPHABET[(n >>> 18) & 63] +
+        OFFICIAL_QR_ALPHABET[(n >>> 12) & 63] +
+        OFFICIAL_QR_ALPHABET[(n >>> 6) & 63] +
+        OFFICIAL_QR_ALPHABET[n & 63]
+    );
+  }
+  return tokens.length ? `${fmtId}.${craftId}.${tokens.join(".")}` : `${fmtId}.${craftId}`;
+}
+
+function encodeOfficialShareUrl(meta, craftStr, battleFormat, cards, lang = "chs") {
+  const seg = OFFICIAL_URL_LANG[lang] || "chs";
+  const h = encodeOfficialQrHash(meta, craftStr, battleFormat, cards);
+  return `https://shadowverse-wb.com/${seg}/deck/detail/?hash=${h}`;
+}
+
+function extractOfficialQrHash(raw) {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned) return null;
+  if (cleaned.includes("hash=")) {
+    try {
+      const u = new URL(cleaned.includes("://") ? cleaned : `https://shadowverse-wb.com/?${cleaned}`);
+      for (const qsStr of [u.search, (u.hash || "").replace(/^#/, "")]) {
+        if (!qsStr) continue;
+        const p = new URLSearchParams(qsStr);
+        const hv = (p.get("hash") || "").trim();
+        if (/^[1-9]\.[1-7](?:\.[0-9A-Za-z\-_]{4}){1,40}$/.test(hv)) return hv;
+      }
+    } catch {}
+  }
+  const m = OFFICIAL_QR_HASH_RE.exec(cleaned);
+  return m ? m[1] : null;
+}
+
+function decodeOfficialQrHash(meta, raw) {
+  const h = extractOfficialQrHash(raw);
+  if (!h) throw new Error("无法识别官方卡组分享链接或二维码 hash");
+  const segs = h.split(".");
+  if (segs.length < 3) throw new Error("官方卡组 hash 缺少卡牌段");
+  const fmtId = Number(segs[0]);
+  const clsId = Number(segs[1]);
+  const craftStr = (meta.craft_names_by_id || [])[clsId];
+  if (!craftStr || !(meta.playable_crafts || []).includes(craftStr)) {
+    throw new Error(`官方卡组包含无效职业编号：${clsId}`);
+  }
+  let battleFormat = INT_TO_FORMAT[fmtId] || (fmtId === 1 ? "rotation" : "unlimited");
+
+  const cards = [];
+  for (let i = 2; i < segs.length; i++) {
+    const tok = segs[i];
+    if (tok.length !== 4) throw new Error(`官方卡组卡牌编码长度异常：${tok}`);
+    let val = 0;
+    for (let j = 0; j < 4; j++) {
+      const d = OFFICIAL_QR_CHAR_MAP[tok[j]];
+      if (d === undefined) throw new Error(`官方卡组卡牌编码含非法字符：${tok}`);
+      val = val * 64 + d;
+    }
+    cards.push(val);
+  }
+
+  for (const bid of cards) {
+    const rec = meta.cards[String(bid)];
+    if (!rec) throw new Error(`官方二维码含未知新弹卡牌 ID：${bid}（rule_not_covered:${bid}）`);
+    if (rec.sc === false) {
+      const nm = getCardName(meta, bid, "chs");
+      throw new Error(`引擎尚未精确覆盖卡牌『${nm}』(${bid})（rule_not_exact:${bid}）`);
+    }
+  }
+
+  const norm = normalizeCardList(meta, cards);
+  let errs = validateDeck(meta, craftStr, battleFormat, norm, false);
+  if (errs.length && battleFormat === "rotation") {
+    const errsUnlim = validateDeck(meta, craftStr, "unlimited", norm, false);
+    if (!errsUnlim.length) {
+      battleFormat = "unlimited";
+      errs = [];
+    }
+  }
+  if (errs.length) throw new Error(errs.slice(0, 3).join("；"));
+  return {
+    source: "official_qr",
+    craft: craftStr,
+    format: battleFormat,
+    cards: norm,
+    trainable: norm.length === 40,
+    official_hash: h,
+  };
+}
+
 async function encodeDeckCode(meta, craftStr, battleFormat, cards) {
   const counts = new Map();
   for (const x of cards) {
@@ -467,6 +581,8 @@ async function enrichDeckRecord(meta, rec, isPreset, lang = "chs") {
     is_preset: Boolean(isPreset),
     short_code: rec.short_code || (await makeShortCode(`${isPreset ? "preset" : "usr"}:${rec.id}`)),
     deck_code: deckCode,
+    official_hash: cards.length ? encodeOfficialQrHash(meta, craft, fmt, cards) : "",
+    official_url: cards.length ? encodeOfficialShareUrl(meta, craft, fmt, cards, lang) : "",
     cost_curve: costCurve,
     type_counts: typeCounts,
     created_at: rec.created_at || 0,
@@ -730,7 +846,13 @@ function convertBoardCard(meta, bc, pid, fallbackCraft, lang) {
   const { keys, labels: keysCn } = mapKeywords(
     meta,
     bc.keywords_cn,
-    { lureOnly: Boolean(bc.lure_only), earthSigil: es > 0, evidence: clue > 0 },
+    {
+      lureOnly: Boolean(bc.lure_only),
+      earthSigil: es > 0,
+      evidence: clue > 0,
+      barrierActive: Boolean(bc.barrier),
+      ambushActive: Boolean(bc.ambush),
+    },
     lang
   );
   const ctype = String(bc.card_type || (rec ? rec.ct : "FOLLOWER"));
@@ -1850,7 +1972,11 @@ export default {
         const craft = String(body.craft || "PORTAL").toUpperCase();
         const fmt = String(body.format || "rotation");
         const cards = (body.cards || []).map((x) => Number(x));
-        return jsonResponse({ deck_code: await encodeDeckCode(meta, craft, fmt, cards) });
+        return jsonResponse({
+          deck_code: await encodeDeckCode(meta, craft, fmt, cards),
+          official_hash: cards.length ? encodeOfficialQrHash(meta, craft, fmt, cards) : "",
+          official_url: cards.length ? encodeOfficialShareUrl(meta, craft, fmt, cards, lang) : "",
+        });
       }
 
       if (method === "POST" && path === "/api/decks/decode") {
@@ -1873,8 +1999,24 @@ export default {
             },
           });
         }
-        const dec = await decodePortableDeckCode(meta, cleaned);
         const craftMap = (meta.craft_labels && meta.craft_labels.chs) || {};
+        if (extractOfficialQrHash(cleaned)) {
+          const decQr = decodeOfficialQrHash(meta, cleaned);
+          return jsonResponse({
+            decoded: {
+              source: "official_qr",
+              name: `导入牌组 (${craftMap[decQr.craft] || decQr.craft})`,
+              craft: decQr.craft,
+              format: decQr.format,
+              cards: decQr.cards,
+              cover_card_id: pickDefaultCover(meta, decQr.cards),
+              trainable: decQr.trainable,
+              official_hash: decQr.official_hash,
+              official_url: encodeOfficialShareUrl(meta, decQr.craft, decQr.format, decQr.cards, lang),
+            },
+          });
+        }
+        const dec = await decodePortableDeckCode(meta, cleaned);
         return jsonResponse({
           decoded: {
             source: "portable_code",

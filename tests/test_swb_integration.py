@@ -466,6 +466,159 @@ class SwbIntegrationTests(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_barrier_and_ambush_keyword_sync(self) -> None:
+        # 1. Barrier follower (10642110 = 4pp 4/5 Rush + Barrier + Fanfare discard) vs 1/1 Storm (10021110)
+        eng = SwbMatchEngine(
+            [10642110] * 40,
+            [10021110] * 40,
+            craft0=Craft.DRAGON,
+            craft1=Craft.SWORD,
+            seed=7,
+            repo=self.repo,
+        )
+        eng.step({"action_type": "MULLIGAN", "player": 0, "indices": []})
+        eng.step({"action_type": "MULLIGAN", "player": 1, "indices": []})
+        for _ in range(3):
+            eng.step({"action_type": "END_TURN", "player": 0})
+            eng.step({"action_type": "END_TURN", "player": 1})
+
+        # P0 Turn 4 (4 PP): play 10642110 and resolve Fanfare discard choice
+        eng.step({"action_type": "PLAY_CARD", "player": 0, "hand_index": 0})
+        st = eng.to_dict()
+        if st["phase"] == "AWAITING_CHOICE":
+            pc = st["pending_choice"]
+            eng.step({"action_type": "CHOOSE", "player": pc["player_index"], "option_id": pc["options"][0]["option_id"]})
+            st = eng.to_dict()
+        self.assertEqual(len(st["players"][0]["board"]), 1)
+        sal = st["players"][0]["board"][0]
+        sal_id = sal["instance_id"]
+        self.assertEqual(sal["life"], 5)
+        self.assertIn("BARRIER", sal["keywords"])
+        self.assertIn("屏障", sal["keywords_cn"])
+        eng.step({"action_type": "END_TURN", "player": 0})
+
+        # P1 Turn 4 (4 PP): hit 1 breaks Barrier without HP loss and removes BARRIER keyword
+        eng.step({"action_type": "PLAY_CARD", "player": 1, "hand_index": 0})
+        st = eng.to_dict()
+        swordsman1 = st["players"][1]["board"][-1]["instance_id"]
+        eng.step({"action_type": "ATTACK", "player": 1, "source_id": swordsman1, "target_id": sal_id})
+        st = eng.to_dict()
+        sal_after_1 = next(u for u in st["players"][0]["board"] if u["instance_id"] == sal_id)
+        self.assertEqual(sal_after_1["life"], 5)
+        self.assertNotIn("BARRIER", sal_after_1["keywords"])
+        self.assertNotIn("屏障", sal_after_1["keywords_cn"])
+
+        # Hit 2 reduces HP to 4 (< max_life 5)
+        eng.step({"action_type": "PLAY_CARD", "player": 1, "hand_index": 0})
+        st = eng.to_dict()
+        swordsman2 = [u["instance_id"] for u in st["players"][1]["board"] if u["instance_id"] != swordsman1][0]
+        eng.step({"action_type": "ATTACK", "player": 1, "source_id": swordsman2, "target_id": sal_id})
+        st = eng.to_dict()
+        sal_after_2 = next(u for u in st["players"][0]["board"] if u["instance_id"] == sal_id)
+        self.assertEqual(sal_after_2["life"], 4)
+        self.assertLess(sal_after_2["life"], sal_after_2["max_life"])
+        self.assertNotIn("BARRIER", sal_after_2["keywords"])
+
+        # 2. Ambush follower (10122140 = 2pp 2/1 Ambush/潜行) loses AMBUSH after attacking
+        eng2 = SwbMatchEngine(
+            [10122140] * 40,
+            [10021110] * 40,
+            craft0=Craft.SWORD,
+            craft1=Craft.SWORD,
+            seed=11,
+            repo=self.repo,
+        )
+        eng2.step({"action_type": "MULLIGAN", "player": 0, "indices": []})
+        eng2.step({"action_type": "MULLIGAN", "player": 1, "indices": []})
+        eng2.step({"action_type": "END_TURN", "player": 0})
+        eng2.step({"action_type": "END_TURN", "player": 1})
+        eng2.step({"action_type": "PLAY_CARD", "player": 0, "hand_index": 0})
+        st2 = eng2.to_dict()
+        manyu = st2["players"][0]["board"][0]
+        self.assertIn("AMBUSH", manyu["keywords"])
+        eng2.step({"action_type": "END_TURN", "player": 0})
+        eng2.step({"action_type": "END_TURN", "player": 1})
+        eng2.step({"action_type": "ATTACK", "player": 0, "source_id": manyu["instance_id"], "target_id": -1})
+        st2 = eng2.to_dict()
+        manyu_after = next(u for u in st2["players"][0]["board"] if u["instance_id"] == manyu["instance_id"])
+        self.assertNotIn("AMBUSH", manyu_after["keywords"])
+
+    def test_official_qr_hash_codec_and_coverage_gate(self) -> None:
+        import cv2
+        import numpy as np
+        from PIL import Image
+        from byd_sim.decks import (
+            decode_official_qr_hash,
+            encode_official_qr_hash,
+            encode_official_share_url,
+            extract_official_qr_hash,
+        )
+        from scripts.import_deck_qr import import_deck_qr
+
+        # Example token "dhqm" == 10403120
+        single = decode_official_qr_hash("https://shadowverse-wb.com/cht/deck/detail/?hash=1.4.dhqm", self.repo)
+        self.assertEqual(single["craft"], "DRAGON")
+        self.assertEqual(single["cards"], [10403120])
+        self.assertFalse(single["trainable"])
+
+        # Forged unknown card ID fails rule coverage gate
+        with self.assertRaisesRegex(ValueError, "rule_not_covered"):
+            decode_official_qr_hash("1.4.ZZZZ", self.repo)
+
+        dragon_cards = list(PRESET_DECKS["qr_dragon"]["cards"])
+        share_url = encode_official_share_url(Craft.DRAGON, "rotation", dragon_cards, lang="chs")
+        cn_url = share_url.replace("shadowverse-wb.com", "svb.163.com")
+        self.assertEqual(extract_official_qr_hash(cn_url), encode_official_qr_hash(Craft.DRAGON, "rotation", dragon_cards))
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            # Render an uncropped 1280x720 screenshot with QR code in the bottom-right corner
+            enc = cv2.QRCodeEncoder_create()
+            qr_mat = enc.encode(cn_url)
+            qr_big = np.kron(qr_mat, np.ones((7, 7), dtype=np.uint8))
+            canvas = np.full((720, 1280), 40, dtype=np.uint8)
+            qh, qw = qr_big.shape
+            y0, x0 = 720 - qh - 24, 1280 - qw - 24
+            canvas[y0:y0 + qh, x0:x0 + qw] = qr_big
+            qr_png = td_path / "uncropped_share.png"
+            Image.fromarray(canvas, mode="L").convert("RGB").save(qr_png)
+
+            saved = import_deck_qr(
+                str(qr_png),
+                display_name="扫码测试龙",
+                store_path=td_path / "decks.json",
+            )
+            self.assertEqual(saved["craft"], "DRAGON")
+            self.assertEqual(saved["count"], 40)
+            self.assertTrue(saved["battle_ready"])
+            self.assertTrue(saved["trainable"])
+
+            # HTTP POST /api/decks/decode round-trip
+            rt = ServerRuntime(
+                deck_store_path=td_path / "srv_decks.json",
+                state_db_path=td_path / "rooms.db",
+            )
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(rt))
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, daemon=True)
+            t.start()
+            base_url = f"http://127.0.0.1:{port}"
+            try:
+                code, res = self._http_json(
+                    base_url,
+                    "/api/decks/decode?lang=chs",
+                    method="POST",
+                    body={"code": cn_url},
+                )
+                self.assertEqual(code, 200)
+                self.assertEqual(res["decoded"]["source"], "official_qr")
+                self.assertEqual(res["decoded"]["craft"], "DRAGON")
+                self.assertTrue(res["decoded"]["trainable"])
+                self.assertEqual(sorted(res["decoded"]["cards"]), sorted(dragon_cards))
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
