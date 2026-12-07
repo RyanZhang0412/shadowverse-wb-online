@@ -615,30 +615,40 @@ class TestSubtleOfficialRuleEdges(unittest.TestCase):
             p0.ep = 2
             p0.sep = 2
             p0.evolved_this_turn = False
+            p0.cemetery = [10021110] * 10
+            p0.destroyed_followers = [10021110, 10001120]
 
             # Provide fodder targets and hand cards for every kind of card effect
             foe1 = eng.summon_token(1, 90021120, 1)[0]
-            foe2 = eng.summon_token(1, 90021120, 1)[0]
-            ally1 = eng.summon_token(0, 90021110, 1)[0]
+            eng.summon_token(1, 90021110, 1)
+            eng.summon_token(1, 10001210, 1)
+            eng.summon_token(0, 90021110, 1)
+            eng.add_earth_sigil(0, 3)
             eng.add_to_hand(0, cards_mod.ID_ATTACK_ARTIFACT, 1)
             eng.add_to_hand(0, cards_mod.ID_CASTLE_ARTIFACT, 1)
 
             c = eng._make_instance(bid, 0)
+            if c.cost > 10:
+                c.cost = 10
             if not c.cant_play:
                 p0.hand.insert(0, c)
-                mode = 0 if sc.modes else None
-                tgt = None
-                if sc.play_target in ("enemy_follower", "any_enemy"):
-                    tgt = foe1.instance_id
-                elif sc.play_target == "ally_follower":
-                    tgt = ally1.instance_id
-                eng.step(Action(ActionType.PLAY_CARD, 0, hand_index=0, target_id=tgt, mode_index=mode))
-                # Also exercise Mode 1 if multi-mode
-                if len(sc.modes) >= 2 and eng.state.phase == Phase.MAIN:
-                    p0.pp = 10
-                    p0.hand.insert(0, eng._make_instance(bid, 0))
-                    if len(p0.board) < MAX_BOARD or c.card_type == CardType.SPELL:
-                        eng.step(Action(ActionType.PLAY_CARD, 0, hand_index=0, target_id=tgt, mode_index=1))
+                play_acts = [a for a in eng.legal_actions() if a.action_type == ActionType.PLAY_CARD and a.hand_index == 0]
+                if play_acts:
+                    first_act = play_acts[0]
+                    eng.step(first_act)
+                    if len(sc.modes) >= 2 and eng.state.phase == Phase.MAIN:
+                        for m_idx in range(1, len(sc.modes)):
+                            p0.pp = 10
+                            c_m = eng._make_instance(bid, 0)
+                            if c_m.cost > 10:
+                                c_m.cost = 10
+                            p0.hand.insert(0, c_m)
+                            m_acts = [
+                                a for a in eng.legal_actions()
+                                if a.action_type == ActionType.PLAY_CARD and a.hand_index == 0 and a.mode_index == m_idx
+                            ]
+                            if m_acts:
+                                eng.step(m_acts[0])
 
             # Exercise on_evolve / on_super_evolve / on_engage if present
             if eng.state.phase == Phase.MAIN:
@@ -647,25 +657,21 @@ class TestSubtleOfficialRuleEdges(unittest.TestCase):
                     unit = eng.summon_token(0, bid, 1)[0]
                 if unit is not None and unit.card_type == CardType.FOLLOWER:
                     if sc.on_evolve:
-                        evo_t = foe1.instance_id if (sc.evolve_target == "enemy_follower" and p1.find_board(foe1.instance_id)) else None
                         p0.evolved_this_turn = False
-                        eng.step(Action(ActionType.EVOLVE, 0, source_id=unit.instance_id, target_id=evo_t))
+                        evo_acts = [a for a in eng.legal_actions() if a.action_type == ActionType.EVOLVE and a.source_id == unit.instance_id]
+                        if evo_acts:
+                            eng.step(evo_acts[0])
                     if sc.on_super_evolve and len(p0.board) < MAX_BOARD:
                         unit2 = eng.summon_token(0, bid, 1)[0]
-                        tgs = eng.enemy_targetable_followers(0)
-                        t1 = tgs[0].instance_id if (sc.super_evolve_target != "none" and len(tgs) >= 1) else None
-                        t2 = tgs[1].instance_id if (sc.super_evolve_target == "enemy_follower_2" and len(tgs) >= 2) else None
                         p0.evolved_this_turn = False
-                        eng.step(Action(ActionType.SUPER_EVOLVE, 0, source_id=unit2.instance_id, target_id=t1, target_id_2=t2))
+                        sevo_acts = [a for a in eng.legal_actions() if a.action_type == ActionType.SUPER_EVOLVE and a.source_id == unit2.instance_id]
+                        if sevo_acts:
+                            eng.step(sevo_acts[0])
                 if unit is not None and unit.card_type.is_amulet and sc.on_engage:
                     p0.pp = 10
-                    eng_t = None
-                    if sc.engage_target == "enemy_follower" and p1.followers():
-                        eng_t = p1.followers()[0].instance_id
-                    elif sc.engage_target == "ally_follower" and p0.followers():
-                        eng_t = p0.followers()[0].instance_id
-                    if sc.engage_target == "none" or eng_t is not None:
-                        eng.step(Action(ActionType.ENGAGE, 0, source_id=unit.instance_id, target_id=eng_t))
+                    eng_acts = [a for a in eng.legal_actions() if a.action_type == ActionType.ENGAGE and a.source_id == unit.instance_id]
+                    if eng_acts:
+                        eng.step(eng_acts[0])
 
             _assert_state_invariants(self, eng, f"card_smoke({bid})")
             exercised.add(bid)

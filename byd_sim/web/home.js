@@ -23,10 +23,10 @@
       tabOnlineSub: "双方输入同一 6 位 PIN 面对面联机",
       local2pTitle: "本地双人自由操控",
       mcLocalSub: "一台设备 · 双方明牌 · 自由撤回",
-      tagSoon: "即将推出",
+      tagSoon: "VS AI",
       localAiTitle: "本地人机对战（VS AI）",
-      mcAiSub: "单人挑战 AI 对手（开发中）",
-      toastAiSoon: "本地人机对战（AI）功能开发中，敬请期待！",
+      mcAiSub: "PIMC 博弈搜索 · 精确斩杀求解",
+      toastAiSoon: "请选择卡组开启人机对战！",
       footerNote: "本站为非官方粉丝制作的模拟器，与 Cygames 无关。游戏图像与素材版权归 ©Cygames, Inc. 所有。",
     },
     en: {
@@ -47,10 +47,10 @@
       tabOnlineSub: "Enter the same 6-digit PIN to battle live",
       local2pTitle: "Local Dual Control (2P)",
       mcLocalSub: "One device · open hands · single-step undo",
-      tagSoon: "COMING SOON",
+      tagSoon: "VS AI",
       localAiTitle: "Local VS AI",
-      mcAiSub: "Solo battle vs AI (in development)",
-      toastAiSoon: "VS AI mode is coming soon!",
+      mcAiSub: "PIMC Tree Search · Exact Lethal Solver",
+      toastAiSoon: "Pick decks to start VS AI!",
       footerNote: "Unofficial fan-made simulator, not affiliated with Cygames. Game images and assets ©Cygames, Inc.",
     },
     ja: {
@@ -71,10 +71,10 @@
       tabOnlineSub: "同じ6桁PINを入力してリアルタイム対戦",
       local2pTitle: "ローカル双方向操作（2P）",
       mcLocalSub: "1台で対戦 · 手札公開 · 1手戻し対応",
-      tagSoon: "近日公開",
+      tagSoon: "VS AI",
       localAiTitle: "ローカルAI対戦（VS AI）",
-      mcAiSub: "AIとのソロバトル（開発中）",
-      toastAiSoon: "AI対戦モードは現在開発中です。お楽しみに！",
+      mcAiSub: "PIMC探索 · リーサル完全解析",
+      toastAiSoon: "デッキを選んでAI対戦を始めましょう！",
       footerNote: "本サイトは非公式のファンメイドシミュレーターであり、Cygamesとは関係ありません。ゲーム画像・素材の著作権は©Cygames, Inc.に帰属します。",
     },
   };
@@ -184,7 +184,7 @@
   document.querySelectorAll("[data-open-tab]").forEach((btn) => {
     btn.addEventListener("click", () => HDR?.openBattleModal(btn.dataset.openTab));
   });
-  $("btn-mode-ai-card")?.addEventListener("click", () => HDR?.showToast(t("toastAiSoon")));
+  $("btn-mode-ai-card")?.addEventListener("click", () => HDR?.openBattleModal("ai"));
 
   window.addEventListener("sv:langchange", () => {
     applyI18n();

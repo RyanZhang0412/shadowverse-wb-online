@@ -16,7 +16,9 @@ from byd_sim.core import (
     CardScript,
     CrestInstance,
     CrestScript,
+    GameEvent,
     Keyword,
+    TargetSpec,
     register_card,
     register_crest,
 )
@@ -615,11 +617,128 @@ def _register_universal_mechanics() -> None:
         on_mode_chosen=lambda eng, pid, ft: eng.add_faith_value(pid, ft.base_id, 1),
     ))
 
+    # 10614122 / 10634122 / 10664122 其余3张官方信仰
+    register_faith(10614122, FaithScript(
+        on_ally_evolve=lambda eng, pid, ft, u: eng.add_faith_value(pid, ft.base_id, 1),
+    ))
+    register_faith(10634122, FaithScript(
+        on_ally_enter=lambda eng, pid, ft, entered: (
+            eng.add_faith_value(pid, ft.base_id, 1) if entered.base_id == 10631110 else None
+        ),
+    ))
+    register_faith(10664122, FaithScript(
+        on_event=lambda eng, pid, ft, ev, ctx: (
+            eng.add_faith_value(pid, ft.base_id, 1)
+            if (
+                ev == GameEvent.UNIT_DESTROYED
+                and ctx.get("owner_pid") == pid
+                and ctx.get("destroyed") is not None
+                and ctx["destroyed"].card_type.is_amulet
+            )
+            else None
+        ),
+    ))
+
+    # ---- Showcase & Official Q&A Cards ----
+    # 90001210 神域的物证 (1c 证据护符): 费用1【启动】抽1，证据-1
+    register_card(90001210, CardScript(
+        engage_cost=1,
+        engage_target="none",
+        can_engage_fn=lambda eng, pid, u: eng.player(pid).total_evidence() >= 1,
+        on_engage=lambda eng, pid, u, tid: (eng.draw_card(pid, 1), eng.consume_evidence(pid, 1)),
+    ))
+
+    # 11003210 理想国·涅格尔赫亚 (1c 证据护符): 消失时回2血；费用1【启动】抽1，证据-1
+    register_card(11003210, CardScript(
+        engage_cost=1,
+        engage_target="none",
+        can_engage_fn=lambda eng, pid, u: eng.player(pid).total_evidence() >= 1,
+        on_engage=lambda eng, pid, u, tid: (eng.draw_card(pid, 1), eng.consume_evidence(pid, 1)),
+        on_banish=lambda eng, pid, u: eng.heal_leader(pid, 2),
+    ))
+
+    # 10961110 条规成员 (2c 2/2 守护): 己方回合主战者回复时（含满血0回复），本随从进化
+    def _regulation_ev(eng: BydEngine, pid: int, u: CardInstance, ev: GameEvent, ctx: dict) -> None:
+        if ev == GameEvent.LEADER_HEALED and ctx.get("healed_pid") == pid and eng.state.active_player == pid:
+            eng.evolve_by_effect(u)
+
+    register_card(10961110, CardScript(on_event=_regulation_ev))
+
+    # 10224120 雷维翁超越者·尤里乌斯 (8c 5/7): 入场曲敌方召唤2骑士；敌方随从进场使其回合结束前无法攻击、打1回1
+    def _yurius_play(eng: BydEngine, pid: int, u: CardInstance, tid: Optional[int], mode: Optional[int], enh: bool) -> None:
+        eng.summon_token(1 - pid, ID_KNIGHT, 2)
+
+    def _yurius_ev(eng: BydEngine, pid: int, u: CardInstance, ev: GameEvent, ctx: dict) -> None:
+        if ev == GameEvent.UNIT_ENTER and ctx.get("owner_pid") == (1 - pid):
+            entered = ctx.get("entered")
+            if entered is not None and entered.card_type == CardType.FOLLOWER:
+                entered.temp_cant_attack_until_opp_end = True
+                eng.damage_leader(1 - pid, 1, reason="雷维翁超越者·尤里乌斯")
+                eng.heal_leader(pid, 1)
+
+    register_card(10224120, CardScript(on_play=_yurius_play, on_event=_yurius_ev))
+
+    # 10204110 命运黄昏·奥丁 (7c 4/2 疾驰): 入场曲选敌方1张卡牌（随从或护符）使其消失
+    def _odin_play(eng: BydEngine, pid: int, u: CardInstance, tid: Optional[int], mode: Optional[int], enh: bool) -> None:
+        if tid is None:
+            return
+        t = eng.opponent(pid).find_board(tid)
+        if t is not None:
+            eng.banish_card(t, from_zone="board", reason="命运黄昏·奥丁")
+
+    register_card(10204110, CardScript(
+        play_target=TargetSpec(zone="board", side="enemy", card_types=(CardType.FOLLOWER, CardType.AMULET)),
+        on_play=_odin_play,
+    ))
+
+    # 10134310 超越次元 (18c 法术): 魔力增幅-1；全手牌回牌组、抽5、全手牌增幅5、PP回满至max_pp
+    def _dclimb_play(eng: BydEngine, pid: int, u: CardInstance, tid: Optional[int], mode: Optional[int], enh: bool) -> None:
+        p = eng.player(pid)
+        for hc in list(p.hand):
+            eng.return_to_deck(hc, from_zone="hand")
+        eng.draw_card(pid, 5)
+        eng.spellboost_hand(pid, 5)
+        eng.recover_pp(pid, None)
+
+    register_card(10134310, CardScript(
+        on_spellboost=lambda eng, pid, c: eng.modify_card_cost(c, -1),
+        on_play=_dclimb_play,
+    ))
+
+    # 10032120 魔焰毁灭者 (10c 8/6): 魔力增幅-1
+    register_card(10032120, CardScript(
+        on_spellboost=lambda eng, pid, c: eng.modify_card_cost(c, -1),
+    ))
+
+    # 10644120 古旧天刀·波菈莱 & 90044330 天刀深渊
+    register_card(10644120, CardScript(
+        on_discard=lambda eng, pid, c: eng.summon_token(pid, 10644120, 1),
+        on_evolve=lambda eng, pid, u, tid: eng.add_to_hand(pid, 90044330, 1),
+        on_super_evolve=lambda eng, pid, u, t1, t2: eng.add_to_hand(pid, 90044330, 3),
+    ))
+    register_card(90044330, CardScript(
+        on_discard=lambda eng, pid, c: (eng.damage_leader(1 - pid, 1, reason="天刀深渊"), eng.heal_leader(pid, 1)),
+        on_play=lambda eng, pid, u, tid, mode, enh: (eng.damage_leader(1 - pid, 1, reason="天刀深渊"), eng.heal_leader(pid, 1)),
+    ))
+
+    # 10241110 庇护的智龙 (10c 4/4): 手牌中己方随从超进化时费用-3；入场曲召唤巨翼飞龙
+    def _wisdragon_hand_ev(eng: BydEngine, pid: int, h: CardInstance, ev: GameEvent, ctx: dict) -> None:
+        if ev == GameEvent.ALLY_EVOLVED and ctx.get("owner_pid") == pid and ctx.get("is_super"):
+            eng.modify_card_cost(h, -3)
+
+    register_card(10241110, CardScript(
+        in_hand_on_event=_wisdragon_hand_ev,
+        on_play=lambda eng, pid, u, tid, mode, enh: eng.summon_token(pid, 90041120, 1),
+    ))
+
 
 # Register all scripts on module import
 _register_portalcraft()
 _register_swordcraft()
 _register_universal_mechanics()
+
+from byd_sim.auto_scripts import register_auto_scripts as _register_auto_scripts
+AUTO_SCRIPT_STATS = _register_auto_scripts()
 
 
 # =========================================================================
@@ -665,10 +784,31 @@ SWORD_MIDRANGE_DECK: list[int] = (
     [10123140] * 1    # 煌刃勇者·阿玛利亚 (8c)
 )
 
+HAVEN_AMULET_DECK: list[int] = (
+    [10062210] * 3 +  # 羽翼石像 (1c 护符)
+    [10761210] * 3 +  # 阳光耳饰 (1c 护符)
+    [10061120] * 3 +  # 纯洁白狐 (2c 守护)
+    [10661210] * 3 +  # 污浊的圣水 (2c 护符)
+    [10662210] * 3 +  # 救赎的圣典 (2c 护符)
+    [10762110] * 3 +  # 神圣策划人 (2c)
+    [10861110] * 2 +  # 图书室的魔女·莉莉尤姆 (2c)
+    [10961210] * 3 +  # 咆哮圣堂 (2c 护符)
+    [10563210] * 2 +  # 坚固的雾卷花 (3c 护符)
+    [10863110] * 2 +  # 圣洁驱魔人·珂蕾特 (3c)
+    [10962120] * 2 +  # 奇迹独角兔 (3c 疾驰)
+    [10062110] * 2 +  # 铁拳神父 (4c)
+    [10664110] * 2 +  # 崇高的憎恶·康蒂玛 (4c)
+    [10861130] * 2 +  # 亡灵猎人·格兰特 (5c)
+    [10964110] * 2 +  # 神纹的罪人·艾尔拉德 (6c)
+    [10764110] * 2 +  # 裁神的安纳提玛·罗德欧 (8c)
+    [10664120] * 1    # 古旧天书·莲妥丝 (9c)
+)
+
 assert len(PORTAL_PUPPET_ARTIFACT_DECK) == 40
 assert len(SWORD_MIDRANGE_DECK) == 40
+assert len(HAVEN_AMULET_DECK) == 40
 
-PRESET_DECKS = {
+PRESET_DECKS: dict[str, dict[str, Any]] = {
     "portal_puppet_artifact": {
         "id": "portal_puppet_artifact",
         "name": "超越者 · 人偶造物",
@@ -681,4 +821,50 @@ PRESET_DECKS = {
         "craft": Craft.SWORD,
         "cards": SWORD_MIDRANGE_DECK,
     },
+    "haven_amulet_control": {
+        "id": "haven_amulet_control",
+        "name": "主教 · 圣堂护符",
+        "craft": Craft.HAVEN,
+        "cards": HAVEN_AMULET_DECK,
+    },
 }
+
+_QR_FIXTURE_MAP: dict[str, tuple[str, str]] = {
+    "international_qr_forest_20260728": ("qr_forest", "精灵 · 国际服比赛构筑"),
+    "international_qr_sword_20260728": ("qr_sword", "皇家护卫 · 国际服比赛构筑"),
+    "international_qr_runecraft_20260728": ("qr_rune", "巫师 · 国际服比赛构筑"),
+    "international_qr_dragon_20260728": ("qr_dragon", "龙族 · 国际服比赛构筑"),
+    "international_qr_nightmare_20260728": ("qr_abyss", "梦魇 · 国际服比赛构筑"),
+    "international_qr_portal_lishenna_20260728": ("qr_portal_lishenna", "超越者 · 破坏里榭娜"),
+    "international_qr_portal_myuu_20260728": ("qr_portal_myuu", "超越者 · 造物巴力"),
+}
+
+
+def _load_swb_fixture_presets() -> None:
+    import json
+    from pathlib import Path
+
+    fp = Path(__file__).resolve().parent.parent / "vendor" / "swb-core" / "data" / "decks" / "fixtures.json"
+    if not fp.is_file():
+        return
+    try:
+        rows = json.loads(fp.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    for row in rows:
+        raw_name = str(row.get("name") or "")
+        meta = _QR_FIXTURE_MAP.get(raw_name)
+        cards = [int(x) for x in (row.get("card_ids") or [])]
+        cls_id = int(row.get("class_id") or 0)
+        if not meta or len(cards) != 40 or cls_id not in Craft._value2member_map_:
+            continue
+        pid, cname = meta
+        PRESET_DECKS[pid] = {
+            "id": pid,
+            "name": cname,
+            "craft": Craft(cls_id),
+            "cards": cards,
+        }
+
+
+_load_swb_fixture_presets()

@@ -323,6 +323,7 @@ class CardData:
     reprint_group_id: int = 0
     lang: str = "chs"
     localized_tribes: tuple[str, ...] = ()
+    questions: tuple[dict[str, str], ...] = ()
 
     @property
     def craft_cn(self) -> str:
@@ -669,6 +670,7 @@ class CardRepository:
                             skill_text=s_clean,
                             raw_skill_text=sraw.get("skill_text") or "",
                             is_token=True,
+                            in_official_pool=True,
                             lang=norm_lang,
                         )
 
@@ -747,6 +749,14 @@ class CardRepository:
                     reprint_group_id=reprint_gid,
                     lang=norm_lang,
                     localized_tribes=loc_tribes,
+                    questions=tuple(
+                        {
+                            "question": str(q.get("question") or ""),
+                            "answer": str(q.get("answer") or ""),
+                        }
+                        for q in (common.get("questions") or [])
+                        if isinstance(q, dict)
+                    ),
                 )
 
         return cls(
@@ -764,6 +774,42 @@ class CardRepository:
 
     def maybe_get(self, base_id: int) -> Optional[CardData]:
         return self._cards.get(base_id)
+
+    def resolve_card_by_name(
+        self,
+        name: str,
+        *,
+        context_card: Optional[CardData] = None,
+    ) -> Optional[CardData]:
+        """Resolve a quoted 『CardName』 using official related/specific links first, then exact pool lookup."""
+        target = (name or "").strip()
+        if not target:
+            return None
+
+        if context_card is not None:
+            for ref_id in (*context_card.related_ids, *context_card.specific_effect_ids):
+                ref = self._cards.get(ref_id)
+                if ref is not None and (
+                    ref.name == target
+                    or ref.name.endswith("：" + target)
+                    or ref.name.endswith(": " + target)
+                ):
+                    return ref
+            if context_card.name == target:
+                return context_card
+
+        matches = [c for c in self._cards.values() if c.name == target]
+        if not matches:
+            return None
+        matches.sort(
+            key=lambda c: (
+                0 if c.in_official_pool else 1,
+                0 if (context_card is not None and c.craft == context_card.craft) else 1,
+                0 if c.is_token else 1,
+                c.base_id,
+            )
+        )
+        return matches[0]
 
     def all_cards(self) -> list[CardData]:
         return list(self._cards.values())

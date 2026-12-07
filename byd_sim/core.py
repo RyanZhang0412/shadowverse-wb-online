@@ -92,14 +92,112 @@ class Phase(str, Enum):
     GAME_OVER = "GAME_OVER"
 
 
+class GameEvent(str, Enum):
+    TURN_START = "TURN_START"
+    TURN_END = "TURN_END"
+    UNIT_ENTER = "UNIT_ENTER"
+    UNIT_DESTROYED = "UNIT_DESTROYED"
+    UNIT_BANISHED = "UNIT_BANISHED"
+    UNIT_LEAVE_PLAY = "UNIT_LEAVE_PLAY"
+    CARD_PLAYED = "CARD_PLAYED"
+    ALLY_EVOLVED = "ALLY_EVOLVED"
+    CARD_DRAWN = "CARD_DRAWN"
+    CARD_DISCARDED = "CARD_DISCARDED"
+    LEADER_HEALED = "LEADER_HEALED"
+    UNIT_DAMAGED_SURVIVED = "UNIT_DAMAGED_SURVIVED"
+    AMULET_ENGAGED = "AMULET_ENGAGED"
+    EARTH_RITE_USED = "EARTH_RITE_USED"
+
+
+@dataclass(frozen=True)
+class TargetSpec:
+    """Declarative target selector for play, evolve, super-evolve, and engage abilities."""
+    zone: str = "none"                      # "none" | "board" | "hand"
+    side: str = "enemy"                     # "enemy" | "ally" | "any"
+    card_types: tuple[CardType, ...] = (CardType.FOLLOWER,)
+    include_leader: bool = False
+    count: int = 1
+    mandatory: Optional[bool] = None        # None -> mandatory for spells/any_enemy, optional if 0 valid for follower/evo
+    exclude_self: bool = False
+    max_atk: Optional[int] = None
+    min_atk: Optional[int] = None
+    max_cost: Optional[int] = None
+    tribe_id: Optional[int] = None
+    require_unevolved: bool = False
+    custom_filter: Optional[Callable[["BydEngine", int, "CardInstance"], bool]] = None
+
+    def label(self) -> str:
+        if self.zone == "none":
+            return "none"
+        if self.zone == "hand":
+            return "hand_card"
+        if self.side == "enemy" and self.card_types == (CardType.FOLLOWER,):
+            if self.include_leader:
+                return "any_enemy"
+            if self.count == 2:
+                return "enemy_follower_2"
+            if self.max_atk is None and self.min_atk is None and self.max_cost is None and self.tribe_id is None and self.custom_filter is None:
+                return "enemy_follower"
+        if self.side == "ally" and self.card_types == (CardType.FOLLOWER,) and not self.exclude_self:
+            if self.max_atk is None and self.min_atk is None and self.max_cost is None and self.tribe_id is None and self.custom_filter is None and not self.require_unevolved:
+                return "ally_follower"
+        return "custom"
+
+
+def normalize_target_spec(raw: str | TargetSpec | None, *, context: str = "play") -> TargetSpec:
+    if isinstance(raw, TargetSpec):
+        return raw
+    s = (raw or "none").strip()
+    if s == "none":
+        return TargetSpec(zone="none")
+    if s == "enemy_follower":
+        return TargetSpec(
+            zone="board",
+            side="enemy",
+            card_types=(CardType.FOLLOWER,),
+            mandatory=(True if context == "engage" else None),
+        )
+    if s == "ally_follower":
+        return TargetSpec(
+            zone="board",
+            side="ally",
+            card_types=(CardType.FOLLOWER,),
+            mandatory=(True if context == "engage" else None),
+        )
+    if s == "any_enemy":
+        return TargetSpec(
+            zone="board",
+            side="enemy",
+            card_types=(CardType.FOLLOWER,),
+            include_leader=True,
+            mandatory=True,
+        )
+    if s == "enemy_follower_2":
+        return TargetSpec(
+            zone="board",
+            side="enemy",
+            card_types=(CardType.FOLLOWER,),
+            count=2,
+            mandatory=None,
+        )
+    raise ValueError(f"Unsupported target spec: {raw!r}")
+
+
+def serialize_target_spec(raw: str | TargetSpec | None) -> str:
+    if isinstance(raw, TargetSpec):
+        return raw.label()
+    return str(raw or "none")
+
+
 class ActionType(str, Enum):
     MULLIGAN = "MULLIGAN"          # indices: tuple[int, ...] of hand cards to swap
-    PLAY_CARD = "PLAY_CARD"        # hand_index, target_id?, mode_index?
+    PLAY_CARD = "PLAY_CARD"        # hand_index, target_id?, mode_index?, mode_id?
     ATTACK = "ATTACK"              # source_id, target_id (-1 leader or instance_id)
     EVOLVE = "EVOLVE"              # source_id, target_id?, target_id_2?
     SUPER_EVOLVE = "SUPER_EVOLVE"  # source_id, target_id?, target_id_2?
     FUSE = "FUSE"                  # hand_index (host), indices (materials)
     ENGAGE = "ENGAGE"              # source_id (amulet on board), target_id?
+    CHOOSE = "CHOOSE"              # option_id (swb_core multi-step AWAITING_CHOICE)
     USE_BONUS_PP = "USE_BONUS_PP"
     END_TURN = "END_TURN"
 
@@ -112,7 +210,10 @@ class Action:
     source_id: Optional[int] = None
     target_id: Optional[int] = None      # follower instance_id, or -1 enemy leader, -2 ally leader
     target_id_2: Optional[int] = None    # for 2-target effects (e.g. Super-Evolve Sylvia)
+    hand_target_index: Optional[int] = None  # selected hand card index for hand-targeted abilities
     mode_index: Optional[int] = None
+    mode_id: Optional[str] = None
+    option_id: Optional[str] = None
     indices: tuple[int, ...] = ()        # mulligan swap indices or fusion material hand indices
 
     def to_dict(self) -> dict[str, Any]:
@@ -123,12 +224,18 @@ class Action:
             "source_id": self.source_id,
             "target_id": self.target_id,
             "target_id_2": self.target_id_2,
+            "hand_target_index": self.hand_target_index,
             "mode_index": self.mode_index,
+            "mode_id": self.mode_id,
+            "option_id": self.option_id,
             "indices": list(self.indices),
         }
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Action":
+        raw_hti = d.get("hand_target_index")
+        raw_mid = d.get("mode_id")
+        raw_oid = d.get("option_id")
         return cls(
             action_type=ActionType(d["action_type"]),
             player=int(d["player"]),
@@ -136,7 +243,10 @@ class Action:
             source_id=d.get("source_id"),
             target_id=d.get("target_id"),
             target_id_2=d.get("target_id_2"),
+            hand_target_index=int(raw_hti) if raw_hti is not None else None,
             mode_index=d.get("mode_index"),
+            mode_id=str(raw_mid) if raw_mid is not None else None,
+            option_id=str(raw_oid) if raw_oid is not None else None,
             indices=tuple(int(i) for i in (d.get("indices") or ())),
         )
 
@@ -173,13 +283,21 @@ class CardInstance:
     damage_taken_cap: Optional[int] = None  # 受伤固定上限（晚于增减修正结算）
     destroy_at_opp_turn_end: bool = False
     cant_play: bool = False
+    cant_attack: bool = False
+    temp_cant_attack_until_opp_end: bool = False
+    cant_attack_leader: bool = False
+    stun_turns: int = 0
+    temp_cost_delta: int = 0
+    spellboost_x: int = 0
     extra_last_words_face_dmg: int = 0
     triggered_once_turn: int = -1
+    attached_effects: list[dict[str, Any]] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_data(cls, instance_id: int, data: CardData, owner: int) -> "CardInstance":
         kw = _default_keywords_for_card(data)
+        passives = _default_passives_for_card(data)
         init_stack = 1 if (kw & (Keyword.EARTH_SIGIL | Keyword.EVIDENCE)) else 0
         return cls(
             instance_id=instance_id,
@@ -197,13 +315,17 @@ class CardInstance:
             keywords=kw,
             countdown=data.chant_count,
             stack_count=init_stack,
-            cant_play=("无法使用" in data.skill_text),
-            destroy_at_opp_turn_end=("对手的回合结束时，破坏本卡牌" in data.skill_text),
+            max_attacks_per_turn=passives["max_attacks_per_turn"],
+            cant_play=passives["cant_play"],
+            cant_attack=passives["cant_attack"],
+            cant_attack_leader=passives["cant_attack_leader"],
+            destroy_at_opp_turn_end=passives["destroy_at_opp_turn_end"],
         )
 
     def transform_into(self, data: CardData) -> None:
         """Official BYD Transform: resets damage, buffs, attack/engage state; can attack next turn."""
         kw = _default_keywords_for_card(data)
+        passives = _default_passives_for_card(data)
         self.base_id = data.base_id
         self.name = data.name
         self.card_type = data.card_type
@@ -221,7 +343,7 @@ class CardInstance:
         self.super_evolved = False
         self.summoned_this_turn = True
         self.attacks_made_this_turn = 0
-        self.max_attacks_per_turn = 1
+        self.max_attacks_per_turn = passives["max_attacks_per_turn"]
         self.engaged_this_turn = False
         self.temp_atk_buff = 0
         self.fused_this_turn = False
@@ -230,10 +352,17 @@ class CardInstance:
         self.evo_while_in_hand = 0
         self.damage_taken_delta = 0
         self.damage_taken_cap = None
-        self.cant_play = ("无法使用" in data.skill_text)
-        self.destroy_at_opp_turn_end = ("对手的回合结束时，破坏本卡牌" in data.skill_text)
+        self.cant_play = passives["cant_play"]
+        self.cant_attack = passives["cant_attack"]
+        self.temp_cant_attack_until_opp_end = False
+        self.cant_attack_leader = passives["cant_attack_leader"]
+        self.stun_turns = 0
+        self.temp_cost_delta = 0
+        self.spellboost_x = 0
+        self.destroy_at_opp_turn_end = passives["destroy_at_opp_turn_end"]
         self.extra_last_words_face_dmg = 0
         self.triggered_once_turn = -1
+        self.attached_effects = []
         self.extra.clear()
 
     def add_tribe(self, tribe_id: int) -> None:
@@ -249,9 +378,10 @@ class CardInstance:
     def can_attack_follower(self) -> bool:
         if self.card_type != CardType.FOLLOWER:
             return False
+        if self.cant_attack or self.temp_cant_attack_until_opp_end or self.stun_turns > 0:
+            return False
         if self.attacks_made_this_turn >= self.max_attacks_per_turn:
             return False
-        # Note: Even 0-ATK Bane follower CAN attack in Shadowverse? Actually in SV 0-ATK cannot attack.
         if self.atk <= 0:
             return False
         if not self.summoned_this_turn:
@@ -260,6 +390,8 @@ class CardInstance:
 
     def can_attack_leader(self) -> bool:
         if self.card_type != CardType.FOLLOWER:
+            return False
+        if self.cant_attack or self.temp_cant_attack_until_opp_end or self.cant_attack_leader or self.stun_turns > 0:
             return False
         if self.atk <= 0 or self.attacks_made_this_turn >= self.max_attacks_per_turn:
             return False
@@ -298,25 +430,64 @@ class CardInstance:
             "can_attack_follower": self.can_attack_follower(),
             "can_attack_leader": self.can_attack_leader(),
             "cant_play": self.cant_play,
+            "cant_attack": bool(self.cant_attack or self.temp_cant_attack_until_opp_end or self.stun_turns > 0),
             "fused_this_turn": self.fused_this_turn,
             "fused_ids": list(self.fused_ids),
             "spellboost_count": self.spellboost_count,
+            "spellboost_x": self.spellboost_x,
             "evo_while_in_hand": self.evo_while_in_hand,
             "destroy_at_opp_turn_end": self.destroy_at_opp_turn_end,
+            "scripted": is_card_implemented(self.base_id, repo),
             "skill_text": cd.skill_text if cd else "",
             "image_url": cd.image_url if cd else "",
         }
 
 
-def _default_keywords_for_card(data: CardData) -> Keyword:
-    """Extract passive static keywords explicitly declared on the card's base body."""
-    kw = Keyword.NONE
+_PASSIVE_MULTI_ATK_RE = re.compile(r"^1回合可以攻击(\d+)次。$")
+
+
+def _static_body_lines(data: CardData) -> list[str]:
+    """Return clean standalone lines from the card's non-evolve/non-super-evolve body."""
     raw = data.raw_skill_text or ""
     body = re.sub(r"<ev>.*?</ev>", "", raw, flags=re.S)
     body = re.sub(r"<sev>.*?</sev>", "", body, flags=re.S)
     body = body.replace("<hr>", "\n")
+    out: list[str] = []
     for line in body.split("\n"):
         clean = re.sub(r"<[^>]+>", "", line).strip()
+        if clean:
+            out.append(clean)
+    return out
+
+
+def _default_passives_for_card(data: CardData) -> dict[str, Any]:
+    res: dict[str, Any] = {
+        "cant_play": False,
+        "cant_attack": False,
+        "cant_attack_leader": False,
+        "destroy_at_opp_turn_end": False,
+        "max_attacks_per_turn": 1,
+    }
+    for clean in _static_body_lines(data):
+        if clean in ("无法使用", "无法使用。"):
+            res["cant_play"] = True
+        elif clean in ("无法攻击随从或主战者", "无法攻击随从或主战者。"):
+            res["cant_attack"] = True
+        elif clean in ("无法攻击主战者", "无法攻击主战者。"):
+            res["cant_attack_leader"] = True
+        elif clean in ("对手的回合结束时，破坏本卡牌", "对手的回合结束时，破坏本卡牌。"):
+            res["destroy_at_opp_turn_end"] = True
+        else:
+            m = _PASSIVE_MULTI_ATK_RE.match(clean)
+            if m:
+                res["max_attacks_per_turn"] = max(res["max_attacks_per_turn"], int(m.group(1)))
+    return res
+
+
+def _default_keywords_for_card(data: CardData) -> Keyword:
+    """Extract passive static keywords explicitly declared on the card's base body."""
+    kw = Keyword.NONE
+    for clean in _static_body_lines(data):
         if clean == "【守护】":
             kw |= Keyword.WARD
         elif clean == "【疾驰】":
@@ -339,9 +510,73 @@ def _default_keywords_for_card(data: CardData) -> Keyword:
             kw |= (Keyword.EARTH_SIGIL | Keyword.CANT_BE_DESTROYED_BY_EFFECTS | Keyword.CANT_BE_TARGETED_BY_OPPONENT)
         elif clean == "【证据】":
             kw |= (Keyword.EVIDENCE | Keyword.CANT_BE_TARGETED_BY_OPPONENT)
+        elif clean in ("不会被能力破坏", "不会被能力破坏。"):
+            kw |= Keyword.CANT_BE_DESTROYED_BY_EFFECTS
+        elif clean in ("不会被对手的能力选择", "不会被对手的能力选择。"):
+            kw |= Keyword.CANT_BE_TARGETED_BY_OPPONENT
         elif "对手能力只能选择本卡牌" in clean:
             kw |= Keyword.LURE_ONLY
     return kw
+
+
+STATIC_ONLY_LINES = frozenset({
+    "",
+    "────────",
+    "【守护】",
+    "【疾驰】",
+    "【突进】",
+    "【毁灭】",
+    "【潜行】",
+    "【虹吸】",
+    "【屏障】",
+    "【灵气】",
+    "【威慑】",
+    "【土之印】",
+    "【证据】",
+    "不会被能力破坏",
+    "不会被能力破坏。",
+    "不会被对手的能力选择",
+    "不会被对手的能力选择。",
+    "无法攻击随从或主战者",
+    "无法攻击随从或主战者。",
+    "无法攻击主战者",
+    "无法攻击主战者。",
+    "对手的回合结束时，破坏本卡牌",
+    "对手的回合结束时，破坏本卡牌。",
+    "对手能力只能选择本卡牌。",
+})
+_STATIC_CHANT_LINE_RE = re.compile(r"^【吟唱_\d+】$")
+
+
+def is_vanilla_or_static_only(cd: CardData) -> bool:
+    """True only when every declared line of text is natively enforced by static keywords/passives."""
+    if cd.specific_effects:
+        return False
+    if cd.card_type in (CardType.CREST, CardType.FAITH):
+        return False
+    for text in (cd.skill_text or "", cd.evo_skill_text or ""):
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if (
+                line in STATIC_ONLY_LINES
+                or _STATIC_CHANT_LINE_RE.match(line)
+                or _PASSIVE_MULTI_ATK_RE.match(line)
+            ):
+                continue
+            return False
+    return True
+
+
+def is_card_implemented(base_id: int, repo: Optional[CardRepository] = None) -> bool:
+    """Return True if card behavior is completely implemented (explicit script or pure static/vanilla)."""
+    if base_id in CARD_SCRIPTS or base_id in CREST_SCRIPTS or base_id in FAITH_SCRIPTS:
+        return True
+    if repo is None:
+        return False
+    cd = repo.maybe_get(base_id)
+    if cd is None:
+        return False
+    return is_vanilla_or_static_only(cd)
 
 
 def compute_damage(
@@ -398,8 +633,10 @@ class CrestInstance:
 
 @dataclass
 class CrestScript:
+    on_owner_turn_start: Optional[Callable[["BydEngine", int, CrestInstance], None]] = None
     on_owner_turn_end: Optional[Callable[["BydEngine", int, CrestInstance], None]] = None
     on_expire: Optional[Callable[["BydEngine", int, CrestInstance], None]] = None
+    on_event: Optional[Callable[["BydEngine", int, CrestInstance, GameEvent, dict[str, Any]], None]] = None
 
 
 CREST_SCRIPTS: dict[int, CrestScript] = {}
@@ -442,6 +679,7 @@ class FaithScript:
     on_ally_evolve: Optional[Callable[["BydEngine", int, FaithInstance, CardInstance], None]] = None
     on_enhance_play: Optional[Callable[["BydEngine", int, FaithInstance, CardInstance], None]] = None
     on_ally_enter: Optional[Callable[["BydEngine", int, FaithInstance, CardInstance], None]] = None
+    on_event: Optional[Callable[["BydEngine", int, FaithInstance, GameEvent, dict[str, Any]], None]] = None
 
 
 FAITH_SCRIPTS: dict[int, FaithScript] = {}
@@ -567,24 +805,77 @@ class GameState:
 # Card Script Hook Interface
 # ---------------------------------------------------------------------------
 
+AttachedHandlerFn = Callable[["BydEngine", CardInstance, GameEvent, dict[str, Any], dict[str, Any]], None]
+ATTACHED_EFFECT_HANDLERS: dict[str, AttachedHandlerFn] = {}
+
+
+def register_attached_handler(name: str, fn: AttachedHandlerFn) -> None:
+    """Register a deepcopy-safe attached effect handler referenced by string name on CardInstance."""
+    ATTACHED_EFFECT_HANDLERS[name] = fn
+
+
+def _att_lw_draw(eng: "BydEngine", unit: CardInstance, event: GameEvent, ctx: dict[str, Any], params: dict[str, Any]) -> None:
+    if event == GameEvent.UNIT_DESTROYED and getattr(ctx.get("destroyed"), "instance_id", None) == unit.instance_id:
+        eng.draw_card(unit.owner, int(params.get("count", 1)))
+
+
+def _att_lw_heal(eng: "BydEngine", unit: CardInstance, event: GameEvent, ctx: dict[str, Any], params: dict[str, Any]) -> None:
+    if event == GameEvent.UNIT_DESTROYED and getattr(ctx.get("destroyed"), "instance_id", None) == unit.instance_id:
+        eng.heal_leader(unit.owner, int(params.get("amount", 1)))
+
+
+def _att_lw_dmg_leader(eng: "BydEngine", unit: CardInstance, event: GameEvent, ctx: dict[str, Any], params: dict[str, Any]) -> None:
+    if event == GameEvent.UNIT_DESTROYED and getattr(ctx.get("destroyed"), "instance_id", None) == unit.instance_id:
+        eng.damage_leader(1 - unit.owner, int(params.get("amount", 1)), reason=f"『{unit.name}』谢幕曲")
+
+
+def _att_lw_summon(eng: "BydEngine", unit: CardInstance, event: GameEvent, ctx: dict[str, Any], params: dict[str, Any]) -> None:
+    if event == GameEvent.UNIT_DESTROYED and getattr(ctx.get("destroyed"), "instance_id", None) == unit.instance_id:
+        eng.summon_token(unit.owner, int(params["base_id"]), int(params.get("count", 1)))
+
+
+def _att_turn_end_destroy_self(eng: "BydEngine", unit: CardInstance, event: GameEvent, ctx: dict[str, Any], params: dict[str, Any]) -> None:
+    if event == GameEvent.TURN_END and ctx.get("turn_pid") == params.get("turn_pid", unit.owner):
+        eng.destroy_card(unit, reason="回合结束自毁", resolve_now=False)
+
+
+def _att_turn_end_banish_self(eng: "BydEngine", unit: CardInstance, event: GameEvent, ctx: dict[str, Any], params: dict[str, Any]) -> None:
+    if event == GameEvent.TURN_END and ctx.get("turn_pid") == params.get("turn_pid", unit.owner):
+        eng.banish_card(unit, from_zone="board", reason="回合结束消失")
+
+
+register_attached_handler("last_words_draw", _att_lw_draw)
+register_attached_handler("last_words_heal_leader", _att_lw_heal)
+register_attached_handler("last_words_damage_enemy_leader", _att_lw_dmg_leader)
+register_attached_handler("last_words_summon", _att_lw_summon)
+register_attached_handler("turn_end_destroy_self", _att_turn_end_destroy_self)
+register_attached_handler("turn_end_banish_self", _att_turn_end_banish_self)
+
+
 @dataclass
 class CardScript:
     """Declarative metadata + Python hooks for one card's rules."""
     enhance_cost: Optional[int] = None
     enhance_costs: tuple[int, ...] = ()  # Multi-tier Enhance (e.g. (6, 9))
     # Accelerate: tuple of (cost, target_spec)
-    accelerate_options: tuple[tuple[int, str], ...] = ()
+    accelerate_options: tuple[tuple[int, str | TargetSpec], ...] = ()
     # Crystallize: tuple of (cost, countdown, target_spec)
-    crystallize_options: tuple[tuple[int, int, str], ...] = ()
+    crystallize_options: tuple[tuple[int, int, str | TargetSpec], ...] = ()
     modes: tuple[str, ...] = ()
-    play_target: str = "none"
-    evolve_target: str = "none"
-    super_evolve_target: str = "none"
+    play_target: str | TargetSpec = "none"
+    evolve_target: str | TargetSpec = "none"
+    super_evolve_target: str | TargetSpec = "none"
     engage_cost: int = 0
-    engage_target: str = "none"
+    engage_target: str | TargetSpec = "none"
+    # Optional separated hooks when card is currently in Crystallize Amulet form
+    crystallize_on_last_words: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
+    crystallize_engage_cost: int = 0
+    crystallize_engage_target: str | TargetSpec = "none"
+    crystallize_on_engage: Optional[Callable[["BydEngine", int, CardInstance, Optional[int]], None]] = None
     can_play_fn: Optional[Callable[["BydEngine", int, CardInstance], bool]] = None
     can_engage_fn: Optional[Callable[["BydEngine", int, CardInstance], bool]] = None
     highlight_yellow_fn: Optional[Callable[["BydEngine", int, CardInstance], bool]] = None
+    cost_delta_fn: Optional[Callable[["BydEngine", int, CardInstance], int]] = None
     on_play: Optional[Callable[["BydEngine", int, CardInstance, Optional[int], Optional[int], bool], None]] = None
     on_accelerate: Optional[Callable[["BydEngine", int, CardInstance, Optional[int], int], None]] = None
     on_crystallize: Optional[Callable[["BydEngine", int, CardInstance, Optional[int], int], None]] = None
@@ -595,9 +886,15 @@ class CardScript:
     on_clash: Optional[Callable[["BydEngine", int, CardInstance, CardInstance], None]] = None
     on_last_words: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
     on_leave_play: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
+    on_banish: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
+    on_discard: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
     on_ally_enter: Optional[Callable[["BydEngine", int, CardInstance, CardInstance], None]] = None
+    on_owner_turn_start: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
     on_owner_turn_end: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
+    on_opp_turn_end: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
     on_spellboost: Optional[Callable[["BydEngine", int, CardInstance], None]] = None
+    on_event: Optional[Callable[["BydEngine", int, CardInstance, GameEvent, dict[str, Any]], None]] = None
+    in_hand_on_event: Optional[Callable[["BydEngine", int, CardInstance, GameEvent, dict[str, Any]], None]] = None
     fusion_validator: Optional[Callable[["BydEngine", int, CardInstance, list[CardInstance]], bool]] = None
     fusion_apply: Optional[Callable[["BydEngine", int, CardInstance, list[CardInstance]], None]] = None
     invocation_timing: str = ""  # "turn_start" | "turn_end" | "on_ally_evolve"
@@ -628,6 +925,9 @@ def get_script(base_id: int) -> CardScript:
 class BydEngine:
     """Deterministic Shadowverse: Worlds Beyond rules engine."""
 
+    last_enhance_tier: int = 0
+    last_action: Optional[Action] = None
+
     def __init__(
         self,
         deck0: list[int],
@@ -646,6 +946,7 @@ class BydEngine:
         self.repo = repo or CardRepository.default()
         self.rng = random.Random(seed if seed is not None else random.randint(1, 10**9))
         self.last_enhance_tier: int = 0
+        self.last_action: Optional[Action] = None
         self.state = GameState(
             phase=Phase.MULLIGAN,
             active_player=0,
@@ -693,7 +994,8 @@ class BydEngine:
         dup = object.__new__(BydEngine)
         dup.repo = self.repo
         dup.rng = copy.deepcopy(self.rng)
-        dup.last_enhance_tier = self.last_enhance_tier
+        dup.last_enhance_tier = getattr(self, "last_enhance_tier", 0)
+        dup.last_action = getattr(self, "last_action", None)
         dup.state = copy.deepcopy(self.state)
         return dup
 
@@ -736,6 +1038,124 @@ class BydEngine:
     def is_ssba_ready(self, pid: int, card: CardInstance) -> bool:
         return self.sba_gauge(pid, card) >= 15
 
+    # ---- Event Bus, Attached Effects, Dynamic Cost & Deck Helpers ----
+
+    def attach_effect(self, unit: CardInstance, handler: str, **params: Any) -> None:
+        """Attach a deepcopy-safe named trigger effect to `unit`."""
+        unit.attached_effects.append({"handler": handler, "params": dict(params)})
+
+    def _run_attached_effects(
+        self,
+        unit: CardInstance,
+        event: GameEvent,
+        ctx: dict[str, Any],
+    ) -> None:
+        if not unit.attached_effects:
+            return
+        for spec in list(unit.attached_effects):
+            if self.state.phase == Phase.GAME_OVER:
+                return
+            fn = ATTACHED_EFFECT_HANDLERS.get(spec.get("handler", ""))
+            if fn is not None:
+                fn(self, unit, event, ctx, spec.get("params") or {})
+
+    def _dispatch_event(self, event: GameEvent, **ctx: Any) -> None:
+        """Broadcast `event` in official order: active player -> opponent; Faith -> Crest -> Board -> Hand."""
+        if self.state.phase == Phase.GAME_OVER:
+            return
+        for pid in (self.state.active_player, 1 - self.state.active_player):
+            if self.state.phase == Phase.GAME_OVER:
+                return
+            p = self.player(pid)
+            for ft in list(p.faiths):
+                if self.state.phase == Phase.GAME_OVER:
+                    return
+                fsc = get_faith_script(ft.base_id)
+                if fsc.on_event:
+                    fsc.on_event(self, pid, ft, event, ctx)
+            for cr in list(p.crests):
+                if self.state.phase == Phase.GAME_OVER:
+                    return
+                csc = get_crest_script(cr.base_id)
+                if csc.on_event:
+                    csc.on_event(self, pid, cr, event, ctx)
+            for unit in list(p.board):
+                if self.state.phase == Phase.GAME_OVER:
+                    return
+                if p.find_board(unit.instance_id) is None:
+                    continue
+                sc = get_script(unit.base_id)
+                if sc.on_event:
+                    sc.on_event(self, pid, unit, event, ctx)
+                if event != GameEvent.UNIT_DESTROYED and p.find_board(unit.instance_id) is not None:
+                    self._run_attached_effects(unit, event, ctx)
+            for h in list(p.hand):
+                if self.state.phase == Phase.GAME_OVER:
+                    return
+                if not any(x.instance_id == h.instance_id for x in p.hand):
+                    continue
+                sc = get_script(h.base_id)
+                if sc.in_hand_on_event:
+                    sc.in_hand_on_event(self, pid, h, event, ctx)
+
+    def effective_card_cost(self, pid: int, card: CardInstance) -> int:
+        sc = get_script(card.base_id)
+        dyn = sc.cost_delta_fn(self, pid, card) if sc.cost_delta_fn else 0
+        return max(0, card.cost + dyn)
+
+    def modify_card_cost(self, card: CardInstance, delta: int, *, temporary: bool = False) -> None:
+        new_cost = max(0, card.cost + delta)
+        actual_delta = new_cost - card.cost
+        card.cost = new_cost
+        if temporary:
+            card.temp_cost_delta += actual_delta
+
+    def spellboost_hand(self, pid: int, times: int = 1) -> None:
+        for _ in range(max(0, times)):
+            self._trigger_spellboost_hand(pid)
+
+    def recover_pp(self, pid: int, amount: Optional[int] = None) -> int:
+        """Recover PP up to current max_pp (official ruling: never recovers Bonus PP above max_pp)."""
+        p = self.player(pid)
+        before = p.pp
+        if amount is None:
+            if p.pp < p.max_pp:
+                p.pp = p.max_pp
+        elif amount > 0 and p.pp < p.max_pp:
+            p.pp = min(p.max_pp, p.pp + amount)
+        gained = p.pp - before
+        if gained > 0:
+            self._log("PP", f"{p.name}回复了 {gained} 点 PP（当前 {p.pp}/{p.max_pp}）")
+        return gained
+
+    def ramp_max_pp(self, pid: int, amount: int = 1, *, recover: bool = False) -> int:
+        p = self.player(pid)
+        before = p.max_pp
+        p.max_pp = min(MAX_PP, p.max_pp + max(0, amount))
+        gained = p.max_pp - before
+        if recover and gained > 0:
+            p.pp = min(MAX_PP, p.pp + gained)
+        if gained > 0:
+            self._log("PP", f"{p.name}的能量点最大值 +{gained}（当前上限 {p.max_pp}）")
+        return gained
+
+    def set_unit_stats(self, unit: CardInstance, *, atk: Optional[int] = None, life: Optional[int] = None) -> None:
+        """Set follower ATK and/or max/current life to exact values (distinct from +/- buff)."""
+        if atk is not None:
+            unit.atk = max(0, atk)
+        if life is not None:
+            v = max(0, life)
+            unit.max_life = v
+            unit.life = v
+        self._log("BUFF", f"『{unit.name}』变为 {unit.atk}/{unit.life}")
+
+    def replace_deck(self, pid: int, base_ids: list[int], *, shuffle: bool = True) -> None:
+        p = self.player(pid)
+        p.deck = [self._make_instance(bid, pid) for bid in base_ids]
+        if shuffle:
+            self.rng.shuffle(p.deck)
+        self._log("EFFECT", f"{p.name}的牌组被替换为新的 {len(p.deck)} 张卡牌")
+
     # ---- Draw, Hand, Discard, Victory Card ----
 
     def set_victory_card(self, pid: int) -> None:
@@ -772,6 +1192,7 @@ class BydEngine:
             else:
                 p.hand.append(card)
                 drawn.append(card)
+                self._dispatch_event(GameEvent.CARD_DRAWN, card=card, owner_pid=pid)
         return drawn
 
     def add_to_hand(self, pid: int, base_id: int, count: int = 1) -> list[CardInstance]:
@@ -795,11 +1216,20 @@ class BydEngine:
         card = p.hand.pop(hand_index)
         p.cemetery.append(card.base_id)
         self._log("DISCARD", f"{p.name}舍弃了『{card.name}』（墓场 +1）")
+        sc = get_script(card.base_id)
+        if sc.on_discard:
+            sc.on_discard(self, pid, card)
+        self._dispatch_event(GameEvent.CARD_DISCARDED, card=card, owner_pid=pid)
+        self.resolve_deaths()
         return card
 
     # ---- Summon, Enter Board, Earth Sigil & Evidence Stacking ----
 
-    def _place_on_board(self, pid: int, inst: CardInstance) -> bool:
+    def _fire_enter_triggers(self, pid: int, entered: CardInstance) -> None:
+        self._fire_ally_enter(pid, entered)
+        self._dispatch_event(GameEvent.UNIT_ENTER, entered=entered, owner_pid=pid)
+
+    def _place_on_board(self, pid: int, inst: CardInstance, *, defer_enter_triggers: bool = False) -> bool:
         """Place a card onto board, handling Earth Sigil / Evidence banish-and-sum stacking."""
         p = self.player(pid)
         # Official stacking rule: if entering card is Earth Sigil (or Evidence),
@@ -823,7 +1253,8 @@ class BydEngine:
         p.board.append(inst)
         if inst.card_type == CardType.FOLLOWER:
             p.rally_count += 1
-        self._fire_ally_enter(pid, inst)
+        if not defer_enter_triggers:
+            self._fire_enter_triggers(pid, inst)
         return True
 
     def summon_token(self, pid: int, base_id: int, count: int = 1) -> list[CardInstance]:
@@ -891,6 +1322,8 @@ class BydEngine:
                     u.extra["_marked_destroy"] = True
                     u.extra["_force_destroy"] = True
         self._log("EARTH_RITE", f"{p.name}发动【土之秘术_{amount}】")
+        self.resolve_deaths()
+        self._dispatch_event(GameEvent.EARTH_RITE_USED, player_id=pid, amount=amount)
         self.resolve_deaths()
         return True
 
@@ -1108,14 +1541,20 @@ class BydEngine:
         return True
 
     def banish_card(self, unit: CardInstance, *, from_zone: str = "board", reason: str = "") -> bool:
-        """Official Banish (消失): removes without Cemetery & without Last Words; fires Leave Play on board."""
+        """Official Banish (消失): removes without Cemetery & without Last Words; fires Leave Play & Banish."""
         p = self.player(unit.owner)
         tag = f"（{reason}）" if reason else ""
         if from_zone == "board":
             if not any(u.instance_id == unit.instance_id for u in p.board):
                 return False
             p.board = [u for u in p.board if u.instance_id != unit.instance_id]
+            self._log("BANISH", f"『{unit.name}』消失了{tag}")
             self._fire_leave_play(unit)
+            sc = get_script(unit.base_id)
+            if sc.on_banish:
+                sc.on_banish(self, unit.owner, unit)
+            self._dispatch_event(GameEvent.UNIT_BANISHED, banished=unit, owner_pid=unit.owner, from_zone="board")
+            return True
         elif from_zone == "hand":
             before = len(p.hand)
             p.hand = [h for h in p.hand if h.instance_id != unit.instance_id]
@@ -1133,6 +1572,7 @@ class BydEngine:
         sc = get_script(unit.base_id)
         if sc.on_leave_play:
             sc.on_leave_play(self, unit.owner, unit)
+        self._dispatch_event(GameEvent.UNIT_LEAVE_PLAY, unit=unit, owner_pid=unit.owner)
 
     # ---- Heal, Leader Barrier, Damage, Destroy, Split Damage ----
 
@@ -1149,6 +1589,9 @@ class BydEngine:
         healed = p.life - before
         if healed > 0:
             self._log("HEAL", f"{p.name}主战者回复 {healed} 点生命（{before}→{p.life}）")
+        # Official ruling: healing a leader at full HP (0 actual life restored) STILL fires heal listeners!
+        self._dispatch_event(GameEvent.LEADER_HEALED, healed_pid=pid, amount=amount, healed=healed)
+        self.resolve_deaths()
         return healed
 
     def heal_follower(self, unit: CardInstance, amount: int) -> int:
@@ -1235,6 +1678,14 @@ class BydEngine:
             if not (unit.keywords & Keyword.CANT_BE_DESTROYED_BY_EFFECTS):
                 unit.extra["_marked_destroy"] = True
                 self._log("BANE", f"【毁灭】触发，『{unit.name}』被破坏")
+
+        if final > 0 and unit.life > 0 and not unit.extra.get("_marked_destroy"):
+            self._dispatch_event(
+                GameEvent.UNIT_DAMAGED_SURVIVED,
+                unit=unit,
+                damage=final,
+                source_unit=source_unit,
+            )
 
         if resolve_now:
             self.resolve_deaths()
@@ -1324,10 +1775,16 @@ class BydEngine:
             for unit in batch:
                 self._fire_leave_play(unit)
                 sc = get_script(unit.base_id)
-                if sc.on_last_words:
-                    sc.on_last_words(self, unit.owner, unit)
+                if unit.extra.get("_is_crystallize"):
+                    if sc.crystallize_on_last_words:
+                        sc.crystallize_on_last_words(self, unit.owner, unit)
+                else:
+                    if sc.on_last_words:
+                        sc.on_last_words(self, unit.owner, unit)
+                self._run_attached_effects(unit, GameEvent.UNIT_DESTROYED, {"destroyed": unit, "owner_pid": unit.owner})
                 if unit.extra_last_words_face_dmg > 0:
                     self.damage_leader(1 - unit.owner, unit.extra_last_words_face_dmg, reason=f"『{unit.name}』谢幕曲")
+                self._dispatch_event(GameEvent.UNIT_DESTROYED, destroyed=unit, owner_pid=unit.owner)
             if self.state.phase == Phase.GAME_OVER:
                 break
         return dead_all
@@ -1460,6 +1917,27 @@ class BydEngine:
                 csc.on_expire(self, pid, cr)
         self.resolve_deaths()
 
+        # Owner turn-start board, crest, and event triggers
+        for u in list(p.board):
+            if self.state.phase == Phase.GAME_OVER:
+                return
+            if p.find_board(u.instance_id) is None:
+                continue
+            sc = get_script(u.base_id)
+            if sc.on_owner_turn_start:
+                sc.on_owner_turn_start(self, pid, u)
+                self.resolve_deaths()
+        for cr in list(p.crests):
+            if self.state.phase == Phase.GAME_OVER:
+                return
+            csc = get_crest_script(cr.base_id)
+            if csc.on_owner_turn_start:
+                csc.on_owner_turn_start(self, pid, cr)
+                self.resolve_deaths()
+        if self.state.phase != Phase.GAME_OVER:
+            self._dispatch_event(GameEvent.TURN_START, turn_pid=pid)
+            self.resolve_deaths()
+
         # Turn-start Invocations
         if self.state.phase != Phase.GAME_OVER:
             self.trigger_invocations(pid, "turn_start")
@@ -1495,23 +1973,46 @@ class BydEngine:
                 if self.state.phase == Phase.GAME_OVER:
                     return
         for u in list(opp.board):
-            if u.destroy_at_opp_turn_end:
+            if self.state.phase == Phase.GAME_OVER:
+                return
+            if opp.find_board(u.instance_id) is None:
+                continue
+            sc_opp = get_script(u.base_id)
+            if sc_opp.on_opp_turn_end:
+                sc_opp.on_opp_turn_end(self, u.owner, u)
+            if u.destroy_at_opp_turn_end and opp.find_board(u.instance_id) is not None:
                 self.destroy_card(u, reason="对手回合结束自毁", resolve_now=False)
         self.resolve_deaths()
+
+        if self.state.phase != Phase.GAME_OVER:
+            self._dispatch_event(GameEvent.TURN_END, turn_pid=pid)
+            self.resolve_deaths()
+
+        # Clear temporary stun / attack locks and end-of-turn hand cost deltas
+        for u in p.board:
+            if u.stun_turns > 0:
+                u.stun_turns -= 1
+            if u.temp_cant_attack_until_opp_end:
+                u.temp_cant_attack_until_opp_end = False
+        for h in p.hand:
+            if h.temp_cost_delta != 0:
+                h.cost = max(0, h.cost - h.temp_cost_delta)
+                h.temp_cost_delta = 0
 
         if self.state.phase != Phase.GAME_OVER:
             self.trigger_invocations(pid, "turn_end")
         if self.state.phase != Phase.GAME_OVER:
             self._start_turn(1 - pid)
 
-    # ---- Play-Mode Resolution (Base vs Enhance vs Accelerate vs Crystallize) ----
+    # ---- Play-Mode Resolution & Target Options ----
 
     def _resolve_play_mode(self, pid: int, card: CardInstance) -> dict[str, Any]:
         """Determine how `card` would currently be played at player's current PP."""
         p = self.player(pid)
         sc = get_script(card.base_id)
-        # 1. Check Accelerate / Crystallize when PP < base cost
-        if p.pp < card.cost:
+        eff_cost = self.effective_card_cost(pid, card)
+        # 1. Check Accelerate / Crystallize when PP < effective cost
+        if p.pp < eff_cost:
             best_alt: Optional[dict[str, Any]] = None
             for ac_cost, ac_tgt in sc.accelerate_options:
                 if ac_cost <= p.pp and (best_alt is None or ac_cost > best_alt["cost"]):
@@ -1521,13 +2022,13 @@ class BydEngine:
                     best_alt = {"kind": "CRYSTALLIZE", "cost": cr_cost, "target": cr_tgt, "countdown": cr_cd}
             if best_alt is not None:
                 return best_alt
-            return {"kind": "UNPLAYABLE", "cost": card.cost, "target": sc.play_target, "enhance_tier": 0}
+            return {"kind": "UNPLAYABLE", "cost": eff_cost, "target": sc.play_target, "enhance_tier": 0}
 
         # 2. Check Multi-tier Enhance (highest affordable tier)
         enh_tier = 0
-        pay = card.cost
+        pay = eff_cost
         for ec in sc.all_enhance_costs():
-            if ec >= card.cost and p.pp >= ec:
+            if ec >= eff_cost and p.pp >= ec:
                 enh_tier = ec
                 pay = ec
         return {
@@ -1536,6 +2037,205 @@ class BydEngine:
             "target": sc.play_target,
             "enhance_tier": enh_tier,
         }
+
+    def _board_targets_for_spec(
+        self,
+        pid: int,
+        spec: TargetSpec,
+        *,
+        source_unit: Optional[CardInstance] = None,
+    ) -> list[int]:
+        def _matches(u: CardInstance) -> bool:
+            if spec.exclude_self and source_unit is not None and u.instance_id == source_unit.instance_id:
+                return False
+            type_ok = False
+            for ct in spec.card_types:
+                if ct == CardType.AMULET and u.card_type.is_amulet:
+                    type_ok = True
+                    break
+                if u.card_type == ct:
+                    type_ok = True
+                    break
+            if not type_ok:
+                return False
+            if spec.max_atk is not None and (u.card_type != CardType.FOLLOWER or u.atk > spec.max_atk):
+                return False
+            if spec.min_atk is not None and (u.card_type != CardType.FOLLOWER or u.atk < spec.min_atk):
+                return False
+            if spec.max_cost is not None and u.cost > spec.max_cost:
+                return False
+            if spec.tribe_id is not None and not u.has_tribe(spec.tribe_id):
+                return False
+            if spec.require_unevolved and (u.evolved or u.super_evolved):
+                return False
+            if spec.custom_filter is not None and not spec.custom_filter(self, pid, u):
+                return False
+            return True
+
+        ids: list[int] = []
+        leader_blocked = False
+        if spec.side in ("enemy", "any"):
+            opp = self.opponent(pid)
+            unprotected = [
+                u for u in opp.board
+                if not (u.keywords & (Keyword.AMBUSH | Keyword.AURA | Keyword.CANT_BE_TARGETED_BY_OPPONENT))
+            ]
+            lures = (
+                [u for u in unprotected if (u.keywords & Keyword.LURE_ONLY)]
+                if (CardType.FOLLOWER in spec.card_types or spec.include_leader)
+                else []
+            )
+            if lures:
+                pool = lures
+                leader_blocked = True
+            else:
+                pool = unprotected
+            ids.extend(u.instance_id for u in pool if _matches(u))
+
+        if spec.side in ("ally", "any"):
+            p = self.player(pid)
+            ids.extend(u.instance_id for u in p.board if _matches(u))
+
+        if spec.include_leader and spec.side in ("enemy", "any") and not leader_blocked:
+            ids.append(-1)
+        return ids
+
+    def _hand_targets_for_spec(
+        self,
+        pid: int,
+        spec: TargetSpec,
+        *,
+        exclude_hand_index: Optional[int] = None,
+    ) -> list[int]:
+        p = self.player(pid)
+        out: list[int] = []
+        for idx, h in enumerate(p.hand):
+            if exclude_hand_index is not None and idx == exclude_hand_index:
+                continue
+            type_ok = False
+            for ct in spec.card_types:
+                if ct == CardType.AMULET and h.card_type.is_amulet:
+                    type_ok = True
+                    break
+                if h.card_type == ct:
+                    type_ok = True
+                    break
+            if not type_ok:
+                continue
+            if spec.max_atk is not None and (h.card_type != CardType.FOLLOWER or h.atk > spec.max_atk):
+                continue
+            if spec.min_atk is not None and (h.card_type != CardType.FOLLOWER or h.atk < spec.min_atk):
+                continue
+            if spec.max_cost is not None and self.effective_card_cost(pid, h) > spec.max_cost:
+                continue
+            if spec.tribe_id is not None and not h.has_tribe(spec.tribe_id):
+                continue
+            if spec.require_unevolved and (h.evolved or h.super_evolved):
+                continue
+            if spec.custom_filter is not None and not spec.custom_filter(self, pid, h):
+                continue
+            out.append(idx)
+        return out
+
+    def resolve_target_options(
+        self,
+        pid: int,
+        raw_spec: str | TargetSpec | None,
+        *,
+        context: str = "play",
+        is_spell_play: bool = False,
+        source_unit: Optional[CardInstance] = None,
+        exclude_hand_index: Optional[int] = None,
+    ) -> dict[str, Any]:
+        spec = normalize_target_spec(raw_spec, context=context)
+        if spec.zone == "none":
+            return {"zone": "none", "count": 1, "strict": False, "board_ids": [], "hand_indices": []}
+        strict = spec.mandatory if spec.mandatory is not None else is_spell_play
+        if spec.zone == "hand":
+            hand_indices = self._hand_targets_for_spec(pid, spec, exclude_hand_index=exclude_hand_index)
+            return {"zone": "hand", "count": spec.count, "strict": strict, "board_ids": [], "hand_indices": hand_indices}
+        board_ids = self._board_targets_for_spec(pid, spec, source_unit=source_unit)
+        return {"zone": "board", "count": spec.count, "strict": strict, "board_ids": board_ids, "hand_indices": []}
+
+    def _emit_target_actions(
+        self,
+        actions: list[Action],
+        opts: dict[str, Any],
+        *,
+        action_type: ActionType,
+        pid: int,
+        hand_index: Optional[int] = None,
+        source_id: Optional[int] = None,
+        mode_index: Optional[int] = None,
+    ) -> None:
+        zone = opts["zone"]
+        if zone == "none":
+            actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, mode_index=mode_index))
+            return
+        if zone == "hand":
+            hids = opts["hand_indices"]
+            if hids:
+                for hi_t in hids:
+                    actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, hand_target_index=hi_t, mode_index=mode_index))
+            elif not opts["strict"]:
+                actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, hand_target_index=None, mode_index=mode_index))
+            return
+        bids = opts["board_ids"]
+        if opts["count"] == 2:
+            if len(bids) >= 2:
+                for i in range(len(bids)):
+                    for j in range(i + 1, len(bids)):
+                        actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, target_id=bids[i], target_id_2=bids[j], mode_index=mode_index))
+            elif len(bids) == 1:
+                actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, target_id=bids[0], mode_index=mode_index))
+            elif not opts["strict"]:
+                actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, mode_index=mode_index))
+            return
+        if bids:
+            for tid in bids:
+                actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, target_id=tid, mode_index=mode_index))
+        elif not opts["strict"]:
+            actions.append(Action(action_type, player=pid, hand_index=hand_index, source_id=source_id, target_id=None, mode_index=mode_index))
+
+    def _validate_target_selection(self, opts: dict[str, Any], action: Action) -> None:
+        zone = opts["zone"]
+        if zone == "none":
+            return
+        if zone == "hand":
+            valid = set(opts["hand_indices"])
+            if action.hand_target_index is not None:
+                if action.hand_target_index not in valid:
+                    raise ValueError("无效的手牌目标")
+            else:
+                if opts["strict"]:
+                    raise ValueError("该卡牌必须指定手牌目标")
+                if valid:
+                    raise ValueError("存在可选手牌目标时必须指定目标")
+            return
+        valid = set(opts["board_ids"])
+        if opts["count"] == 2:
+            if len(valid) >= 2:
+                if action.target_id not in valid or action.target_id_2 not in valid or action.target_id == action.target_id_2:
+                    raise ValueError("必须指定 2 个不同的有效目标")
+            elif len(valid) == 1:
+                if action.target_id not in valid or action.target_id_2 is not None:
+                    raise ValueError("仅有 1 个可选目标时必须选择该目标")
+            else:
+                if opts["strict"]:
+                    raise ValueError("场上无可选目标")
+                if action.target_id is not None or action.target_id_2 is not None:
+                    raise ValueError("场上无可选目标")
+            return
+        if action.target_id is not None:
+            if action.target_id not in valid:
+                if action.target_id == -1 and any((u.keywords & Keyword.LURE_ONLY) for u in self.enemy_targetable_followers(action.player)):
+                    raise ValueError("敌方存在强制吸引目标（如洛伊德），无法选择敌方主战者")
+                raise ValueError("无效的目标")
+        else:
+            if opts["strict"]:
+                raise ValueError("必须指定有效目标")
+            if valid:
+                raise ValueError("存在可选目标时必须指定目标")
 
     # ---- Legal Actions ----
 
@@ -1574,55 +2274,40 @@ class BydEngine:
                     continue
 
             modes = list(range(len(sc.modes))) if (sc.modes and pm["kind"] in ("NORMAL", "ENHANCE")) else [None]
-            tgt_spec = pm["target"]
+            opts = self.resolve_target_options(
+                pid,
+                pm["target"],
+                context="play",
+                is_spell_play=is_spell_play,
+                exclude_hand_index=hi,
+            )
             for m_idx in modes:
-                if tgt_spec == "none":
-                    actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, mode_index=m_idx))
-                elif tgt_spec == "enemy_follower":
-                    tgs = self.enemy_targetable_followers(pid)
-                    if is_spell_play:
-                        for t in tgs:
-                            actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=t.instance_id, mode_index=m_idx))
-                    else:
-                        if tgs:
-                            for t in tgs:
-                                actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=t.instance_id, mode_index=m_idx))
-                        else:
-                            actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=None, mode_index=m_idx))
-                elif tgt_spec == "ally_follower":
-                    tgs = p.followers()
-                    if tgs:
-                        for t in tgs:
-                            actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=t.instance_id, mode_index=m_idx))
-                    elif not is_spell_play:
-                        actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=None, mode_index=m_idx))
-                elif tgt_spec == "any_enemy":
-                    tgs = self.enemy_targetable_followers(pid)
-                    has_lure = any(u.keywords & Keyword.LURE_ONLY for u in tgs)
-                    for t in tgs:
-                        actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=t.instance_id, mode_index=m_idx))
-                    if not has_lure:
-                        actions.append(Action(ActionType.PLAY_CARD, player=pid, hand_index=hi, target_id=-1, mode_index=m_idx))
+                self._emit_target_actions(
+                    actions,
+                    opts,
+                    action_type=ActionType.PLAY_CARD,
+                    pid=pid,
+                    hand_index=hi,
+                    mode_index=m_idx,
+                )
 
         # 3. Engage (启动) on amulets
         for u in p.amulets():
             if u.engaged_this_turn:
                 continue
             sc = get_script(u.base_id)
-            if sc.on_engage is None:
+            is_cryst_amu = bool(u.extra.get("_is_crystallize"))
+            eng_fn = sc.crystallize_on_engage if is_cryst_amu else sc.on_engage
+            eng_cost = sc.crystallize_engage_cost if is_cryst_amu else sc.engage_cost
+            eng_tgt = sc.crystallize_engage_target if is_cryst_amu else sc.engage_target
+            if eng_fn is None:
                 continue
-            if p.pp < sc.engage_cost:
+            if p.pp < eng_cost:
                 continue
-            if sc.can_engage_fn and not sc.can_engage_fn(self, pid, u):
+            if not is_cryst_amu and sc.can_engage_fn and not sc.can_engage_fn(self, pid, u):
                 continue
-            if sc.engage_target == "none":
-                actions.append(Action(ActionType.ENGAGE, player=pid, source_id=u.instance_id))
-            elif sc.engage_target == "enemy_follower":
-                for t in self.enemy_targetable_followers(pid):
-                    actions.append(Action(ActionType.ENGAGE, player=pid, source_id=u.instance_id, target_id=t.instance_id))
-            elif sc.engage_target == "ally_follower":
-                for t in p.followers():
-                    actions.append(Action(ActionType.ENGAGE, player=pid, source_id=u.instance_id, target_id=t.instance_id))
+            opts = self.resolve_target_options(pid, eng_tgt, context="engage", source_unit=u)
+            self._emit_target_actions(actions, opts, action_type=ActionType.ENGAGE, pid=pid, source_id=u.instance_id)
 
         # 4. Attacks
         for u in p.followers():
@@ -1640,26 +2325,13 @@ class BydEngine:
                 if u.evolved or u.super_evolved:
                     continue
                 sc = get_script(u.base_id)
-                t_spec = sc.super_evolve_target if (evo_type == ActionType.SUPER_EVOLVE and sc.super_evolve_target != "none") else sc.evolve_target
-                if t_spec == "none":
-                    actions.append(Action(evo_type, player=pid, source_id=u.instance_id))
-                elif t_spec == "enemy_follower":
-                    tgs = self.enemy_targetable_followers(pid)
-                    if tgs:
-                        for t in tgs:
-                            actions.append(Action(evo_type, player=pid, source_id=u.instance_id, target_id=t.instance_id))
-                    else:
-                        actions.append(Action(evo_type, player=pid, source_id=u.instance_id, target_id=None))
-                elif t_spec == "enemy_follower_2":
-                    tgs = self.enemy_targetable_followers(pid)
-                    if len(tgs) >= 2:
-                        for i in range(len(tgs)):
-                            for j in range(i + 1, len(tgs)):
-                                actions.append(Action(evo_type, player=pid, source_id=u.instance_id, target_id=tgs[i].instance_id, target_id_2=tgs[j].instance_id))
-                    elif len(tgs) == 1:
-                        actions.append(Action(evo_type, player=pid, source_id=u.instance_id, target_id=tgs[0].instance_id))
-                    else:
-                        actions.append(Action(evo_type, player=pid, source_id=u.instance_id))
+                raw_t = (
+                    sc.super_evolve_target
+                    if (evo_type == ActionType.SUPER_EVOLVE and serialize_target_spec(sc.super_evolve_target) != "none")
+                    else sc.evolve_target
+                )
+                opts = self.resolve_target_options(pid, raw_t, context="evolve", source_unit=u)
+                self._emit_target_actions(actions, opts, action_type=evo_type, pid=pid, source_id=u.instance_id)
 
         # 6. End Turn
         actions.append(Action(ActionType.END_TURN, player=pid))
@@ -1779,6 +2451,7 @@ class BydEngine:
             del self.state.events[:-40]
 
     def _do_play_card(self, action: Action) -> None:
+        self.last_action = action
         pid = action.player
         p = self.player(pid)
         if action.hand_index is None or not (0 <= action.hand_index < len(p.hand)):
@@ -1793,7 +2466,7 @@ class BydEngine:
 
         pm = self._resolve_play_mode(pid, card)
         if pm["kind"] == "UNPLAYABLE":
-            raise ValueError(f"PP 不足（需要 {card.cost}，当前 {p.pp}）")
+            raise ValueError(f"PP 不足（需要 {pm['cost']}，当前 {p.pp}）")
 
         pay_cost = pm["cost"]
         is_accel = pm["kind"] == "ACCELERATE"
@@ -1812,40 +2485,14 @@ class BydEngine:
             if action.mode_index is None or not (0 <= action.mode_index < len(sc.modes)):
                 raise ValueError("需要选择模式（Mode）")
 
-        tgt_spec = pm["target"]
-        if tgt_spec == "enemy_follower":
-            tgs = self.enemy_targetable_followers(pid)
-            valid_ids = {u.instance_id for u in tgs}
-            if action.target_id is not None:
-                if action.target_id not in valid_ids:
-                    raise ValueError("无效的敌方随从目标")
-            else:
-                if is_spell_play:
-                    raise ValueError("该法术必须指定 1 个敌方随从目标")
-                if tgs:
-                    raise ValueError("存在可选敌方随从时必须指定目标")
-        elif tgt_spec == "ally_follower":
-            tgs = p.followers()
-            valid_ids = {u.instance_id for u in tgs}
-            if action.target_id is not None:
-                if action.target_id not in valid_ids:
-                    raise ValueError("无效的己方随从目标")
-            else:
-                if is_spell_play:
-                    raise ValueError("该法术必须指定 1 个己方随从目标")
-                if tgs:
-                    raise ValueError("存在可选己方随从时必须指定目标")
-        elif tgt_spec == "any_enemy":
-            tgs = self.enemy_targetable_followers(pid)
-            valid_ids = {u.instance_id for u in tgs}
-            has_lure = any(u.keywords & Keyword.LURE_ONLY for u in tgs)
-            if action.target_id is None:
-                raise ValueError("必须指定敌方随从或主战者作为目标")
-            if action.target_id == -1:
-                if has_lure:
-                    raise ValueError("敌方存在强制吸引目标（如洛伊德），无法选择敌方主战者")
-            elif action.target_id not in valid_ids:
-                raise ValueError("无效的敌方目标")
+        opts = self.resolve_target_options(
+            pid,
+            pm["target"],
+            context="play",
+            is_spell_play=is_spell_play,
+            exclude_hand_index=action.hand_index,
+        )
+        self._validate_target_selection(opts, action)
 
         p.pp -= pay_cost
         p.cards_played_this_turn += 1  # Official Combo counts the card being played!
@@ -1880,7 +2527,15 @@ class BydEngine:
             self._log("PLAY", f"{p.name}【激奏 {pay_cost}】打出了『{card.name}』")
             p.cemetery.append(card.base_id)
             self._trigger_spellboost_hand(pid)
-            if sc.on_accelerate:
+            self._dispatch_event(
+                GameEvent.CARD_PLAYED,
+                card=card,
+                caster_pid=pid,
+                paid_cost=pay_cost,
+                play_mode="ACCELERATE",
+                is_spell_play=True,
+            )
+            if sc.on_accelerate and self.state.phase != Phase.GAME_OVER:
                 sc.on_accelerate(self, pid, card, action.target_id, pay_cost)
             self.resolve_deaths()
             return
@@ -1888,6 +2543,7 @@ class BydEngine:
         if is_cryst:
             card.card_type = CardType.AMULET_COUNTDOWN
             card.countdown = pm["countdown"]
+            card.extra["_is_crystallize"] = True
             self._emit_event(
                 "PLAY_CARD",
                 player=pid,
@@ -1900,10 +2556,21 @@ class BydEngine:
                 play_mode="CRYSTALLIZE",
             )
             self._log("PLAY", f"{p.name}【结晶 {pay_cost}】打出了『{card.name}』（吟唱 {card.countdown}）")
-            self._place_on_board(pid, card)
-            if sc.on_crystallize:
+            self._place_on_board(pid, card, defer_enter_triggers=True)
+            self._dispatch_event(
+                GameEvent.CARD_PLAYED,
+                card=card,
+                caster_pid=pid,
+                paid_cost=pay_cost,
+                play_mode="CRYSTALLIZE",
+                is_spell_play=False,
+            )
+            if sc.on_crystallize and self.state.phase != Phase.GAME_OVER:
                 sc.on_crystallize(self, pid, card, action.target_id, pay_cost)
             self.resolve_deaths()
+            if self.state.phase != Phase.GAME_OVER and p.find_board(card.instance_id) is not None:
+                self._fire_enter_triggers(pid, card)
+                self.resolve_deaths()
             return
 
         enh_tag = f"【爆能强化 {pay_cost}】" if enhanced else ""
@@ -1924,17 +2591,38 @@ class BydEngine:
         if card.card_type == CardType.SPELL:
             p.cemetery.append(card.base_id)
             self._trigger_spellboost_hand(pid)
-            if sc.on_play:
+            self._dispatch_event(
+                GameEvent.CARD_PLAYED,
+                card=card,
+                caster_pid=pid,
+                paid_cost=pay_cost,
+                play_mode=pm["kind"],
+                is_spell_play=True,
+            )
+            if sc.on_play and self.state.phase != Phase.GAME_OVER:
                 sc.on_play(self, pid, card, action.target_id, action.mode_index, enhanced)
             self.resolve_deaths()
         else:
-            self._place_on_board(pid, card)
-            if sc.on_play:
+            # Official ordering: enter zone -> CARD_PLAYED & Fanfare (e.g. banish Yurius) -> deaths -> UNIT_ENTER
+            self._place_on_board(pid, card, defer_enter_triggers=True)
+            self._dispatch_event(
+                GameEvent.CARD_PLAYED,
+                card=card,
+                caster_pid=pid,
+                paid_cost=pay_cost,
+                play_mode=pm["kind"],
+                is_spell_play=False,
+            )
+            if sc.on_play and self.state.phase != Phase.GAME_OVER:
                 sc.on_play(self, pid, card, action.target_id, action.mode_index, enhanced)
             self.resolve_deaths()
+            if self.state.phase != Phase.GAME_OVER and p.find_board(card.instance_id) is not None:
+                self._fire_enter_triggers(pid, card)
+                self.resolve_deaths()
 
     def _do_engage(self, action: Action) -> None:
         """Official BYD Engage (启动): once per turn per amulet, optional PP cost & target."""
+        self.last_action = action
         pid = action.player
         p = self.player(pid)
         amulet = p.find_board(action.source_id or -999)
@@ -1943,25 +2631,23 @@ class BydEngine:
         if amulet.engaged_this_turn:
             raise ValueError("该护符本回合已启动过")
         sc = get_script(amulet.base_id)
-        if sc.on_engage is None:
+        is_cryst_amu = bool(amulet.extra.get("_is_crystallize"))
+        eng_fn = sc.crystallize_on_engage if is_cryst_amu else sc.on_engage
+        eng_cost = sc.crystallize_engage_cost if is_cryst_amu else sc.engage_cost
+        eng_tgt = sc.crystallize_engage_target if is_cryst_amu else sc.engage_target
+        if eng_fn is None:
             raise ValueError(f"『{amulet.name}』没有【启动】能力")
-        if p.pp < sc.engage_cost:
-            raise ValueError(f"启动需要 {sc.engage_cost} PP（当前 {p.pp}）")
-        if sc.can_engage_fn and not sc.can_engage_fn(self, pid, amulet):
+        if p.pp < eng_cost:
+            raise ValueError(f"启动需要 {eng_cost} PP（当前 {p.pp}）")
+        if not is_cryst_amu and sc.can_engage_fn and not sc.can_engage_fn(self, pid, amulet):
             raise ValueError(f"『{amulet.name}』不满足启动条件")
 
-        if sc.engage_target == "enemy_follower":
-            valid = {u.instance_id for u in self.enemy_targetable_followers(pid)}
-            if action.target_id not in valid:
-                raise ValueError("启动需要指定 1 个敌方随从")
-        elif sc.engage_target == "ally_follower":
-            t = p.find_board(action.target_id or -999)
-            if t is None or t.card_type != CardType.FOLLOWER:
-                raise ValueError("启动需要指定 1 个己方随从")
+        opts = self.resolve_target_options(pid, eng_tgt, context="engage", source_unit=amulet)
+        self._validate_target_selection(opts, action)
 
-        p.pp -= sc.engage_cost
+        p.pp -= eng_cost
         amulet.engaged_this_turn = True
-        cost_tag = f"（消耗 {sc.engage_cost} PP）" if sc.engage_cost > 0 else ""
+        cost_tag = f"（消耗 {eng_cost} PP）" if eng_cost > 0 else ""
         self._emit_event(
             "ENGAGE",
             player=pid,
@@ -1971,7 +2657,8 @@ class BydEngine:
             target_id=action.target_id,
         )
         self._log("ENGAGE", f"✦ {p.name}【启动】了『{amulet.name}』{cost_tag}")
-        sc.on_engage(self, pid, amulet, action.target_id)
+        eng_fn(self, pid, amulet, action.target_id)
+        self._dispatch_event(GameEvent.AMULET_ENGAGED, amulet=amulet, owner_pid=pid)
         self.resolve_deaths()
 
     def _do_attack(self, action: Action) -> None:
@@ -2047,7 +2734,7 @@ class BydEngine:
         self.resolve_deaths(blowback_source=attacker)
 
     def _on_allied_evolved(self, pid: int, unit: CardInstance) -> None:
-        """Update evolve_count, SBA gauges in hand, Faith triggers, and evolve Invocations."""
+        """Update evolve_count, SBA gauges in hand, Faith triggers, event listeners, and Invocations."""
         p = self.player(pid)
         p.evolve_count += 1
         for h in p.hand:
@@ -2056,6 +2743,12 @@ class BydEngine:
             fsc = get_faith_script(ft.base_id)
             if fsc.on_ally_evolve:
                 fsc.on_ally_evolve(self, pid, ft, unit)
+        self._dispatch_event(
+            GameEvent.ALLY_EVOLVED,
+            unit=unit,
+            owner_pid=pid,
+            is_super=bool(unit.super_evolved),
+        )
         self.trigger_invocations(pid, "on_ally_evolve")
 
     def evolve_by_effect(self, unit: CardInstance, *, super_evolve: bool = False) -> None:
@@ -2085,6 +2778,7 @@ class BydEngine:
         self.resolve_deaths()
 
     def _do_evolve(self, action: Action) -> None:
+        self.last_action = action
         pid = action.player
         p = self.player(pid)
         is_super = action.action_type == ActionType.SUPER_EVOLVE
@@ -2102,31 +2796,13 @@ class BydEngine:
             raise ValueError("该随从已进化")
 
         sc = get_script(unit.base_id)
-        t_spec = sc.super_evolve_target if (is_super and sc.super_evolve_target != "none") else sc.evolve_target
-        if t_spec == "enemy_follower":
-            tgs = self.enemy_targetable_followers(pid)
-            valid_ids = {u.instance_id for u in tgs}
-            if tgs:
-                if action.target_id not in valid_ids:
-                    raise ValueError("进化/超进化必须指定有效的敌方随从目标")
-            elif action.target_id is not None:
-                raise ValueError("场上无可选敌方随从目标")
-        elif t_spec == "enemy_follower_2":
-            tgs = self.enemy_targetable_followers(pid)
-            valid_ids = {u.instance_id for u in tgs}
-            if len(tgs) >= 2:
-                if (
-                    action.target_id not in valid_ids
-                    or action.target_id_2 not in valid_ids
-                    or action.target_id == action.target_id_2
-                ):
-                    raise ValueError("超进化必须指定 2 个不同的有效敌方随从目标")
-            elif len(tgs) == 1:
-                if action.target_id not in valid_ids or action.target_id_2 is not None:
-                    raise ValueError("场上仅有 1 个可选敌方随从目标")
-            else:
-                if action.target_id is not None or action.target_id_2 is not None:
-                    raise ValueError("场上无可选敌方随从目标")
+        raw_t = (
+            sc.super_evolve_target
+            if (is_super and serialize_target_spec(sc.super_evolve_target) != "none")
+            else sc.evolve_target
+        )
+        opts = self.resolve_target_options(pid, raw_t, context="evolve", source_unit=unit)
+        self._validate_target_selection(opts, action)
 
         p.evolved_this_turn = True
         if is_super:
@@ -2258,11 +2934,12 @@ class BydEngine:
     def _board_card_dict(self, c: CardInstance) -> dict[str, Any]:
         d = c.to_dict(self.repo)
         sc = get_script(c.base_id)
-        d["evolve_target"] = sc.evolve_target
-        d["super_evolve_target"] = sc.super_evolve_target
-        d["engage_cost"] = sc.engage_cost
-        d["engage_target"] = sc.engage_target
-        d["has_engage"] = sc.on_engage is not None
+        is_cryst_amu = bool(c.extra.get("_is_crystallize"))
+        d["evolve_target"] = serialize_target_spec(sc.evolve_target)
+        d["super_evolve_target"] = serialize_target_spec(sc.super_evolve_target)
+        d["engage_cost"] = sc.crystallize_engage_cost if is_cryst_amu else sc.engage_cost
+        d["engage_target"] = serialize_target_spec(sc.crystallize_engage_target if is_cryst_amu else sc.engage_target)
+        d["has_engage"] = (sc.crystallize_on_engage if is_cryst_amu else sc.on_engage) is not None
         return d
 
     def _hand_card_dict(self, c: CardInstance, owner: PlayerState) -> dict[str, Any]:
@@ -2275,10 +2952,10 @@ class BydEngine:
         d["yellow_active"] = d["enhance_active"] or bool(
             sc.highlight_yellow_fn and sc.highlight_yellow_fn(self, owner.player_id, c)
         )
-        d["effective_cost"] = pm["cost"] if pm["kind"] != "UNPLAYABLE" else c.cost
+        d["effective_cost"] = pm["cost"] if pm["kind"] != "UNPLAYABLE" else self.effective_card_cost(owner.player_id, c)
         d["sba_gauge"] = self.sba_gauge(owner.player_id, c)
         d["modes"] = list(sc.modes)
-        d["play_target"] = pm["target"]
-        d["evolve_target"] = sc.evolve_target
-        d["super_evolve_target"] = sc.super_evolve_target
+        d["play_target"] = serialize_target_spec(pm["target"])
+        d["evolve_target"] = serialize_target_spec(sc.evolve_target)
+        d["super_evolve_target"] = serialize_target_spec(sc.super_evolve_target)
         return d

@@ -19,34 +19,70 @@ from byd_sim.core import BydEngine
 from byd_sim.data import CardRepository
 
 
-def serialize_engine_snapshot(engine: BydEngine, history: list[BydEngine]) -> bytes:
-    """Compactly serialize a BydEngine + recent Undo history without CardRepository."""
-    payload = {
-        "state": engine.state,
-        "rng": engine.rng.getstate(),
-        "last_enhance_tier": engine.last_enhance_tier,
-        "history": [
-            (h.state, h.rng.getstate(), h.last_enhance_tier)
-            for h in history[-30:]
-        ],
-    }
+def serialize_engine_snapshot(
+    engine: Any,
+    history: list[Any],
+    *,
+    ai_seat: Optional[int] = None,
+    ai_level: str = "master",
+) -> bytes:
+    """Compactly serialize a BydEngine or SwbMatchEngine + recent Undo history without CardRepository."""
+    if getattr(engine, "BACKEND", "python") == "swb_core":
+        payload = {
+            "backend": "swb_core",
+            "ai_seat": ai_seat,
+            "ai_level": ai_level,
+            "engine": engine.to_snapshot_dict(),
+            "history": [h.to_snapshot_dict() for h in history[-30:]],
+        }
+    else:
+        payload = {
+            "backend": "python",
+            "ai_seat": ai_seat,
+            "ai_level": ai_level,
+            "state": engine.state,
+            "rng": engine.rng.getstate(),
+            "last_enhance_tier": getattr(engine, "last_enhance_tier", 0),
+            "last_action": getattr(engine, "last_action", None),
+            "history": [
+                (h.state, h.rng.getstate(), getattr(h, "last_enhance_tier", 0), getattr(h, "last_action", None))
+                for h in history[-30:]
+            ],
+        }
     return zlib.compress(pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL), level=3)
 
 
-def deserialize_engine_snapshot(blob: bytes, repo: CardRepository) -> tuple[BydEngine, list[BydEngine]]:
+def deserialize_room_snapshot(blob: bytes, repo: CardRepository) -> tuple[Any, list[Any], Optional[int], str]:
     payload = pickle.loads(zlib.decompress(blob))
+    ai_seat = payload.get("ai_seat")
+    ai_level = str(payload.get("ai_level") or "master")
+    if payload.get("backend") == "swb_core":
+        from byd_sim.swb_adapter import SwbMatchEngine
 
-    def _rebuild(st: Any, rng_state: Any, tier: int) -> BydEngine:
+        engine = SwbMatchEngine.from_snapshot_dict(payload["engine"], repo)
+        history = [SwbMatchEngine.from_snapshot_dict(h, repo) for h in (payload.get("history") or [])]
+        return engine, history, ai_seat, ai_level
+
+    def _rebuild(st: Any, rng_state: Any, tier: int, last_act: Any = None) -> BydEngine:
         eng = BydEngine.__new__(BydEngine)
         eng.repo = repo
         eng.state = st
         eng.rng = random.Random()
         eng.rng.setstate(rng_state)
         eng.last_enhance_tier = int(tier)
+        eng.last_action = last_act
         return eng
 
-    engine = _rebuild(payload["state"], payload["rng"], payload["last_enhance_tier"])
-    history = [_rebuild(st, rs, tr) for (st, rs, tr) in (payload.get("history") or [])]
+    engine = _rebuild(payload["state"], payload["rng"], payload["last_enhance_tier"], payload.get("last_action"))
+    history = [
+        _rebuild(row[0], row[1], row[2], row[3] if len(row) > 3 else None)
+        for row in (payload.get("history") or [])
+    ]
+    return engine, history, ai_seat, ai_level
+
+
+def deserialize_engine_snapshot(blob: bytes, repo: CardRepository) -> tuple[Any, list[Any]]:
+    engine, history, _, _ = deserialize_room_snapshot(blob, repo)
     return engine, history
 
 
@@ -183,10 +219,12 @@ class SqliteStateStore:
         pvp_tokens: dict[int, str],
         deck0_id: str,
         deck1_id: str,
-        engine: BydEngine,
-        history: list[BydEngine],
+        engine: Any,
+        history: list[Any],
+        ai_seat: Optional[int] = None,
+        ai_level: str = "master",
     ) -> None:
-        blob = serialize_engine_snapshot(engine, history)
+        blob = serialize_engine_snapshot(engine, history, ai_seat=ai_seat, ai_level=ai_level)
         now = time.time()
         tokens_json = json.dumps({str(k): v for k, v in pvp_tokens.items()})
         conn = self._connect()
@@ -224,7 +262,7 @@ class SqliteStateStore:
             row = conn.execute("SELECT * FROM rooms WHERE room_id = ?", (room_id,)).fetchone()
             if row is None:
                 return None
-            engine, history = deserialize_engine_snapshot(bytes(row["snapshot"]), repo)
+            engine, history, ai_seat, ai_level = deserialize_room_snapshot(bytes(row["snapshot"]), repo)
             raw_toks = json.loads(row["pvp_tokens"]) if row["pvp_tokens"] else {}
             pvp_tokens = {int(k): str(v) for k, v in raw_toks.items()}
             return {
@@ -237,6 +275,8 @@ class SqliteStateStore:
                 "deck1_id": row["deck1_id"],
                 "engine": engine,
                 "history": history,
+                "ai_seat": ai_seat,
+                "ai_level": ai_level,
             }
         finally:
             conn.close()

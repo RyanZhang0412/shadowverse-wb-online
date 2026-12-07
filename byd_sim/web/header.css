@@ -343,9 +343,12 @@ body.has-sv-subpage {
 
 .sv-bmodal__tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
   margin-bottom: 20px;
+}
+@media (max-width: 680px) {
+  .sv-bmodal__tabs { grid-template-columns: 1fr; }
 }
 .sv-bmodal__tab {
   display: flex;

@@ -1,0 +1,25 @@
+#![recursion_limit = "512"]
+//! swb-core: high-performance Shadowverse: Worlds Beyond match engine (derived from SWB-RL, MIT).
+pub mod strenum;
+pub mod refs;
+pub mod mt;
+pub mod kw;
+pub mod types;
+pub mod bundle;
+pub mod val;
+pub mod state;
+pub mod eval;
+pub mod targeting;
+pub mod engine;
+pub mod fingerprint;
+pub mod env;
+pub mod obs;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod batch;
+pub mod search;
+pub mod web_bridge;
+
+#[cfg(feature = "python")]
+mod py;
+#[cfg(feature = "wasm")]
+pub mod wasm_bridge;

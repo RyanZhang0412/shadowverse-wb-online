@@ -202,6 +202,14 @@
           <label data-i18n="menuDeck1">P2 后手卡组（上方）</label>
           <select id="deck1-select" class="ctrl-select"></select>
         </div>
+        <div class="menu-row" id="menu-ai-mode-row">
+          <label data-i18n="menuModeLbl">对战模式 / 先后手</label>
+          <select id="menu-mode-select" class="ctrl-select">
+            <option value="2p" data-i18n="mode2p">本地双人互搏（Hotseat 2P）</option>
+            <option value="ai_p1" data-i18n="modeAiP1">人机对战：我方先手 (VS AI)</option>
+            <option value="ai_p2" data-i18n="modeAiP2">人机对战：我方后手 (VS AI)</option>
+          </select>
+        </div>
         <label class="menu-check">
           <input type="checkbox" id="god-view" checked />
           <span data-i18n="menuGodView">双明牌模式（显示双方手牌，方便双人左右互搏）</span>
@@ -240,6 +248,16 @@
       <div class="modal-actions">
         <button id="btn-mode-cancel" class="btn btn-secondary" data-i18n="btnCancel">取消</button>
       </div>
+    </div>
+  </div>
+
+  <!-- SWB Engine AwaitingChoice Modal -->
+  <div id="choice-modal" class="modal hidden">
+    <div class="modal-card wide">
+      <h2 id="choice-title">请选择效果目标 / 选项</h2>
+      <div id="choice-sub" class="mulligan-sub"></div>
+      <div id="choice-cards" class="mulligan-cards hidden"></div>
+      <div id="choice-options" class="mode-options"></div>
     </div>
   </div>
 

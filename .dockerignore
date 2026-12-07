@@ -1,4 +1,4 @@
-# Keep Docker / Cloud Build upload context under ~7 MB (exclude 1.57 GB raw PNGs & reverse dumps)
+# Keep Docker / Cloud Build upload context lean (exclude raw PNGs, reverse dumps & native build caches)
 *
 !Dockerfile
 !byd_sim/
@@ -9,13 +9,24 @@
 !official_cards/image_index_chs.json
 !official_cards/image_index_en.json
 !official_cards/image_index_ja.json
+!vendor/
+!vendor/swb-core/Cargo.toml
+!vendor/swb-core/Cargo.lock
+!vendor/swb-core/src/
+!vendor/swb-core/src/**
+!vendor/swb-core/data/
+!vendor/swb-core/data/bundle.json
 
 byd_sim/cache/
 byd_sim/saved_decks.json
 byd_sim/__pycache__/
 **/__pycache__/
+vendor/swb-core/target/
 *.pyc
 *.pyo
+*.pyd
+*.dll
+*.wasm
 .git/
 deploy/
 _unpack/

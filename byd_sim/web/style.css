@@ -171,6 +171,17 @@ html, body {
   color: #fce9ba;
   font-family: "Microsoft YaHei", sans-serif;
 }
+.tt-warn {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(120, 53, 15, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 5px;
+  padding: 4px 7px;
+  margin-bottom: 6px;
+  font-family: "Microsoft YaHei", sans-serif;
+}
 .tt-skill {
   font-size: 12px;
   line-height: 1.5;
@@ -1232,6 +1243,12 @@ html, body {
   border-color: #d580ff;
   box-shadow: 0 0 18px rgba(192, 132, 252, 0.85), 0 6px 16px rgba(0, 0, 0, 0.8);
 }
+.sv-hand-card.targetable {
+  border-color: #ff4747;
+  box-shadow: 0 0 24px rgba(255, 65, 65, 0.95), 0 6px 16px rgba(0, 0, 0, 0.85);
+  transform: translateY(-20px) scale(1.08);
+  animation: pulseRed 1.05s infinite;
+}
 
 /* Top hand cards: smaller, overlapping, drop down on hover */
 .top-hand-dock .sv-hand-card {
@@ -2009,4 +2026,81 @@ html, body {
   100% { transform: scale(1) translateY(0); filter: brightness(1); }
 }
 
+/* ===== VS AI & SWB Choice Interaction ===== */
+.pvp-live-badge.ai-mode {
+  background: rgba(14, 42, 62, 0.9);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+}
+
+.sv-hand-card.targetable {
+  box-shadow: 0 0 0 2.5px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.85) !important;
+  cursor: crosshair !important;
+  transform: translateY(-12px) scale(1.06) !important;
+  z-index: 30;
+}
+
+#choice-modal .choice-card-item {
+  position: relative;
+  width: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+#choice-modal .choice-card-item:hover {
+  transform: translateY(-4px);
+  border-color: #f5c85c;
+  box-shadow: 0 0 18px rgba(245, 200, 92, 0.45);
+}
+
+#choice-modal .choice-card-item img {
+  width: 100%;
+  aspect-ratio: 416 / 532;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+}
+
+#choice-modal .choice-card-item .choice-card-label {
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+#choice-modal .mode-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.action-confirm-btn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 200, 92, 0.35);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.action-confirm-btn:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: #f5c85c;
+}
 

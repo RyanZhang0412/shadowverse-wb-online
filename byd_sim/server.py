@@ -30,7 +30,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
 
-from byd_sim.core import CARD_SCRIPTS, Action, BydEngine, Phase
+from byd_sim.core import Action, BydEngine, is_card_implemented, Phase
+from byd_sim.swb_adapter import SwbMatchEngine, is_swb_available, swb_card_ids
 from byd_sim.data import (
     CRAFT_LABELS,
     LANG_IMG_FOLDER,
@@ -59,16 +60,42 @@ PRESET_NAME_LABELS: dict[str, dict[str, str]] = {
     "chs": {
         "portal_puppet_artifact": "超越者 · 人偶造物",
         "sword_midrange": "皇家护卫 · 中速疾驰",
+        "haven_amulet_control": "主教 · 圣堂护符",
+        "qr_forest": "精灵 · 国际服比赛构筑",
+        "qr_sword": "皇家护卫 · 国际服比赛构筑",
+        "qr_rune": "巫师 · 国际服比赛构筑",
+        "qr_dragon": "龙族 · 国际服比赛构筑",
+        "qr_abyss": "梦魇 · 国际服比赛构筑",
+        "qr_portal_lishenna": "超越者 · 破坏里榭娜",
+        "qr_portal_myuu": "超越者 · 造物巴力",
     },
     "en": {
         "portal_puppet_artifact": "Portalcraft · Puppet Artifact",
         "sword_midrange": "Swordcraft · Midrange Storm",
+        "haven_amulet_control": "Havencraft · Sanctum Amulets",
+        "qr_forest": "Forestcraft · Tournament QR",
+        "qr_sword": "Swordcraft · Tournament QR",
+        "qr_rune": "Runecraft · Tournament QR",
+        "qr_dragon": "Dragoncraft · Tournament QR",
+        "qr_abyss": "Abysscraft · Tournament QR",
+        "qr_portal_lishenna": "Portalcraft · Destruction Lishenna",
+        "qr_portal_myuu": "Portalcraft · Artifact Resonance",
     },
     "ja": {
         "portal_puppet_artifact": "ネメシス・人形AF",
         "sword_midrange": "ロイヤル・ミッドレンジ",
+        "haven_amulet_control": "ビショップ・聖堂アミュレット",
+        "qr_forest": "エルフ・大会構築QR",
+        "qr_sword": "ロイヤル・大会構築QR",
+        "qr_rune": "ウィッチ・大会構築QR",
+        "qr_dragon": "ドラゴン・大会構築QR",
+        "qr_abyss": "ナイトメア・大会構築QR",
+        "qr_portal_lishenna": "ネメシス・破壊リーシェナ",
+        "qr_portal_myuu": "ネメシス・AF共鳴",
     },
 }
+
+_UNSET = object()
 
 KEYWORD_LABELS: dict[str, dict[str, str]] = {
     "chs": {
@@ -120,11 +147,17 @@ class GameSession:
         pvp_tokens: Optional[dict[int, str]] = None,
         state_store: Optional[SqliteStateStore] = None,
         skip_initial_engine: bool = False,
+        ai_seat: Optional[int] = None,
+        ai_level: str = "master",
+        backend: str = "auto",
     ) -> None:
         self.lock = threading.Lock()
         self.room_id = room_id
         self.pvp_mode = pvp_mode
         self.pvp_tokens: dict[int, str] = dict(pvp_tokens or {})
+        self.ai_seat: Optional[int] = int(ai_seat) if (not pvp_mode and ai_seat in (0, 1)) else None
+        self.ai_level: str = str(ai_level or "master")
+        self.backend: str = str(backend or "auto")
         self.state_store = state_store
         self.repo = repo or CardRepository.default()
         if deck_store is not None:
@@ -133,7 +166,7 @@ class GameSession:
             self.deck_store = DeckStore(self.repo, store_path=deck_store_path)
         else:
             self.deck_store = DeckStore(self.repo)
-        self.history: list[BydEngine] = []
+        self.history: list[Any] = []
         self.deck0_id = "portal_puppet_artifact"
         self.deck1_id = "sword_midrange"
         self.last_active = time.time()
@@ -150,6 +183,8 @@ class GameSession:
                 deck1_id=self.deck1_id,
                 engine=self.engine,
                 history=self.history,
+                ai_seat=self.ai_seat,
+                ai_level=self.ai_level,
             )
 
     def seat_for_token(self, token: Optional[str]) -> Optional[int]:
@@ -213,9 +248,21 @@ class GameSession:
         *,
         deck0_inline: Optional[dict[str, Any]] = None,
         deck1_inline: Optional[dict[str, Any]] = None,
-    ) -> BydEngine:
+    ) -> Any:
         d0 = self._resolve_battle_deck(deck0_id, "portal_puppet_artifact", inline=deck0_inline)
         d1 = self._resolve_battle_deck(deck1_id, "sword_midrange", inline=deck1_inline)
+        use_swb = self.backend == "swb_core" or (self.backend == "auto" and is_swb_available())
+        if use_swb:
+            return SwbMatchEngine(
+                list(d0["cards"]),
+                list(d1["cards"]),
+                craft0=Craft[d0["craft"]],
+                craft1=Craft[d1["craft"]],
+                name0=f"P1 先手 · {d0['name']}",
+                name1=f"P2 后手 · {d1['name']}",
+                seed=seed,
+                repo=self.repo,
+            )
         return BydEngine(
             list(d0["cards"]),
             list(d1["cards"]),
@@ -235,12 +282,18 @@ class GameSession:
         *,
         deck0_inline: Optional[dict[str, Any]] = None,
         deck1_inline: Optional[dict[str, Any]] = None,
+        ai_seat: Any = _UNSET,
+        ai_level: Optional[str] = None,
     ) -> dict[str, Any]:
         with self.lock:
             d0 = self._resolve_battle_deck(deck0_id, "portal_puppet_artifact", inline=deck0_inline)
             d1 = self._resolve_battle_deck(deck1_id, "sword_midrange", inline=deck1_inline)
             self.deck0_id = d0["id"]
             self.deck1_id = d1["id"]
+            if ai_seat is not _UNSET:
+                self.ai_seat = int(ai_seat) if (not self.pvp_mode and ai_seat in (0, 1)) else None
+            if ai_level is not None:
+                self.ai_level = str(ai_level or "master")
             self.history.clear()
             self.engine = self._create_engine(
                 self.deck0_id,
@@ -268,6 +321,17 @@ class GameSession:
                 req_player = int(action_dict.get("player", -1))
                 if req_player != viewer_seat:
                     raise PermissionError("当前无法操控对手回合")
+                cur_state = self.engine.to_dict()
+                cur_phase = cur_state.get("phase")
+                if cur_phase == "MULLIGAN":
+                    actor = int(cur_state.get("mulligan_player", -1))
+                elif cur_phase == "AWAITING_CHOICE":
+                    pc = cur_state.get("pending_choice") or {}
+                    actor = int(pc.get("player_index", cur_state.get("decision_player", -1)))
+                else:
+                    actor = int(cur_state.get("decision_player", cur_state.get("active_player", -1)))
+                if actor != viewer_seat:
+                    raise PermissionError("当前不是你的操作回合")
             action = Action.from_dict(action_dict)
             snap = self.engine.clone()
             self.engine.step(action)
@@ -281,15 +345,40 @@ class GameSession:
                 self.state_store.delete_lobby_by_room(self.room_id)
             return self._payload(viewer_seat=viewer_seat)
 
+    def step_ai(self) -> dict[str, Any]:
+        with self.lock:
+            if self.pvp_mode:
+                raise PermissionError("线上真人联机模式不支持 AI 操作")
+            snap = self.engine.clone()
+            if hasattr(self.engine, "step_ai"):
+                ai_info = self.engine.step_ai(level=self.ai_level)
+            else:
+                legal = self.engine.legal_actions()
+                if not legal:
+                    raise ValueError("当前无合法 AI 动作")
+                self.engine.step(legal[0])
+                ai_info = {"command": legal[0].to_dict(), "all_lethal": False}
+            self.history.append(snap)
+            if len(self.history) > 120:
+                self.history.pop(0)
+            self.last_active = time.time()
+            self._persist()
+            out = self._payload()
+            out["ai_info"] = ai_info
+            return out
+
     def forfeit(self, seat: int) -> dict[str, Any]:
         with self.lock:
-            st = self.engine.state
-            if st.phase != Phase.GAME_OVER:
-                st.phase = Phase.GAME_OVER
-                st.winner = 1 - seat
-                st.win_reason = f"P{seat + 1} 已退出对局"
-                st.step_count += 1
-                self.engine._log("GAME_OVER", f"P{seat + 1} 退出对局，P{2 - seat} 获胜！")
+            if hasattr(self.engine, "forfeit"):
+                self.engine.forfeit(seat)
+            else:
+                st = self.engine.state
+                if st.phase != Phase.GAME_OVER:
+                    st.phase = Phase.GAME_OVER
+                    st.winner = 1 - seat
+                    st.win_reason = f"P{seat + 1} 已退出对局"
+                    st.step_count += 1
+                    self.engine._log("GAME_OVER", f"P{seat + 1} 退出对局，P{2 - seat} 获胜！")
             self.last_active = time.time()
             self._persist()
             return self._payload(viewer_seat=seat)
@@ -300,7 +389,21 @@ class GameSession:
                 raise PermissionError("线上真人联机模式不支持撤回")
             if not self.history:
                 raise ValueError("没有可撤回的步骤")
-            self.engine = self.history.pop()
+            if self.ai_seat in (0, 1):
+                # Pop back to the previous decision owned by the human player
+                picked = self.history.pop()
+                while self.history:
+                    dp = (
+                        picked.state.mulligan_player
+                        if picked.state.phase == Phase.MULLIGAN
+                        else (picked.to_dict().get("decision_player", picked.state.active_player) if hasattr(picked, "command_log") else picked.state.active_player)
+                    )
+                    if dp != self.ai_seat:
+                        break
+                    picked = self.history.pop()
+                self.engine = picked
+            else:
+                self.engine = self.history.pop()
             self.last_active = time.time()
             self._persist()
             return self._payload()
@@ -320,6 +423,8 @@ class GameSession:
         data["room_id"] = self.room_id
         data["pvp_mode"] = self.pvp_mode
         data["viewer_seat"] = viewer_seat
+        data["ai_seat"] = self.ai_seat
+        data["ai_level"] = self.ai_level
         if self.pvp_mode:
             for p in data.get("players") or []:
                 pid = int(p.get("player_id", -1))
@@ -332,18 +437,27 @@ class GameSession:
             else:
                 data["legal_actions"] = []
                 data["fusible_options"] = []
+            if isinstance(data.get("pending_choice"), dict):
+                pc = data["pending_choice"]
+                pc_actor = int(pc.get("player_index", -1))
+                if viewer_seat is None or pc_actor != viewer_seat:
+                    pc_masked = dict(pc)
+                    pc_masked["options"] = []
+                    pc_masked["selected_options"] = []
+                    pc_masked["masked"] = True
+                    data["pending_choice"] = pc_masked
         return data
 
 
 def build_cards_catalog_bytes(repo: CardRepository) -> bytes:
     lang = repo.lang
-    scripted_ids = set(CARD_SCRIPTS.keys())
+    swb_ids = swb_card_ids() if is_swb_available() else set()
     deck_cards = [
-        c.to_summary(scripted=(c.base_id in scripted_ids))
+        c.to_summary(scripted=(c.base_id in swb_ids) or is_card_implemented(c.base_id, repo))
         for c in repo.deck_legal_cards(craft=None, battle_format="unlimited")
     ]
     tokens = {
-        str(c.base_id): c.to_summary(scripted=(c.base_id in scripted_ids))
+        str(c.base_id): c.to_summary(scripted=(c.base_id in swb_ids) or is_card_implemented(c.base_id, repo))
         for c in repo.all_cards()
         if c.in_official_pool and c.is_token
     }
@@ -470,6 +584,21 @@ def _localize_state_payload(payload: dict[str, Any], lang: str) -> dict[str, Any
                     e2["card_name"] = cd.name
             ev_out.append(e2)
         out["events"] = ev_out
+    if isinstance(payload.get("pending_choice"), dict):
+        pc = dict(payload["pending_choice"])
+        opts_out = []
+        for opt in pc.get("options") or ():
+            o2 = dict(opt)
+            if o2.get("base_id") is not None:
+                cd = repo.maybe_get(int(o2["base_id"]))
+                if cd:
+                    o2["card_name"] = cd.name
+                    o2["skill_text"] = cd.skill_text
+                    if o2.get("entity_id") is not None:
+                        o2["label"] = cd.name
+            opts_out.append(o2)
+        pc["options"] = opts_out
+        out["pending_choice"] = pc
     return out
 
 
@@ -663,6 +792,8 @@ class ServerRuntime:
                 sess.deck1_id = saved["deck1_id"]
                 sess.engine = saved["engine"]
                 sess.history = saved["history"]
+                sess.ai_seat = saved.get("ai_seat")
+                sess.ai_level = saved.get("ai_level", "master")
                 sess.last_active = saved["updated_at"]
                 return sess
             sess = GameSession(repo=self.repo, deck_store=self.deck_store, room_id=rid, state_store=self.state_store)
@@ -1101,13 +1232,21 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                 elif path == "/api/rooms":
                     rid = rt.create_room_id()
                     sess = rt.get_room(rid)
-                    if body.get("deck0_id") or body.get("deck0") or body.get("deck1_id") or body.get("deck1"):
+                    if (
+                        body.get("deck0_id")
+                        or body.get("deck0")
+                        or body.get("deck1_id")
+                        or body.get("deck1")
+                        or ("ai_seat" in body)
+                    ):
                         st = sess.new_game(
                             body.get("deck0_id", "portal_puppet_artifact"),
                             body.get("deck1_id", "sword_midrange"),
                             int(body["seed"]) if body.get("seed") is not None else None,
                             deck0_inline=body.get("deck0"),
                             deck1_inline=body.get("deck1"),
+                            ai_seat=body.get("ai_seat", _UNSET),
+                            ai_level=body.get("ai_level"),
                         )
                         self._send_json({"room_id": rid, "state": _localize_state_payload(st, lang)})
                     else:
@@ -1116,6 +1255,9 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                     sess = rt.get_room(self._room_id(qs, body))
                     tok = (qs.get("token") or [body.get("token") or self.headers.get("X-Player-Token") or ""])[0]
                     self._send_json(_localize_state_payload(sess.apply_action(body, token=tok), lang))
+                elif path == "/api/ai_step":
+                    sess = rt.get_room(self._room_id(qs, body))
+                    self._send_json(_localize_state_payload(sess.step_ai(), lang))
                 elif path == "/api/new_game":
                     sess = rt.get_room(self._room_id(qs, body))
                     d0 = body.get("deck0_id", "portal_puppet_artifact")
@@ -1127,6 +1269,8 @@ def make_handler(runtime_or_session: ServerRuntime | GameSession):
                         int(seed) if seed is not None else None,
                         deck0_inline=body.get("deck0"),
                         deck1_inline=body.get("deck1"),
+                        ai_seat=body.get("ai_seat", _UNSET),
+                        ai_level=body.get("ai_level"),
                     )
                     self._send_json(_localize_state_payload(st, lang))
                 elif path == "/api/undo":

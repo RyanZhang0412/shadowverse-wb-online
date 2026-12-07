@@ -45,3 +45,10 @@ tests/test_real_match_replay.py
 Thumbs.db
 .vscode/
 .idea/
+
+# Rust / PyO3 / WASM vendor build artifacts
+vendor/swb-core/target/
+*.pyd
+*.so
+*.dll
+*.wasm

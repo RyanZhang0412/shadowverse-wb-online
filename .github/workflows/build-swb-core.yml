@@ -1,0 +1,38 @@
+name: Build swb_core PyO3 Extension
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'vendor/swb-core/**'
+      - '.github/workflows/build-swb-core.yml'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --manifest-path vendor/swb-core/Cargo.toml --release --features python --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swb-core-linux-wheel
+          path: dist/*.whl
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --manifest-path vendor/swb-core/Cargo.toml --release --features python --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swb-core-windows-wheel
+          path: dist/*.whl

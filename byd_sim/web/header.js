@@ -30,8 +30,10 @@
       modalTitle: "选择对战模式",
       tabOnlineTitle: "线上真人对战",
       tabOnlineSub: "双方输入同一 6 位 PIN 面对面联机",
-      tabLocalTitle: "本地对战",
-      tabLocalSub: "无需联网 · 双人操控 / 人机对战",
+      tabLocalTitle: "本地双人对战",
+      tabLocalSub: "同一设备 · 自由双人测试",
+      tabAiTitle: "本地人机对战",
+      tabAiSub: "PIMC 博弈搜索 · 精确斩杀 AI",
       pvpDesc: "与好友约定同一个 6 位数字 PIN 码：第 1 位玩家创建联机房间，第 2 位玩家输入相同 PIN 即刻开战！双方互藏手牌、各自操控己方回合。",
       lblYourDeck: "选择你的出战牌组（40 张）",
       lblPinCode: "6 位面对面联机 PIN 码",
@@ -43,15 +45,22 @@
       btnCopyPin: "复制 PIN 码",
       btnCancelWait: "取消等待",
       tagReady: "可立即游玩",
-      tagSoon: "即将推出",
+      tagSoon: "VS AI",
       local2pTitle: "本地双人自由操控",
       local2pDesc: "无需联网，单设备可同时操控先手（P1）与后手（P2）双方，支持双明牌练牌、单步撤回与任意自建卡组测试。",
       lblP1Deck: "P1 先手牌组（下方）",
       lblP2Deck: "P2 后手牌组（上方）",
       btnStartLocal2p: "开始本地双人对战",
       localAiTitle: "本地人机对战（VS AI）",
-      localAiDesc: "单人离线挑战智能 AI 对手（当前 AI 对战模块尚未实装，已预留入口按钮）。",
-      btnStartAiSoon: "人机对战（敬请期待）",
+      localAiDesc: "搭载 swb-core 完整 982 卡规则与不完全信息蒙特卡洛（PIMC）树搜索 AI，支持本回合精确斩杀求解与全 7 职业构筑对局。",
+      lblAiHumanDeck: "我方出战牌组（下方）",
+      lblAiOppDeck: "AI 对手牌组（上方）",
+      lblAiOrder: "先后手顺序",
+      orderP1: "我方先手（P1）",
+      orderP2: "我方后手（P2 · 额外 PP）",
+      orderRand: "随机先后手",
+      btnStartAi: "开始人机对战",
+      btnStartAiSoon: "开始人机对战",
       tagPreset: "[预设] ",
       tagMine: "[我的] ",
       errPin6: "请输入 6 位数字 PIN 码（例如 482915）",
@@ -72,8 +81,10 @@
       modalTitle: "Select Battle Mode",
       tabOnlineTitle: "Online PvP",
       tabOnlineSub: "Enter the same 6-digit PIN to battle live",
-      tabLocalTitle: "Local Battle",
-      tabLocalSub: "Offline · 2P Dual Control / VS AI",
+      tabLocalTitle: "Local 2P",
+      tabLocalSub: "Offline · Dual Control Sandbox",
+      tabAiTitle: "VS AI",
+      tabAiSub: "PIMC Search · Exact Lethal AI",
       pvpDesc: "Share a 6-digit PIN with a friend: Player 1 creates the room and Player 2 joins with the same PIN. Hands are hidden from your opponent.",
       lblYourDeck: "Your Battle Deck (40 Cards)",
       lblPinCode: "6-Digit Match PIN",
@@ -85,15 +96,22 @@
       btnCopyPin: "Copy PIN",
       btnCancelWait: "Cancel",
       tagReady: "READY",
-      tagSoon: "COMING SOON",
+      tagSoon: "VS AI",
       local2pTitle: "Local Dual Control (2P)",
       local2pDesc: "Play offline on one device controlling both P1 and P2 — great for deck testing, open-hand practice, and single-step undo.",
       lblP1Deck: "P1 Deck (1st · Bottom)",
       lblP2Deck: "P2 Deck (2nd · Top)",
       btnStartLocal2p: "Start Local 2P Battle",
       localAiTitle: "Local VS AI",
-      localAiDesc: "Challenge an offline AI opponent solo (AI module reserved for an upcoming update).",
-      btnStartAiSoon: "VS AI (Coming Soon)",
+      localAiDesc: "Powered by the full 982-card swb-core Rust engine and PIMC search Teacher with exact lethal solver.",
+      lblAiHumanDeck: "Your Deck (Bottom)",
+      lblAiOppDeck: "AI Opponent Deck (Top)",
+      lblAiOrder: "Turn Order",
+      orderP1: "Go First (P1)",
+      orderP2: "Go Second (P2 · Bonus PP)",
+      orderRand: "Random Order",
+      btnStartAi: "Start VS AI Battle",
+      btnStartAiSoon: "Start VS AI Battle",
       tagPreset: "[Preset] ",
       tagMine: "[My Deck] ",
       errPin6: "Please enter a 6-digit numeric PIN (e.g. 482915)",
@@ -114,8 +132,10 @@
       modalTitle: "バトルモード選択",
       tabOnlineTitle: "オンライン対戦",
       tabOnlineSub: "同じ6桁PINを入力してリアルタイム対戦",
-      tabLocalTitle: "ローカル対戦",
-      tabLocalSub: "オフライン · 2人操作 / AI対戦",
+      tabLocalTitle: "ローカル2P",
+      tabLocalSub: "オフライン · 両陣営操作",
+      tabAiTitle: "ローカルAI対戦",
+      tabAiSub: "PIMC探索 · リーサル完全解析",
       pvpDesc: "フレンドと同じ6桁の数字PINを入力してマッチング！相手の手札は非公開で、それぞれのターンを操作します。",
       lblYourDeck: "使用デッキ（40枚）",
       lblPinCode: "6桁ルームPINコード",
@@ -127,15 +147,22 @@
       btnCopyPin: "PINをコピー",
       btnCancelWait: "キャンセル",
       tagReady: "プレイ可能",
-      tagSoon: "近日公開",
+      tagSoon: "VS AI",
       local2pTitle: "ローカル双方向操作（2P）",
       local2pDesc: "通信不要で1台の端末から先攻（P1）・後攻（P2）の両方を操作できます。公開手札での練習や1手戻しに対応。",
       lblP1Deck: "P1 先攻デッキ（下側）",
       lblP2Deck: "P2 後攻デッキ（上側）",
       btnStartLocal2p: "ローカル対戦を開始",
       localAiTitle: "ローカルAI対戦（VS AI）",
-      localAiDesc: "オフラインでAIと対戦するモードです（現在AIモジュールは準備中のためボタンのみ設置しています）。",
-      btnStartAiSoon: "AI対戦（準備中）",
+      localAiDesc: "swb-core全982カードルールと不完全情報PIMC探索AI・リーサル完全解析を搭載したソロ対戦モードです。",
+      lblAiHumanDeck: "あなたのデッキ（下側）",
+      lblAiOppDeck: "AI相手のデッキ（上側）",
+      lblAiOrder: "先攻 / 後攻",
+      orderP1: "あなたが先攻（P1）",
+      orderP2: "あなたが後攻（P2 · EP+1）",
+      orderRand: "ランダム",
+      btnStartAi: "AI対戦を開始",
+      btnStartAiSoon: "AI対戦を開始",
       tagPreset: "[プリセット] ",
       tagMine: "[マイ] ",
       errPin6: "6桁の数字PINを入力してください（例：482915）",
@@ -374,6 +401,11 @@
             <strong>${esc(t("tabOnlineTitle"))}</strong>
             <small>${esc(t("tabOnlineSub"))}</small>
           </button>
+          <button type="button" class="sv-bmodal__tab" data-bm-tab="ai">
+            <span class="sv-bmodal__badge sv-bmodal__badge--on">VS AI</span>
+            <strong>${esc(t("tabAiTitle"))}</strong>
+            <small>${esc(t("tabAiSub"))}</small>
+          </button>
           <button type="button" class="sv-bmodal__tab" data-bm-tab="local">
             <span class="sv-bmodal__badge sv-bmodal__badge--off">OFFLINE</span>
             <strong>${esc(t("tabLocalTitle"))}</strong>
@@ -416,8 +448,45 @@
           </div>
         </div>
 
+        <div id="svbm-panel-ai" class="sv-bmodal__panel hidden">
+          <div class="sv-bmodal__subcard" style="margin-bottom:0;">
+            <span class="sv-bmodal__tag sv-bmodal__tag--ready">AI READY</span>
+            <h3>${esc(t("localAiTitle"))}</h3>
+            <p class="sv-bmodal__desc" style="margin-top:6px;">${esc(t("localAiDesc"))}</p>
+            <div class="sv-bmodal__vs">
+              <div class="sv-bmodal__col">
+                <div class="sv-bmodal__face" id="svbm-ai-d0-face"></div>
+                <div class="sv-bmodal__field">
+                  <label for="svbm-ai-d0">${esc(t("lblAiHumanDeck"))}</label>
+                  <select id="svbm-ai-d0" class="sv-bmodal__select"></select>
+                </div>
+              </div>
+              <div class="sv-bmodal__vsmark">VS</div>
+              <div class="sv-bmodal__col">
+                <div class="sv-bmodal__face" id="svbm-ai-d1-face"></div>
+                <div class="sv-bmodal__field">
+                  <label for="svbm-ai-d1">${esc(t("lblAiOppDeck"))}</label>
+                  <select id="svbm-ai-d1" class="sv-bmodal__select"></select>
+                </div>
+              </div>
+            </div>
+            <div class="sv-bmodal__field" style="max-width:260px;">
+              <label for="svbm-ai-order">${esc(t("lblAiOrder"))}</label>
+              <select id="svbm-ai-order" class="sv-bmodal__select">
+                <option value="p1">${esc(t("orderP1"))}</option>
+                <option value="p2">${esc(t("orderP2"))}</option>
+                <option value="rand">${esc(t("orderRand"))}</option>
+              </select>
+            </div>
+            <div class="sv-bmodal__actions">
+              <a href="/deck/build" class="sv-bmodal__btn">${esc(t("btnGoBuildDeck"))}</a>
+              <button type="button" id="svbm-ai-start" class="sv-bmodal__btn sv-bmodal__btn--primary sv-bmodal__btn--lg">${esc(t("btnStartAi"))}</button>
+            </div>
+          </div>
+        </div>
+
         <div id="svbm-panel-local" class="sv-bmodal__panel hidden">
-          <div class="sv-bmodal__subcard">
+          <div class="sv-bmodal__subcard" style="margin-bottom:0;">
             <span class="sv-bmodal__tag sv-bmodal__tag--ready">${esc(t("tagReady"))}</span>
             <h3>${esc(t("local2pTitle"))}</h3>
             <p class="sv-bmodal__desc" style="margin-top:6px;">${esc(t("local2pDesc"))}</p>
@@ -442,15 +511,6 @@
               <button type="button" id="svbm-local-start" class="sv-bmodal__btn sv-bmodal__btn--primary sv-bmodal__btn--lg">${esc(t("btnStartLocal2p"))}</button>
             </div>
           </div>
-
-          <div class="sv-bmodal__subcard" style="opacity:0.86;margin-bottom:0;">
-            <span class="sv-bmodal__tag sv-bmodal__tag--soon">${esc(t("tagSoon"))}</span>
-            <h3>${esc(t("localAiTitle"))}</h3>
-            <p class="sv-bmodal__desc" style="margin-top:6px;margin-bottom:8px;">${esc(t("localAiDesc"))}</p>
-            <div class="sv-bmodal__actions">
-              <button type="button" id="svbm-ai-soon" class="sv-bmodal__btn" style="opacity:0.7;">${esc(t("btnStartAiSoon"))}</button>
-            </div>
-          </div>
         </div>
       </div>
     `;
@@ -471,23 +531,26 @@
       pinEl.focus();
     };
 
-    for (const id of ["svbm-pvp-deck", "svbm-d0", "svbm-d1"]) {
-      document.getElementById(id).onchange = paintFaces;
+    for (const id of ["svbm-pvp-deck", "svbm-d0", "svbm-d1", "svbm-ai-d0", "svbm-ai-d1"]) {
+      const sel = document.getElementById(id);
+      if (sel) sel.onchange = paintFaces;
     }
 
     document.getElementById("svbm-pvp-join").onclick = joinPvp;
     document.getElementById("svbm-copy-pin").onclick = copyPin;
     document.getElementById("svbm-cancel-wait").onclick = () => cancelPvpWait(true);
     document.getElementById("svbm-local-start").onclick = startLocal2p;
-    document.getElementById("svbm-ai-soon").onclick = () => showToast(t("toastAiSoon"));
+    document.getElementById("svbm-ai-start").onclick = startAiBattle;
   }
 
   function switchTab(tab) {
     const wrap = document.getElementById("sv-bmodal-backdrop");
     if (!wrap) return;
-    wrap.querySelectorAll("[data-bm-tab]").forEach((b) => b.classList.toggle("active", b.dataset.bmTab === tab));
-    document.getElementById("svbm-panel-pvp").classList.toggle("hidden", tab !== "pvp");
-    document.getElementById("svbm-panel-local").classList.toggle("hidden", tab !== "local");
+    const tName = tab === "local" ? "local" : tab === "ai" ? "ai" : "pvp";
+    wrap.querySelectorAll("[data-bm-tab]").forEach((b) => b.classList.toggle("active", b.dataset.bmTab === tName));
+    document.getElementById("svbm-panel-pvp").classList.toggle("hidden", tName !== "pvp");
+    document.getElementById("svbm-panel-ai")?.classList.toggle("hidden", tName !== "ai");
+    document.getElementById("svbm-panel-local").classList.toggle("hidden", tName !== "local");
   }
 
   function paintOneFace(faceId, deckId) {
@@ -509,6 +572,8 @@
     paintOneFace("svbm-pvp-face", document.getElementById("svbm-pvp-deck")?.value);
     paintOneFace("svbm-d0-face", document.getElementById("svbm-d0")?.value);
     paintOneFace("svbm-d1-face", document.getElementById("svbm-d1")?.value);
+    paintOneFace("svbm-ai-d0-face", document.getElementById("svbm-ai-d0")?.value);
+    paintOneFace("svbm-ai-d1-face", document.getElementById("svbm-ai-d1")?.value);
     const OF = window.SVOfficial;
     const bg = document.getElementById("svbm-bg");
     if (OF && bg) {
@@ -535,7 +600,7 @@
       return `<option value="${esc(d.id)}">${esc(tag + d.name + suf)}</option>`;
     }).join("");
 
-    for (const sid of ["svbm-pvp-deck", "svbm-d0", "svbm-d1"]) {
+    for (const sid of ["svbm-pvp-deck", "svbm-d0", "svbm-d1", "svbm-ai-d0", "svbm-ai-d1"]) {
       const sel = document.getElementById(sid);
       if (!sel) continue;
       const prev = preferredDeckId || sel.value;
@@ -543,11 +608,13 @@
       if (prev && allDecks.some((d) => d.id === prev)) sel.value = prev;
     }
     if (allDecks.length >= 2) {
-      const s0 = document.getElementById("svbm-d0");
-      const s1 = document.getElementById("svbm-d1");
-      if (s0 && s1 && s0.value === s1.value) {
-        const alt = allDecks.find((d) => d.id !== s0.value);
-        if (alt) s1.value = alt.id;
+      for (const [aId, bId] of [["svbm-d0", "svbm-d1"], ["svbm-ai-d0", "svbm-ai-d1"]]) {
+        const s0 = document.getElementById(aId);
+        const s1 = document.getElementById(bId);
+        if (s0 && s1 && s0.value === s1.value) {
+          const alt = allDecks.find((d) => d.id !== s0.value);
+          if (alt) s1.value = alt.id;
+        }
       }
     }
     preferredDeckId = null;
@@ -670,10 +737,33 @@
     }
   }
 
+  async function startAiBattle() {
+    const myDeck = document.getElementById("svbm-ai-d0").value;
+    const oppDeck = document.getElementById("svbm-ai-d1").value;
+    const order = document.getElementById("svbm-ai-order")?.value || "p1";
+    const humanSeat = order === "p2" ? 1 : (order === "rand" ? (Math.random() < 0.5 ? 0 : 1) : 0);
+    const aiSeat = 1 - humanSeat;
+    const d0 = humanSeat === 0 ? myDeck : oppDeck;
+    const d1 = humanSeat === 0 ? oppDeck : myDeck;
+    try {
+      const res = await apiPost(withLang("/api/rooms"), {
+        deck0_id: d0,
+        deck1_id: d1,
+        deck0: deckInline(d0),
+        deck1: deckInline(d1),
+        ai_seat: aiSeat,
+        ai_level: "master",
+      });
+      window.location.href = `/battle?room=${encodeURIComponent(res.room_id)}&mode=ai&seat=${humanSeat}`;
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
   function openBattleModal(defaultTab = "pvp", deckId = null) {
     preferredDeckId = deckId || null;
     const wrap = ensureModal();
-    switchTab(defaultTab === "local" ? "local" : "pvp");
+    switchTab(defaultTab === "local" ? "local" : (defaultTab === "ai" ? "ai" : "pvp"));
     wrap.classList.remove("hidden");
     loadDecks().catch(() => {});
   }
@@ -735,6 +825,7 @@
   // Auto-open battle modal if navigated via ?play=1
   const sp = new URLSearchParams(window.location.search);
   if (sp.get("play") === "1") {
-    openBattleModal(sp.get("tab") === "local" ? "local" : "pvp");
+    const tParam = sp.get("tab");
+    openBattleModal(tParam === "local" ? "local" : (tParam === "ai" ? "ai" : "pvp"));
   }
 })();

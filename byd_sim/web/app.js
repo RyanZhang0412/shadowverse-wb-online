@@ -117,6 +117,10 @@
       promptSevo2: "超进化：请选择第 2 个要破坏的敌方随从",
       promptEvoTarget: (name, isEvo) => `『${name}』${isEvo ? "进化" : "超进化"}：请选择目标`,
       promptEngTarget: (name) => `【启动】『${name}』：请选择红框高亮目标`,
+      promptHandTarget: (name) => `打出『${name}』：请选择手牌中红框高亮的目标卡牌`,
+      promptPlay2First: (name) => `打出『${name}』：请选择第 1 个红框高亮目标`,
+      promptPlay2Second: "请选择第 2 个红框高亮目标",
+      unscriptedWarn: "⚠ 特殊效果待实装（仅基础身材与关键词生效）",
       fuseModalTitle: (name) => `创造物融合 — 主体：${name}`,
       fuseHintMulti: "可多选素材：费用合计 1→毁灭α，2→毁灭β，≥3→毁灭γ（α集齐β+γ→卓越Ω）",
       fuseHintSingle: "选择 1 张创造物护符进行融合变身",
@@ -132,6 +136,17 @@
       roomCopied: (url) => `✓ 房间链接已复制：${url}`,
       roomManual: (id) => `房间号：${id}（请手动复制地址栏链接）`,
       typeNames: { FOLLOWER: "随从", SPELL: "法术", AMULET: "护符", AMULET_COUNTDOWN: "护符" },
+      aiModeBadge: (s) => `VS AI · P${s}`,
+      aiThinking: "🤖 AI 正在思考中……",
+      oppChoosing: "等待对手做出选择……",
+      menuModeLbl: "对战模式 / 先后手",
+      mode2p: "本地双人互搏（Hotseat 2P）",
+      modeAiP1: "人机对战：我方先手 (VS AI)",
+      modeAiP2: "人机对战：我方后手 (VS AI)",
+      choiceTitle: "请选择效果目标 / 选项",
+      choiceProgress: (cur, tot) => `已选 ${cur} / ${tot}`,
+      sideSelf: "我方",
+      sideOpp: "敌方",
     },
     en: {
       htmlLang: "en",
@@ -234,6 +249,10 @@
       promptSevo2: "Super-Evolve: select 2nd enemy follower",
       promptEvoTarget: (name, isEvo) => `${name} ${isEvo ? "Evolve" : "Super-Evolve"}: select target`,
       promptEngTarget: (name) => `Engage ${name}: select a highlighted target`,
+      promptHandTarget: (name) => `Play ${name}: select a highlighted card in hand`,
+      promptPlay2First: (name) => `Play ${name}: select 1st highlighted target`,
+      promptPlay2Second: "Select 2nd highlighted target",
+      unscriptedWarn: "⚠ Special effect not scripted yet (base stats/keywords only)",
       fuseModalTitle: (name) => `Artifact Fusion — Host: ${name}`,
       fuseHintMulti: "Select materials (total cost 1→α, 2→β, ≥3→γ; α+β+γ→Ω)",
       fuseHintSingle: "Select 1 Artifact amulet material to fuse",
@@ -249,6 +268,17 @@
       roomCopied: (url) => `✓ Room link copied: ${url}`,
       roomManual: (id) => `Room: ${id} (copy URL from address bar)`,
       typeNames: { FOLLOWER: "Follower", SPELL: "Spell", AMULET: "Amulet", AMULET_COUNTDOWN: "Amulet" },
+      aiModeBadge: (s) => `VS AI · P${s}`,
+      aiThinking: "🤖 AI is thinking...",
+      oppChoosing: "Waiting for opponent's choice...",
+      menuModeLbl: "Match Mode / Turn Order",
+      mode2p: "Local 2P (Hotseat)",
+      modeAiP1: "VS AI: You Go 1st (P1)",
+      modeAiP2: "VS AI: You Go 2nd (P2)",
+      choiceTitle: "Choose Effect Target / Option",
+      choiceProgress: (cur, tot) => `Selected ${cur} / ${tot}`,
+      sideSelf: "Ally",
+      sideOpp: "Enemy",
     },
     ja: {
       htmlLang: "ja",
@@ -351,6 +381,10 @@
       promptSevo2: "超進化：2体目の相手フォロワーを選択",
       promptEvoTarget: (name, isEvo) => `「${name}」${isEvo ? "進化" : "超進化"}：対象を選択`,
       promptEngTarget: (name) => `アクト「${name}」：対象を選択`,
+      promptHandTarget: (name) => `「${name}」をプレイ：手札の対象カードを選択`,
+      promptPlay2First: (name) => `「${name}」をプレイ：1つ目の対象を選択`,
+      promptPlay2Second: "2つ目の対象を選択",
+      unscriptedWarn: "⚠ 特殊能力は未実装（基本ステータス・キーワードのみ有効）",
       fuseModalTitle: (name) => `アーティファクト融合 — 本体：${name}`,
       fuseHintMulti: "素材を選択（合計コスト 1→α / 2→β / 3以上→γ、α+β+γ→Ω）",
       fuseHintSingle: "融合するアーティファクトを選択",
@@ -366,6 +400,17 @@
       roomCopied: (url) => `✓ ルームURLをコピーしました：${url}`,
       roomManual: (id) => `ルーム：${id}（アドレスバーからコピーしてください）`,
       typeNames: { FOLLOWER: "フォロワー", SPELL: "スペル", AMULET: "アミュレット", AMULET_COUNTDOWN: "アミュレット" },
+      aiModeBadge: (s) => `VS AI · P${s}`,
+      aiThinking: "🤖 AI 思考中……",
+      oppChoosing: "相手の選択を待っています……",
+      menuModeLbl: "対戦モード / 先攻・後攻",
+      mode2p: "ローカル2P対戦",
+      modeAiP1: "AI対戦：自分が先攻 (P1)",
+      modeAiP2: "AI対戦：自分が後攻 (P2)",
+      choiceTitle: "対象・選択肢を選んでください",
+      choiceProgress: (cur, tot) => `選択済み ${cur} / ${tot}`,
+      sideSelf: "味方",
+      sideOpp: "相手",
     },
   };
 
@@ -396,9 +441,21 @@
   let pending = null;
   let mulliganPicked = new Set();
   let fusionCtx = null;
+  let userTouchedGodView = false;
+  let autoInitializedAiGodView = false;
+  let aiInFlight = false;
+  let aiTimer = null;
 
   function isPvpMode() {
     return Boolean((state && state.pvp_mode) || urlParams.get("mode") === "pvp");
+  }
+
+  function isAiMode() {
+    return Boolean(state && !isPvpMode() && (state.ai_seat === 0 || state.ai_seat === 1));
+  }
+
+  function aiSeat() {
+    return isAiMode() ? state.ai_seat : null;
   }
 
   function mySeat() {
@@ -406,6 +463,20 @@
     if (typeof pvpSeatParam === "number" && !Number.isNaN(pvpSeatParam)) return pvpSeatParam;
     const saved = sessionStorage.getItem(`byd_room_seat_${roomId}`);
     return saved !== null ? Number(saved) : 0;
+  }
+
+  function humanSeat() {
+    return isAiMode() ? 1 - state.ai_seat : mySeat();
+  }
+
+  function decisionPlayerId() {
+    if (!state) return 0;
+    if (state.phase === "MULLIGAN") return state.mulligan_player;
+    if (state.phase === "AWAITING_CHOICE" && state.pending_choice && typeof state.pending_choice.player_index === "number") {
+      return state.pending_choice.player_index;
+    }
+    if (typeof state.decision_player === "number") return state.decision_player;
+    return state.active_player;
   }
 
   function cardImgUrl(baseId, evolved = false) {
@@ -1067,8 +1138,48 @@
     }
   }
 
+  function clearAiTimer() {
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+  }
+
+  function scheduleAiTurn() {
+    if (!state || !isAiMode() || state.phase === "GAME_OVER") {
+      clearAiTimer();
+      return;
+    }
+    const aiS = aiSeat();
+    if (decisionPlayerId() !== aiS) {
+      clearAiTimer();
+      return;
+    }
+    if (aiInFlight || aiTimer) return;
+    setPrompt(t("aiThinking"));
+    const delay = (state.phase === "MULLIGAN" || state.phase === "AWAITING_CHOICE") ? 280 : 620;
+    aiTimer = setTimeout(async () => {
+      aiTimer = null;
+      if (!state || !isAiMode() || state.phase === "GAME_OVER" || decisionPlayerId() !== aiSeat()) return;
+      aiInFlight = true;
+      try {
+        const prev = state;
+        const prevRects = captureSceneRects();
+        const fresh = await apiPost(withRoom("/api/ai_step"), {});
+        state = fresh;
+        aiInFlight = false;
+        render();
+        playTransitionVfx(prev, state, null, prevRects);
+      } catch (err) {
+        aiInFlight = false;
+        setPrompt("⚠ " + err.message);
+      }
+    }, delay);
+  }
+
   async function sendAction(action) {
     try {
+      clearAiTimer();
       const prev = state;
       const prevRects = captureSceneRects();
       pending = null;
@@ -1089,9 +1200,9 @@
   function bottomPlayerId() {
     if (!state) return 0;
     if (isPvpMode()) return mySeat();
+    if (isAiMode()) return humanSeat();
     if (!$("auto-flip").checked) return 0;
-    if (state.phase === "MULLIGAN") return state.mulligan_player;
-    return state.active_player;
+    return decisionPlayerId();
   }
 
   function setPrompt(msg) {
@@ -1133,12 +1244,17 @@
     if (card.alt_play_mode === "ACCELERATE") extraMeta.push(t("accelReady"));
     if (card.alt_play_mode === "CRYSTALLIZE") extraMeta.push(t("crystReady"));
 
+    const warnHtml = card.scripted === false
+      ? `<div class="tt-warn">${escapeHtml(t("unscriptedWarn"))}</div>`
+      : "";
+
     el.innerHTML = `
       <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
       <div class="tt-name">${escapeHtml(card.name)}</div>
       <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
       <div class="tt-stats">${statsHtml}</div>
       <div class="tt-kws">${kwHtml}</div>
+      ${warnHtml}
       <div class="tt-skill">${escapeHtml(card.skill_text || t("noEffect"))}</div>
     `;
     el.classList.remove("hidden");
@@ -1183,23 +1299,232 @@
   }
 
   function isUnitTargetable(instanceId) {
+    if (pending && pending.kind === "choice_board" && pending.boardOptByEntity) {
+      return pending.boardOptByEntity.has(instanceId);
+    }
     return Boolean(pending && pending.validTargets && pending.validTargets.has(instanceId));
   }
 
   function isLeaderTargetable(pid) {
+    if (pending && pending.kind === "choice_board" && pending.leaderOptByPid) {
+      return pending.leaderOptByPid.has(pid);
+    }
     return Boolean(pending && pending.validTargets && pid !== pending.player && pending.validTargets.has(-1));
+  }
+
+  function isHandCardTargetable(ownerPid, handIdx) {
+    if (pending && pending.kind === "choice_hand" && pending.handOptByKey) {
+      return pending.handOptByKey.has(`${ownerPid}:${handIdx}`);
+    }
+    return Boolean(
+      pending &&
+      pending.kind === "play_hand_target" &&
+      ownerPid === pending.player &&
+      pending.validHandTargets &&
+      pending.validHandTargets.has(handIdx)
+    );
+  }
+
+  function closeChoiceModal() {
+    const modal = $("choice-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+
+  function collectVisibleChoiceTargets(godView) {
+    const boardUnits = new Map();
+    const handSlots = new Map();
+    const pvp = isPvpMode();
+    const ai = isAiMode();
+    const active = state.active_player;
+    const bPid = bottomPlayerId();
+    for (const p of state.players || []) {
+      const pid = p.player_id;
+      for (const u of p.board || []) {
+        boardUnits.set(u.instance_id, { unit: u, ownerPid: pid });
+      }
+      const isFaceUp = pvp
+        ? pid === mySeat()
+        : ai
+        ? (pid === bPid || godView)
+        : (godView || pid === active || (state.phase === "AWAITING_CHOICE" && pid === decisionPlayerId()));
+      if (isFaceUp) {
+        (p.hand || []).forEach((c, idx) => {
+          if (!c.hidden && typeof c.instance_id === "number") {
+            handSlots.set(c.instance_id, { ownerPid: pid, handIdx: idx, card: c });
+          }
+        });
+      }
+    }
+    return { boardUnits, handSlots };
+  }
+
+  function openChoiceModal(pc, boardUnits) {
+    const modal = $("choice-modal");
+    if (!modal) return;
+    const promptTxt = pc.prompt || t("choiceTitle");
+    $("choice-title").textContent = promptTxt;
+    const tc = Number(pc.target_count || 0);
+    const selCount = Array.isArray(pc.selected_options) ? pc.selected_options.length : 0;
+    $("choice-sub").textContent = tc > 1 ? t("choiceProgress", selCount, tc) : "";
+
+    const cardsBox = $("choice-cards");
+    const optsBox = $("choice-options");
+    cardsBox.innerHTML = "";
+    optsBox.innerHTML = "";
+
+    const bPid = bottomPlayerId();
+    let cardCount = 0;
+    for (const o of pc.options || []) {
+      if (o.base_id !== null && o.base_id !== undefined) {
+        cardCount += 1;
+        const item = document.createElement("div");
+        item.className = "choice-card-item";
+        const bInfo = o.entity_id !== null && o.entity_id !== undefined ? boardUnits.get(o.entity_id) : null;
+        let displayLabel = o.card_name || o.label || String(o.base_id);
+        if (bInfo && bInfo.unit) {
+          const sideTag = bInfo.ownerPid === bPid ? t("sideSelf") : t("sideOpp");
+          const statTag = bInfo.unit.card_type === "FOLLOWER" ? ` ${bInfo.unit.atk}/${bInfo.unit.life}` : "";
+          displayLabel = `${sideTag}${statTag} · ${displayLabel}`;
+        }
+        item.innerHTML = `
+          <img src="${cardImgUrl(o.base_id)}" alt="${escapeHtml(displayLabel)}" />
+          <div class="choice-card-label">${escapeHtml(displayLabel)}</div>
+        `;
+        item.addEventListener("mouseenter", () => {
+          showCardTooltip({
+            base_id: o.base_id,
+            name: o.card_name || o.label || String(o.base_id),
+            cost: 0,
+            card_type: bInfo?.unit?.card_type || "SPELL",
+            atk: bInfo?.unit?.atk ?? 0,
+            life: bInfo?.unit?.life ?? 0,
+            max_life: bInfo?.unit?.max_life ?? 0,
+            skill_text: o.skill_text || o.label || "",
+          });
+        });
+        item.addEventListener("mouseleave", hideTooltip);
+        item.addEventListener("click", () => {
+          hideTooltip();
+          closeChoiceModal();
+          sendAction({ action_type: "CHOOSE", player: pc.player_index, option_id: o.option_id });
+        });
+        cardsBox.appendChild(item);
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "action-confirm-btn";
+        btn.textContent = o.label || o.card_name || o.option_id;
+        btn.addEventListener("click", () => {
+          closeChoiceModal();
+          sendAction({ action_type: "CHOOSE", player: pc.player_index, option_id: o.option_id });
+        });
+        optsBox.appendChild(btn);
+      }
+    }
+    cardsBox.classList.toggle("hidden", cardCount === 0);
+    optsBox.classList.toggle("hidden", optsBox.children.length === 0);
+    modal.classList.remove("hidden");
+  }
+
+  function syncChoiceInteraction(godView) {
+    if (!state || state.phase !== "AWAITING_CHOICE" || !state.pending_choice) {
+      closeChoiceModal();
+      if (pending && pending.nonCancellable) pending = null;
+      return;
+    }
+    const pc = state.pending_choice;
+    const actor = Number(pc.player_index);
+    if (pc.masked || (isPvpMode() && actor !== mySeat()) || (isAiMode() && actor === aiSeat())) {
+      closeChoiceModal();
+      if (pending && pending.nonCancellable) pending = null;
+      setPrompt(isAiMode() ? t("aiThinking") : t("oppChoosing"));
+      return;
+    }
+
+    const opts = Array.isArray(pc.options) ? pc.options : [];
+    const { boardUnits, handSlots } = collectVisibleChoiceTargets(godView);
+    const allBoardOrLeader =
+      opts.length > 0 &&
+      opts.every(
+        (o) =>
+          (o.entity_id !== null && o.entity_id !== undefined && boardUnits.has(o.entity_id)) ||
+          (typeof o.leader_player_index === "number" && (o.leader_player_index === 0 || o.leader_player_index === 1))
+      );
+
+    if (allBoardOrLeader) {
+      closeChoiceModal();
+      const boardOptByEntity = new Map();
+      const leaderOptByPid = new Map();
+      for (const o of opts) {
+        if (o.entity_id !== null && o.entity_id !== undefined) boardOptByEntity.set(o.entity_id, o.option_id);
+        if (typeof o.leader_player_index === "number") leaderOptByPid.set(o.leader_player_index, o.option_id);
+      }
+      pending = {
+        kind: "choice_board",
+        nonCancellable: true,
+        player: actor,
+        boardOptByEntity,
+        leaderOptByPid,
+      };
+      const baseMsg = pc.prompt || t("choiceTitle");
+      const tc = Number(pc.target_count || 0);
+      const selCount = Array.isArray(pc.selected_options) ? pc.selected_options.length : 0;
+      setPrompt(tc > 1 ? `${baseMsg} (${t("choiceProgress", selCount, tc)})` : baseMsg);
+      return;
+    }
+
+    const allVisibleHand =
+      opts.length > 0 &&
+      opts.every((o) => o.entity_id !== null && o.entity_id !== undefined && handSlots.has(o.entity_id));
+
+    if (allVisibleHand) {
+      closeChoiceModal();
+      const handOptByKey = new Map();
+      for (const o of opts) {
+        const slot = handSlots.get(o.entity_id);
+        if (slot) handOptByKey.set(`${slot.ownerPid}:${slot.handIdx}`, o.option_id);
+      }
+      pending = {
+        kind: "choice_hand",
+        nonCancellable: true,
+        player: actor,
+        handOptByKey,
+      };
+      const baseMsg = pc.prompt || t("choiceTitle");
+      const tc = Number(pc.target_count || 0);
+      const selCount = Array.isArray(pc.selected_options) ? pc.selected_options.length : 0;
+      setPrompt(tc > 1 ? `${baseMsg} (${t("choiceProgress", selCount, tc)})` : baseMsg);
+      return;
+    }
+
+    pending = { kind: "choice_modal", nonCancellable: true, player: actor };
+    setPrompt(pc.prompt || t("choiceTitle"));
+    openChoiceModal(pc, boardUnits);
   }
 
   function render() {
     if (!state) return;
     const pvp = isPvpMode();
+    const ai = isAiMode();
     const myS = mySeat();
+    const hSeat = humanSeat();
+    const dp = decisionPlayerId();
+
+    if (ai && !autoInitializedAiGodView && !userTouchedGodView) {
+      $("god-view").checked = false;
+      autoInitializedAiGodView = true;
+    } else if (!ai && !pvp && autoInitializedAiGodView && !userTouchedGodView) {
+      autoInitializedAiGodView = false;
+    }
+
+    const godView = pvp ? false : $("god-view").checked;
+    syncChoiceInteraction(godView);
+
     const bPid = bottomPlayerId();
     const tPid = 1 - bPid;
     const bPlayer = state.players[bPid];
     const tPlayer = state.players[tPid];
     const active = state.active_player;
-    const godView = pvp ? false : $("god-view").checked;
     applyStageCraft(bPlayer.craft, tPlayer.craft);
     maybePlayVsIntro(bPid);
 
@@ -1212,8 +1537,10 @@
     $("btn-gameover-restart").classList.toggle("hidden", pvp);
     const pvpBadge = $("pvp-mode-badge");
     if (pvpBadge) {
-      pvpBadge.classList.toggle("hidden", !pvp);
+      pvpBadge.classList.toggle("hidden", !pvp && !ai);
+      pvpBadge.classList.toggle("ai-mode", !pvp && ai);
       if (pvp) pvpBadge.textContent = `ONLINE PvP · P${myS + 1}`;
+      else if (ai) pvpBadge.textContent = t("aiModeBadge", hSeat + 1);
     }
     const comboBadge = $("combo-badge");
     if (comboBadge) {
@@ -1221,8 +1548,8 @@
       comboBadge.classList.toggle("hidden", cc <= 0);
       if ($("combo-val")) $("combo-val").textContent = `×${cc}`;
     }
-    $("btn-cancel-mode").classList.toggle("hidden", !pending);
-    if (!pending) hideTargetArrow();
+    $("btn-cancel-mode").classList.toggle("hidden", !pending || Boolean(pending.nonCancellable));
+    if (!pending || pending.kind === "choice_modal") hideTargetArrow();
 
     // 1. Top Leader Cluster (Centered)
     renderTopLeader(tPlayer, tPid === active);
@@ -1246,10 +1573,14 @@
     renderRightTower(tPlayer, bPlayer, active);
 
     // 6. Hands
-    const topFaceUp = pvp ? false : (godView || tPid === active);
-    const botFaceUp = pvp ? true : (godView || bPid === active);
-    const topCanAct = pvp ? false : (tPid === active);
-    const botCanAct = pvp ? (bPid === active && bPid === myS) : (bPid === active);
+    const topFaceUp = pvp ? false : (ai ? godView : (godView || tPid === active));
+    const botFaceUp = pvp ? true : (ai ? true : (godView || bPid === active));
+    const topCanAct = (pvp || ai) ? false : (tPid === active && dp === tPid);
+    const botCanAct = pvp
+      ? (bPid === active && dp === myS)
+      : ai
+      ? (bPid === active && dp === hSeat)
+      : (bPid === active && dp === bPid);
     renderHand($("top-hand"), tPlayer, topFaceUp, topCanAct);
     renderHand($("bottom-hand"), bPlayer, botFaceUp, botCanAct);
 
@@ -1260,6 +1591,8 @@
     if (!pending) {
       if (pvp && state.phase === "MULLIGAN" && state.mulligan_player !== myS) {
         setPrompt(t("pvpWaitMulligan"));
+      } else if (ai && state.phase !== "GAME_OVER" && dp === aiSeat()) {
+        setPrompt(t("aiThinking"));
       } else {
         setPrompt("");
       }
@@ -1268,6 +1601,7 @@
     renderLog();
     renderMulliganModal();
     renderGameOverModal();
+    scheduleAiTurn();
   }
 
   function renderTopLeader(p, isActive) {
@@ -1283,6 +1617,8 @@
           : t("waitingOpp")
         : state.phase === "MULLIGAN"
         ? t("mulliganing")
+        : state.phase === "AWAITING_CHOICE"
+        ? (decisionPlayerId() === p.player_id ? t("choiceTitle") : t("waitingOpp"))
         : t("gameEnded");
     const shortLeaderName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
 
@@ -1441,7 +1777,8 @@
     // Giant Circular Turn Orb
     const orb = $("btn-end-turn");
     const pvp = isPvpMode();
-    const myTurn = !pvp || active === mySeat();
+    const ai = isAiMode();
+    const myTurn = (!pvp || active === mySeat()) && (!ai || (active === humanSeat() && decisionPlayerId() === humanSeat()));
     orb.disabled = state.phase !== "MAIN" || !myTurn;
     orb.classList.toggle("p2-turn", active === 1);
     $("turn-orb-label").innerHTML =
@@ -1451,7 +1788,7 @@
         ? t("oppTurnHtml")
         : active === 0
         ? t("turnEndHtml")
-        : (pvp ? t("turnEndHtml") : t("turnP2EndHtml"));
+        : ((pvp || ai) ? t("turnEndHtml") : t("turnP2EndHtml"));
 
     // Bonus PP Plaque (placed ABOVE top PP plate if P2 is on top; BELOW bottom PP plate if P2 is on bottom!)
     const topSlot = $("bonus-pp-top-slot");
@@ -1461,7 +1798,13 @@
 
     const p2 = state.players[1];
     const targetSlot = tPlayer.player_id === 1 ? topSlot : botSlot;
-    const ready = state.phase === "MAIN" && active === 1 && p2.can_use_bonus_pp && (!pvp || mySeat() === 1);
+    const ready =
+      state.phase === "MAIN" &&
+      active === 1 &&
+      p2.can_use_bonus_pp &&
+      (!pvp || mySeat() === 1) &&
+      (!ai || humanSeat() === 1) &&
+      decisionPlayerId() === 1;
 
     const btn = document.createElement("button");
     btn.className = "bonus-plaque" + (ready ? " ready" : "");
@@ -1507,8 +1850,11 @@
       const playable = state.phase === "MAIN" && playActs.length > 0;
       const fuseOpt = fusibleByHost.get(idx);
       const isSelected = pending && pending.handIndex === idx && isActiveOwner;
+      const handTargetable = isHandCardTargetable(p.player_id, idx);
 
-      if (playable) {
+      if (handTargetable) {
+        el.classList.add("targetable");
+      } else if (playable) {
         el.classList.add(c.yellow_active || c.enhance_active ? "enhance-ready" : "playable");
       } else if (fuseOpt && state.phase === "MAIN") {
         el.classList.add("fusible-ready");
@@ -1543,6 +1889,17 @@
       el.addEventListener("mouseenter", () => showCardTooltip(c));
       el.addEventListener("mouseleave", hideTooltip);
       el.addEventListener("click", (ev) => {
+        if (isHandCardTargetable(p.player_id, idx)) {
+          ev.stopPropagation();
+          handleHandTargetClick(p.player_id, idx);
+          return;
+        }
+        if (isSelected && pending && (pending.kind === "play_target" || pending.kind === "play_target_2" || pending.kind === "play_hand_target")) {
+          pending = null;
+          hideTargetArrow();
+          render();
+          return;
+        }
         if (ev.target.classList.contains("hc-fuse-btn") && fuseOpt) {
           ev.stopPropagation();
           openFusionModal(fuseOpt, p);
@@ -1709,24 +2066,54 @@
     });
   }
 
+  function _startPlayTargetPending(pid, handIdx, card, matchedActs, modeIndex) {
+    if (
+      matchedActs.length === 1 &&
+      matchedActs[0].target_id === null &&
+      (matchedActs[0].hand_target_index === null || matchedActs[0].hand_target_index === undefined)
+    ) {
+      sendAction(matchedActs[0]);
+      return;
+    }
+    const handOpts = matchedActs
+      .map((a) => a.hand_target_index)
+      .filter((x) => x !== null && x !== undefined);
+    if (handOpts.length > 0) {
+      pending = {
+        kind: "play_hand_target",
+        player: pid,
+        handIndex: handIdx,
+        modeIndex,
+        validHandTargets: new Set(handOpts),
+      };
+      setPrompt(t("promptHandTarget", card.name));
+      render();
+      return;
+    }
+    const needsTwo = matchedActs.some((a) => a.target_id_2 !== null && a.target_id_2 !== undefined);
+    const firstTargets = new Set();
+    matchedActs.forEach((a) => {
+      if (a.target_id !== null && a.target_id !== undefined) firstTargets.add(a.target_id);
+      if (a.target_id_2 !== null && a.target_id_2 !== undefined) firstTargets.add(a.target_id_2);
+    });
+    pending = {
+      kind: needsTwo ? "play_target_2" : "play_target",
+      player: pid,
+      handIndex: handIdx,
+      modeIndex,
+      pickedFirst: null,
+      validTargets: firstTargets,
+    };
+    setPrompt(needsTwo ? t("promptPlay2First", card.name) : t("promptPlayTarget", card.name));
+    render();
+  }
+
   function handleHandCardClick(pid, handIdx, card, playActs) {
     if (card.modes && card.modes.length > 0) {
       openModeModal(pid, handIdx, card, playActs);
       return;
     }
-    if (playActs.length === 1 && playActs[0].target_id === null) {
-      sendAction(playActs[0]);
-      return;
-    }
-    pending = {
-      kind: "play_target",
-      player: pid,
-      handIndex: handIdx,
-      modeIndex: null,
-      validTargets: new Set(playActs.map((a) => a.target_id)),
-    };
-    setPrompt(t("promptPlayTarget", card.name));
-    render();
+    _startPlayTargetPending(pid, handIdx, card, playActs, null);
   }
 
   function openModeModal(pid, handIdx, card, playActs) {
@@ -1740,23 +2127,32 @@
       btn.addEventListener("click", () => {
         $("mode-modal").classList.add("hidden");
         const matched = playActs.filter((a) => a.mode_index === mIdx);
-        if (matched.length === 1 && matched[0].target_id === null) {
-          sendAction(matched[0]);
-        } else if (matched.length > 0) {
-          pending = {
-            kind: "play_target",
-            player: pid,
-            handIndex: handIdx,
-            modeIndex: mIdx,
-            validTargets: new Set(matched.map((a) => a.target_id)),
-          };
-          setPrompt(t("promptPlayTarget", card.name));
-          render();
+        if (matched.length > 0) {
+          _startPlayTargetPending(pid, handIdx, card, matched, mIdx);
         }
       });
       box.appendChild(btn);
     });
     $("mode-modal").classList.remove("hidden");
+  }
+
+  function handleHandTargetClick(ownerPid, handTargetIdx) {
+    if (!pending) return;
+    if (pending.kind === "choice_hand" && pending.handOptByKey) {
+      const optId = pending.handOptByKey.get(`${ownerPid}:${handTargetIdx}`);
+      if (optId) {
+        sendAction({ action_type: "CHOOSE", player: pending.player, option_id: optId });
+      }
+      return;
+    }
+    if (pending.kind !== "play_hand_target") return;
+    sendAction({
+      action_type: "PLAY_CARD",
+      player: pending.player,
+      hand_index: pending.handIndex,
+      hand_target_index: handTargetIdx,
+      mode_index: pending.modeIndex,
+    });
   }
 
   function handleEvolveClick(pid, unit, evoType, acts) {
@@ -1802,8 +2198,15 @@
     render();
   }
 
-  function handleLeaderClick() {
+  function handleLeaderClick(leaderPid) {
     if (!pending) return;
+    if (pending.kind === "choice_board" && pending.leaderOptByPid) {
+      const optId = pending.leaderOptByPid.get(leaderPid);
+      if (optId) {
+        sendAction({ action_type: "CHOOSE", player: pending.player, option_id: optId });
+      }
+      return;
+    }
     if (pending.kind === "attack") {
       sendAction({ action_type: "ATTACK", player: pending.player, source_id: pending.sourceId, target_id: -1 });
     } else if (pending.kind === "play_target") {
@@ -1819,6 +2222,13 @@
 
   function handleUnitTargetClick(targetId) {
     if (!pending) return;
+    if (pending.kind === "choice_board" && pending.boardOptByEntity) {
+      const optId = pending.boardOptByEntity.get(targetId);
+      if (optId) {
+        sendAction({ action_type: "CHOOSE", player: pending.player, option_id: optId });
+      }
+      return;
+    }
     if (pending.kind === "attack") {
       sendAction({ action_type: "ATTACK", player: pending.player, source_id: pending.sourceId, target_id: targetId });
     } else if (pending.kind === "play_target") {
@@ -1829,6 +2239,22 @@
         target_id: targetId,
         mode_index: pending.modeIndex,
       });
+    } else if (pending.kind === "play_target_2") {
+      if (pending.pickedFirst === null) {
+        pending.pickedFirst = targetId;
+        pending.validTargets.delete(targetId);
+        setPrompt(t("promptPlay2Second"));
+        render();
+      } else {
+        sendAction({
+          action_type: "PLAY_CARD",
+          player: pending.player,
+          hand_index: pending.handIndex,
+          target_id: pending.pickedFirst,
+          target_id_2: targetId,
+          mode_index: pending.modeIndex,
+        });
+      }
     } else if (pending.kind === "engage_target") {
       sendAction({ action_type: "ENGAGE", player: pending.player, source_id: pending.sourceId, target_id: targetId });
     } else if (pending.kind === "evo_target") {
@@ -1911,7 +2337,7 @@
       return;
     }
     const mp = state.mulligan_player;
-    if (isPvpMode() && mp !== mySeat()) {
+    if ((isPvpMode() && mp !== mySeat()) || (isAiMode() && mp === aiSeat())) {
       modal.classList.add("hidden");
       return;
     }
@@ -1955,16 +2381,16 @@
     const winner = state.players[state.winner];
     const emb = $("gameover-emblem");
     if (emb) {
-      const lostPvp = isPvpMode() && state.winner !== mySeat();
-      emb.textContent = lostPvp ? "DEFEAT" : "VICTORY";
-      emb.classList.toggle("defeat", lostPvp);
+      const lostSide = (isPvpMode() && state.winner !== mySeat()) || (isAiMode() && state.winner !== humanSeat());
+      emb.textContent = lostSide ? "DEFEAT" : "VICTORY";
+      emb.classList.toggle("defeat", lostSide);
     }
     $("gameover-title").textContent = t("winTitle", winner ? winner.name : "");
     $("gameover-reason").textContent = state.win_reason || "";
     const art = $("gameover-art");
     if (art && winner) {
-      const lost = isPvpMode() && state.winner !== mySeat();
-      const focus = lost ? state.players[mySeat()] : winner;
+      const lost = (isPvpMode() && state.winner !== mySeat()) || (isAiMode() && state.winner !== humanSeat());
+      const focus = lost ? state.players[isAiMode() ? humanSeat() : mySeat()] : winner;
       art.style.setProperty("--go-bg", `url('${OF.bgSmall(focus.craft)}')`);
       art.innerHTML = `<img class="go-bust" src="${OF.bust(focus.craft, true)}" alt="" />`;
       art.classList.toggle("lost", lost);
@@ -1991,7 +2417,9 @@
   async function doUndo() {
     if (!state || !state.can_undo) return;
     try {
+      clearAiTimer();
       pending = null;
+      closeChoiceModal();
       state = await apiPost(withRoom("/api/undo"));
       $("menu-modal").classList.add("hidden");
       render();
@@ -2001,14 +2429,18 @@
   }
   async function startNewGame() {
     try {
+      clearAiTimer();
       pending = null;
+      closeChoiceModal();
       mulliganPicked.clear();
       $("menu-modal").classList.add("hidden");
       const d0Id = $("deck0-select").value;
       const d1Id = $("deck1-select").value;
       const d0Obj = decks.find((d) => d.id === d0Id);
       const d1Obj = decks.find((d) => d.id === d1Id);
-      const body = { deck0_id: d0Id, deck1_id: d1Id };
+      const modeVal = $("menu-mode-select") ? $("menu-mode-select").value : "2p";
+      const aiSeatVal = modeVal === "ai_p1" ? 1 : modeVal === "ai_p2" ? 0 : null;
+      const body = { deck0_id: d0Id, deck1_id: d1Id, ai_seat: aiSeatVal };
       if (d0Obj && !d0Obj.is_preset) {
         body.deck0 = { id: d0Obj.id, name: d0Obj.name, craft: d0Obj.craft, format: d0Obj.format, cards: d0Obj.cards };
       }
@@ -2028,9 +2460,15 @@
   $("btn-end-turn").addEventListener("click", () => {
     if (!state || state.phase !== "MAIN") return;
     if (isPvpMode() && state.active_player !== mySeat()) return;
+    if (isAiMode() && (state.active_player !== humanSeat() || decisionPlayerId() !== humanSeat())) return;
     sendAction({ action_type: "END_TURN", player: state.active_player });
   });
-  $("btn-cancel-mode").addEventListener("click", () => { pending = null; hideTargetArrow(); render(); });
+  $("btn-cancel-mode").addEventListener("click", () => {
+    if (pending && pending.nonCancellable) return;
+    pending = null;
+    hideTargetArrow();
+    render();
+  });
 
   // Exit Match Modal (Always accessible!)
   function openExitModal() {
@@ -2072,6 +2510,14 @@
     if (state) {
       if (decks.some((d) => d.id === state.deck0_id)) $("deck0-select").value = state.deck0_id;
       if (decks.some((d) => d.id === state.deck1_id)) $("deck1-select").value = state.deck1_id;
+    }
+    const modeRow = $("menu-ai-mode-row");
+    if (modeRow) modeRow.classList.toggle("hidden", isPvpMode());
+    const modeSel = $("menu-mode-select");
+    if (modeSel && state) {
+      if (state.ai_seat === 1) modeSel.value = "ai_p1";
+      else if (state.ai_seat === 0) modeSel.value = "ai_p2";
+      else modeSel.value = "2p";
     }
     if ($("menu-room-id")) $("menu-room-id").textContent = roomId;
   }
@@ -2140,7 +2586,7 @@
   $("btn-gameover-undo").addEventListener("click", doUndo);
   $("btn-new-game").addEventListener("click", startNewGame);
   $("btn-gameover-restart").addEventListener("click", startNewGame);
-  $("god-view").addEventListener("change", render);
+  $("god-view").addEventListener("change", () => { userTouchedGodView = true; render(); });
   $("auto-flip").addEventListener("change", render);
 
   $("btn-mulligan-confirm").addEventListener("click", () => {
@@ -2169,6 +2615,7 @@
     if (ev.target && ["INPUT", "SELECT", "TEXTAREA"].includes(ev.target.tagName)) return;
     if (ev.code === "Space" && state && state.phase === "MAIN") {
       if (isPvpMode() && state.active_player !== mySeat()) return;
+      if (isAiMode() && (state.active_player !== humanSeat() || decisionPlayerId() !== humanSeat())) return;
       ev.preventDefault();
       sendAction({ action_type: "END_TURN", player: state.active_player });
     } else if (ev.code === "Tab") {
@@ -2177,8 +2624,10 @@
     } else if (ev.key === "z" || ev.key === "Z") {
       doUndo();
     } else if (ev.key === "Escape") {
-      pending = null;
-      hideTargetArrow();
+      if (!pending || !pending.nonCancellable) {
+        pending = null;
+        hideTargetArrow();
+      }
       $("menu-modal").classList.add("hidden");
       $("mode-modal").classList.add("hidden");
       $("fusion-modal").classList.add("hidden");
@@ -2220,6 +2669,7 @@
     const pollMs = isPvpMode() ? 900 : 2500;
     setInterval(async () => {
       if (!state || roomId === "default" || document.hidden) return;
+      if (isAiMode()) return;
       if (!isPvpMode() && pending) return;
       try {
         const fresh = await apiGet(withRoom("/api/state"));

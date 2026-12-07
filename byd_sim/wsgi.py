@@ -20,6 +20,7 @@ from byd_sim.server import (
     WEB_DIR,
     _AUTH_GATE_HTML,
     _HEX_HASH_RE,
+    _UNSET,
     ServerRuntime,
     _get_card_image,
     _localize_decks_list,
@@ -274,13 +275,21 @@ def create_wsgi_app(
                 if path == "/api/rooms":
                     rid = rt.create_room_id()
                     sess = rt.get_room(rid)
-                    if body.get("deck0_id") or body.get("deck0") or body.get("deck1_id") or body.get("deck1"):
+                    if (
+                        body.get("deck0_id")
+                        or body.get("deck0")
+                        or body.get("deck1_id")
+                        or body.get("deck1")
+                        or ("ai_seat" in body)
+                    ):
                         st = sess.new_game(
                             body.get("deck0_id", "portal_puppet_artifact"),
                             body.get("deck1_id", "sword_midrange"),
                             int(body["seed"]) if body.get("seed") is not None else None,
                             deck0_inline=body.get("deck0"),
                             deck1_inline=body.get("deck1"),
+                            ai_seat=body.get("ai_seat", _UNSET),
+                            ai_level=body.get("ai_level"),
                         )
                         return _json_resp(start_response, {"room_id": rid, "state": _localize_state_payload(st, lang)})
                     return _json_resp(start_response, {"room_id": rid, "state": _localize_state_payload(sess.get_state(), lang)})
@@ -288,6 +297,9 @@ def create_wsgi_app(
                     sess = rt.get_room(_room_id(environ, qs, body))
                     tok = _player_token(environ, qs, body)
                     return _json_resp(start_response, _localize_state_payload(sess.apply_action(body, token=tok), lang))
+                if path == "/api/ai_step":
+                    sess = rt.get_room(_room_id(environ, qs, body))
+                    return _json_resp(start_response, _localize_state_payload(sess.step_ai(), lang))
                 if path == "/api/new_game":
                     sess = rt.get_room(_room_id(environ, qs, body))
                     st = sess.new_game(
@@ -296,6 +308,8 @@ def create_wsgi_app(
                         int(body["seed"]) if body.get("seed") is not None else None,
                         deck0_inline=body.get("deck0"),
                         deck1_inline=body.get("deck1"),
+                        ai_seat=body.get("ai_seat", _UNSET),
+                        ai_level=body.get("ai_level"),
                     )
                     return _json_resp(start_response, _localize_state_payload(st, lang))
                 if path == "/api/undo":
