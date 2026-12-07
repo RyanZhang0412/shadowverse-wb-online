@@ -96,7 +96,12 @@
       turnWaitHtml: "等待<br/>中",
       turnEndHtml: "回合<br/>结束",
       turnP2EndHtml: "P2<br/>结束",
-      bonusTitle: "后手专属额外 PP（T1-5 可用 1 次，T6+ 可用 1 次）",
+      bonusBtnLabel: "能量点+1",
+      bonusTitle: "后手专属额外能量点（T1-5 可用 1 次，T6+ 刷新 1 次；未消耗前再次点击可取消）",
+      bonusPendingTitle: "已开启额外能量点 (+1 PP) — 再次点击可取消",
+      promptPickEvo: (isSevo) => isSevo ? "请选择要【超进化】的我方随从（再次点击超进化点、右键或点取消）" : "请选择要【进化】的我方随从（再次点击进化点、右键或点取消）",
+      epOrbTitle: (cur, unlocked, canPick, active) => active ? `取消选择进化随从 (${cur}/2)` : canPick ? `点击选择要进化的随从 (EP ${cur}/2)` : unlocked ? `EP (${cur}/2)` : `进化未解锁 (EP ${cur}/2)`,
+      sepOrbTitle: (cur, unlocked, canPick, active) => active ? `取消选择超进化随从 (${cur}/2)` : canPick ? `点击选择要超进化的随从 (SEP ${cur}/2)` : unlocked ? `SEP (${cur}/2)` : `超进化未解锁 (SEP ${cur}/2)`,
       fuseBtn: "⚡融合",
       fuseTitle: "点击进行创造物融合",
       accelBadge: "激奏",
@@ -228,7 +233,12 @@
       turnWaitHtml: "WAIT",
       turnEndHtml: "END<br/>TURN",
       turnP2EndHtml: "P2<br/>END",
-      bonusTitle: "Going-2nd Bonus PP (1x T1-5, 1x T6+)",
+      bonusBtnLabel: "Extra PP",
+      bonusTitle: "Going-2nd Bonus PP (1x T1-5, refreshes T6+; click again while unspent to cancel)",
+      bonusPendingTitle: "Extra PP active (+1 PP) — click again to cancel",
+      promptPickEvo: (isSevo) => isSevo ? "Select an allied follower to Super-Evolve (click SEP orb again or right-click to cancel)" : "Select an allied follower to Evolve (click EP orb again or right-click to cancel)",
+      epOrbTitle: (cur, unlocked, canPick, active) => active ? `Cancel Evolve selection (${cur}/2)` : canPick ? `Click to select a follower to Evolve (EP ${cur}/2)` : unlocked ? `EP (${cur}/2)` : `Evolve locked (EP ${cur}/2)`,
+      sepOrbTitle: (cur, unlocked, canPick, active) => active ? `Cancel Super-Evolve selection (${cur}/2)` : canPick ? `Click to select a follower to Super-Evolve (SEP ${cur}/2)` : unlocked ? `SEP (${cur}/2)` : `Super-Evolve locked (SEP ${cur}/2)`,
       fuseBtn: "⚡Fuse",
       fuseTitle: "Artifact Fusion",
       accelBadge: "Accel",
@@ -360,7 +370,12 @@
       turnWaitHtml: "待機<br/>中",
       turnEndHtml: "ターン<br/>終了",
       turnP2EndHtml: "P2<br/>終了",
-      bonusTitle: "後攻エクストラPP（1-5Tに1回、6T以降に1回）",
+      bonusBtnLabel: "エクストラPP",
+      bonusTitle: "後攻エクストラPP（1-5Tに1回、6T以降に1回回復；消費前なら再クリックで解除可能）",
+      bonusPendingTitle: "エクストラPP発動中 (+1 PP) — 再クリックで解除",
+      promptPickEvo: (isSevo) => isSevo ? "超進化させるフォロワーを選択（超進化玉を再クリック・右クリックで解除）" : "進化させるフォロワーを選択（進化玉を再クリック・右クリックで解除）",
+      epOrbTitle: (cur, unlocked, canPick, active) => active ? `進化選択をキャンセル (${cur}/2)` : canPick ? `クリックして進化対象を選択 (EP ${cur}/2)` : unlocked ? `EP (${cur}/2)` : `進化未開放 (EP ${cur}/2)`,
+      sepOrbTitle: (cur, unlocked, canPick, active) => active ? `超進化選択をキャンセル (${cur}/2)` : canPick ? `クリックして超進化対象を選択 (SEP ${cur}/2)` : unlocked ? `SEP (${cur}/2)` : `超進化未開放 (SEP ${cur}/2)`,
       fuseBtn: "⚡融合",
       fuseTitle: "アーティファクト融合",
       accelBadge: "アクセラ",
@@ -1423,7 +1438,24 @@
     }
     cardsBox.classList.toggle("hidden", cardCount === 0);
     optsBox.classList.toggle("hidden", optsBox.children.length === 0);
+    const actsRow = $("choice-modal-actions");
+    if (actsRow) actsRow.classList.toggle("hidden", !Boolean(state && state.can_cancel_choice));
     modal.classList.remove("hidden");
+  }
+
+  function cancelActiveSelection() {
+    if (state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice) {
+      closeChoiceModal();
+      sendAction({ action_type: "CANCEL_CHOICE", player: decisionPlayerId() });
+      return true;
+    }
+    if (pending && !pending.nonCancellable) {
+      pending = null;
+      hideTargetArrow();
+      render();
+      return true;
+    }
+    return false;
   }
 
   function syncChoiceInteraction(godView) {
@@ -1461,7 +1493,7 @@
       }
       pending = {
         kind: "choice_board",
-        nonCancellable: true,
+        nonCancellable: !Boolean(state.can_cancel_choice),
         player: actor,
         boardOptByEntity,
         leaderOptByPid,
@@ -1486,7 +1518,7 @@
       }
       pending = {
         kind: "choice_hand",
-        nonCancellable: true,
+        nonCancellable: !Boolean(state.can_cancel_choice),
         player: actor,
         handOptByKey,
       };
@@ -1497,7 +1529,7 @@
       return;
     }
 
-    pending = { kind: "choice_modal", nonCancellable: true, player: actor };
+    pending = { kind: "choice_modal", nonCancellable: !Boolean(state.can_cancel_choice), player: actor };
     setPrompt(pc.prompt || t("choiceTitle"));
     openChoiceModal(pc, boardUnits);
   }
@@ -1548,14 +1580,25 @@
       comboBadge.classList.toggle("hidden", cc <= 0);
       if ($("combo-val")) $("combo-val").textContent = `×${cc}`;
     }
-    $("btn-cancel-mode").classList.toggle("hidden", !pending || Boolean(pending.nonCancellable));
-    if (!pending || pending.kind === "choice_modal") hideTargetArrow();
+    const canCancelPending = Boolean(pending && !pending.nonCancellable);
+    const canCancelChoice = Boolean(state.phase === "AWAITING_CHOICE" && state.can_cancel_choice);
+    $("btn-cancel-mode").classList.toggle("hidden", !(canCancelPending || canCancelChoice));
+    if (!pending || pending.kind === "choice_modal" || pending.kind === "pick_evo_unit") hideTargetArrow();
+
+    const topFaceUp = pvp ? false : (ai ? godView : (godView || tPid === active));
+    const botFaceUp = pvp ? true : (ai ? true : (godView || bPid === active));
+    const topCanAct = (pvp || ai) ? false : (tPid === active && dp === tPid);
+    const botCanAct = pvp
+      ? (bPid === active && dp === myS)
+      : ai
+      ? (bPid === active && dp === hSeat)
+      : (bPid === active && dp === bPid);
 
     // 1. Top Leader Cluster (Centered)
-    renderTopLeader(tPlayer, tPid === active);
+    renderTopLeader(tPlayer, tPid === active, topCanAct);
 
     // 2. Bottom Leader Cluster (Centered behind hand)
-    renderBottomLeader(bPlayer, bPid === active);
+    renderBottomLeader(bPlayer, bPid === active, botCanAct);
 
     // 3. Crests (Top-Right row + Bottom-Left 2+3 Hexagonal Cluster!)
     renderTopCrests(tPlayer);
@@ -1573,14 +1616,6 @@
     renderRightTower(tPlayer, bPlayer, active);
 
     // 6. Hands
-    const topFaceUp = pvp ? false : (ai ? godView : (godView || tPid === active));
-    const botFaceUp = pvp ? true : (ai ? true : (godView || bPid === active));
-    const topCanAct = (pvp || ai) ? false : (tPid === active && dp === tPid);
-    const botCanAct = pvp
-      ? (bPid === active && dp === myS)
-      : ai
-      ? (bPid === active && dp === hSeat)
-      : (bPid === active && dp === bPid);
     renderHand($("top-hand"), tPlayer, topFaceUp, topCanAct);
     renderHand($("bottom-hand"), bPlayer, botFaceUp, botCanAct);
 
@@ -1604,12 +1639,61 @@
     scheduleAiTurn();
   }
 
-  function renderTopLeader(p, isActive) {
+  function _evoOrbMeta(p, canAct) {
+    const isMain = state.phase === "MAIN" && canAct;
+    const evoActs = isMain ? findLegalActions((a) => a.action_type === "EVOLVE" && a.player === p.player_id) : [];
+    const sevoActs = isMain ? findLegalActions((a) => a.action_type === "SUPER_EVOLVE" && a.player === p.player_id) : [];
+    const epPicking = Boolean(
+      pending && pending.kind === "pick_evo_unit" && pending.player === p.player_id && pending.evoType === "EVOLVE"
+    );
+    const sepPicking = Boolean(
+      pending && pending.kind === "pick_evo_unit" && pending.player === p.player_id && pending.evoType === "SUPER_EVOLVE"
+    );
+    return { evoActs, sevoActs, epPicking, sepPicking };
+  }
+
+  function _bindEvoOrbControls(host, p, epSelector, sepSelector, meta) {
+    const toggle = (evoType, acts) => {
+      if (!acts.length) return;
+      if (pending && pending.kind === "pick_evo_unit" && pending.player === p.player_id && pending.evoType === evoType) {
+        pending = null;
+        setPrompt("");
+      } else {
+        pending = {
+          kind: "pick_evo_unit",
+          player: p.player_id,
+          evoType,
+          acts,
+          validTargets: new Set(acts.map((a) => a.source_id)),
+        };
+        setPrompt(t("promptPickEvo", evoType === "SUPER_EVOLVE"));
+      }
+      hideTargetArrow();
+      render();
+    };
+    if (meta.evoActs.length) {
+      host.querySelector(epSelector)?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        toggle("EVOLVE", meta.evoActs);
+      });
+    }
+    if (meta.sevoActs.length) {
+      host.querySelector(sepSelector)?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        toggle("SUPER_EVOLVE", meta.sevoActs);
+      });
+    }
+  }
+
+  function renderTopLeader(p, isActive, canAct = false) {
     const host = $("top-leader-cluster");
     const targetable = isLeaderTargetable(p.player_id);
     const artId = LEADER_ART[p.craft] || 10124110;
     const epBeads = [0, 1].map((i) => `<span class="ep-bead ${i < p.ep ? "filled" : ""}"></span>`).join("");
     const sepBeads = [0, 1].map((i) => `<span class="sep-bead ${i < p.sep ? "filled" : ""}"></span>`).join("");
+    const evoMeta = _evoOrbMeta(p, canAct);
+    const epTitle = t("epOrbTitle", p.ep, p.evolve_unlocked, evoMeta.evoActs.length > 0, evoMeta.epPicking);
+    const sepTitle = t("sepOrbTitle", p.sep, p.super_evolve_unlocked, evoMeta.sevoActs.length > 0, evoMeta.sepPicking);
     const statusText =
       state.phase === "MAIN"
         ? isActive
@@ -1631,7 +1715,7 @@
           <span class="pp-max">${p.max_pp}</span>
         </div>
 
-        <div class="top-evo-socket ep ${p.evolve_unlocked ? "" : "locked"}" title="EP (${p.ep}/2)">${epBeads}</div>
+        <div class="top-evo-socket ep ${p.evolve_unlocked ? "" : "locked"} ${evoMeta.evoActs.length ? "can-click" : ""} ${evoMeta.epPicking ? "active-evo" : ""}" title="${escapeHtml(epTitle)}">${epBeads}</div>
 
         <div class="leader-stage">
           <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
@@ -1642,26 +1726,30 @@
           <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
         </div>
 
-        <div class="top-evo-socket sep ${p.super_evolve_unlocked ? "" : "locked"}" title="SEP (${p.sep}/2)">${sepBeads}</div>
+        <div class="top-evo-socket sep ${p.super_evolve_unlocked ? "" : "locked"} ${evoMeta.sevoActs.length ? "can-click" : ""} ${evoMeta.sepPicking ? "active-evo" : ""}" title="${escapeHtml(sepTitle)}">${sepBeads}</div>
       </div>
       <div class="top-status-ribbon">${escapeHtml(statusText)}</div>
     `;
 
+    _bindEvoOrbControls(host, p, ".top-evo-socket.ep", ".top-evo-socket.sep", evoMeta);
     if (targetable) {
       host.querySelector(".leader-portrait").addEventListener("click", () => handleLeaderClick(p.player_id));
     }
   }
 
-  function renderBottomLeader(p, isActive) {
+  function renderBottomLeader(p, isActive, canAct = false) {
     const host = $("bottom-leader-cluster");
     const targetable = isLeaderTargetable(p.player_id);
     const artId = LEADER_ART[p.craft] || 10174120;
     const epBeads = [0, 1].map((i) => `<span class="ep-bead ${i < p.ep ? "filled" : ""}"></span>`).join("");
     const sepBeads = [0, 1].map((i) => `<span class="sep-bead ${i < p.sep ? "filled" : ""}"></span>`).join("");
+    const evoMeta = _evoOrbMeta(p, canAct);
+    const epTitle = t("epOrbTitle", p.ep, p.evolve_unlocked, evoMeta.evoActs.length > 0, evoMeta.epPicking);
+    const sepTitle = t("sepOrbTitle", p.sep, p.super_evolve_unlocked, evoMeta.sevoActs.length > 0, evoMeta.sepPicking);
 
     const shortLeaderName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
     host.innerHTML = `
-      <div class="wing-orb-ring ep ${p.evolve_unlocked ? "" : "locked"}" title="EP (${p.ep}/2)">
+      <div class="wing-orb-ring ep ${p.evolve_unlocked ? "" : "locked"} ${evoMeta.evoActs.length ? "can-click" : ""} ${evoMeta.epPicking ? "active-evo" : ""}" title="${escapeHtml(epTitle)}">
         <span class="ring-lbl">EP</span>
         <div class="ring-gems">${epBeads}</div>
       </div>
@@ -1675,12 +1763,13 @@
         <div class="hp-shield" title="HP ${p.life}">${p.life}</div>
       </div>
 
-      <div class="wing-orb-ring sep ${p.super_evolve_unlocked ? "" : "locked"}" title="SEP (${p.sep}/2)">
+      <div class="wing-orb-ring sep ${p.super_evolve_unlocked ? "" : "locked"} ${evoMeta.sevoActs.length ? "can-click" : ""} ${evoMeta.sepPicking ? "active-evo" : ""}" title="${escapeHtml(sepTitle)}">
         <span class="ring-lbl">SEP</span>
         <div class="ring-gems">${sepBeads}</div>
       </div>
     `;
 
+    _bindEvoOrbControls(host, p, ".wing-orb-ring.ep", ".wing-orb-ring.sep", evoMeta);
     if (targetable) {
       host.querySelector(".leader-portrait").addEventListener("click", () => handleLeaderClick(p.player_id));
     }
@@ -1790,7 +1879,7 @@
         ? t("turnEndHtml")
         : ((pvp || ai) ? t("turnEndHtml") : t("turnP2EndHtml"));
 
-    // Bonus PP Plaque (placed ABOVE top PP plate if P2 is on top; BELOW bottom PP plate if P2 is on bottom!)
+    // Single-Orb Bonus PP Plaque (placed ABOVE top PP plate if P2 is on top; BELOW bottom PP plate if P2 is on bottom!)
     const topSlot = $("bonus-pp-top-slot");
     const botSlot = $("bonus-pp-bottom-slot");
     topSlot.innerHTML = "";
@@ -1798,26 +1887,40 @@
 
     const p2 = state.players[1];
     const targetSlot = tPlayer.player_id === 1 ? topSlot : botSlot;
-    const ready =
+    const myTurnP2 =
       state.phase === "MAIN" &&
       active === 1 &&
-      p2.can_use_bonus_pp &&
       (!pvp || mySeat() === 1) &&
       (!ai || humanSeat() === 1) &&
       decisionPlayerId() === 1;
+    const canUse = myTurnP2 && Boolean(p2.can_use_bonus_pp);
+    const canCancel = myTurnP2 && Boolean(p2.can_cancel_bonus_pp);
+    const isPending = Boolean(p2.bonus_pp_pending);
+    const hasOrb =
+      isPending ||
+      (p2.extra_pp_available !== undefined
+        ? Boolean(p2.extra_pp_available)
+        : Boolean(p2.bonus_pp_early_available));
 
     const btn = document.createElement("button");
-    btn.className = "bonus-plaque" + (ready ? " ready" : "");
-    btn.disabled = !ready;
-    btn.title = t("bonusTitle");
+    btn.type = "button";
+    btn.className =
+      "bonus-plaque" +
+      (hasOrb ? " has-orb" : "") +
+      (canUse ? " ready" : "") +
+      (canCancel ? " can-cancel" : "");
+    btn.disabled = !(canUse || canCancel);
+    btn.title = isPending ? t("bonusPendingTitle") : t("bonusTitle");
     btn.innerHTML = `
-      <div class="bonus-pips">
-        <span class="bonus-pip-dot ${p2.bonus_pp_early_available ? "avail" : ""}"></span>
-        <span class="bonus-pip-dot ${p2.bonus_pp_late_available ? "avail" : ""}"></span>
-      </div>
-      <span class="bonus-plaque-txt">PP+1</span>
+      <span class="bonus-plaque-frame"><span class="bonus-plaque-fill"></span></span>
+      <span class="bonus-orb-socket ${hasOrb ? "has-orb" : ""} ${isPending ? "is-pending" : ""}">
+        <span class="bonus-orb-core"></span>
+      </span>
+      <span class="bonus-plaque-txt">${escapeHtml(t("bonusBtnLabel"))}</span>
     `;
-    if (ready) {
+    if (canCancel) {
+      btn.addEventListener("click", () => sendAction({ action_type: "CANCEL_BONUS_PP", player: 1 }));
+    } else if (canUse) {
       btn.addEventListener("click", () => sendAction({ action_type: "USE_BONUS_PP", player: 1 }));
     }
     targetSlot.appendChild(btn);
@@ -1961,7 +2064,12 @@
       if (isSelected) el.classList.add("selected");
 
       const targetable = isUnitTargetable(u.instance_id);
-      if (targetable) el.classList.add("targetable");
+      if (targetable) {
+        el.classList.add("targetable");
+        if (pending && pending.kind === "pick_evo_unit") {
+          el.classList.add(pending.evoType === "SUPER_EVOLVE" ? "pick-sevo-target" : "pick-evo-target");
+        }
+      }
 
       // Iconic keyword visual overlays
       const wardOverlay = kws.has("WARD") && !kws.has("AMBUSH") && !kws.has("INTIMIDATE") ? `<div class="ward-shield-overlay"></div>` : "";
@@ -2069,8 +2177,8 @@
   function _startPlayTargetPending(pid, handIdx, card, matchedActs, modeIndex) {
     if (
       matchedActs.length === 1 &&
-      matchedActs[0].target_id === null &&
-      (matchedActs[0].hand_target_index === null || matchedActs[0].hand_target_index === undefined)
+      matchedActs[0].target_id == null &&
+      matchedActs[0].hand_target_index == null
     ) {
       sendAction(matchedActs[0]);
       return;
@@ -2090,11 +2198,11 @@
       render();
       return;
     }
-    const needsTwo = matchedActs.some((a) => a.target_id_2 !== null && a.target_id_2 !== undefined);
+    const needsTwo = matchedActs.some((a) => a.target_id_2 != null);
     const firstTargets = new Set();
     matchedActs.forEach((a) => {
-      if (a.target_id !== null && a.target_id !== undefined) firstTargets.add(a.target_id);
-      if (a.target_id_2 !== null && a.target_id_2 !== undefined) firstTargets.add(a.target_id_2);
+      if (a.target_id != null) firstTargets.add(a.target_id);
+      if (a.target_id_2 != null) firstTargets.add(a.target_id_2);
     });
     pending = {
       kind: needsTwo ? "play_target_2" : "play_target",
@@ -2156,15 +2264,15 @@
   }
 
   function handleEvolveClick(pid, unit, evoType, acts) {
-    if (acts.length === 1 && acts[0].target_id === null) {
+    if (acts.length === 1 && acts[0].target_id == null) {
       sendAction(acts[0]);
       return;
     }
-    const needsTwo = acts.some((a) => a.target_id_2 !== null);
+    const needsTwo = acts.some((a) => a.target_id_2 != null);
     const firstTargets = new Set();
     acts.forEach((a) => {
-      if (a.target_id !== null) firstTargets.add(a.target_id);
-      if (a.target_id_2 !== null) firstTargets.add(a.target_id_2);
+      if (a.target_id != null) firstTargets.add(a.target_id);
+      if (a.target_id_2 != null) firstTargets.add(a.target_id_2);
     });
     pending = {
       kind: needsTwo ? "sevo_target_2" : "evo_target",
@@ -2184,7 +2292,7 @@
   }
 
   function handleEngageClick(pid, unit, acts) {
-    if (acts.length === 1 && acts[0].target_id === null) {
+    if (acts.length === 1 && acts[0].target_id == null) {
       sendAction(acts[0]);
       return;
     }
@@ -2254,6 +2362,13 @@
           target_id_2: targetId,
           mode_index: pending.modeIndex,
         });
+      }
+    } else if (pending.kind === "pick_evo_unit") {
+      const ownerP = state.players[pending.player];
+      const unit = ownerP && (ownerP.board || []).find((x) => x.instance_id === targetId);
+      const matchedActs = (pending.acts || []).filter((a) => a.source_id === targetId);
+      if (unit && matchedActs.length) {
+        handleEvolveClick(pending.player, unit, pending.evoType, matchedActs);
       }
     } else if (pending.kind === "engage_target") {
       sendAction({ action_type: "ENGAGE", player: pending.player, source_id: pending.sourceId, target_id: targetId });
@@ -2464,10 +2579,27 @@
     sendAction({ action_type: "END_TURN", player: state.active_player });
   });
   $("btn-cancel-mode").addEventListener("click", () => {
-    if (pending && pending.nonCancellable) return;
-    pending = null;
-    hideTargetArrow();
-    render();
+    cancelActiveSelection();
+  });
+  $("btn-choice-cancel")?.addEventListener("click", () => {
+    cancelActiveSelection();
+  });
+  $("stage")?.addEventListener("click", (ev) => {
+    if (!pending && !(state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice)) return;
+    if (
+      ev.target.closest(
+        ".unit-token, .sv-hand-card, .leader-portrait, .wing-orb-ring, .top-evo-socket, .evo-popover, .bonus-plaque, button, select, a, .modal-card, .log-drawer, .icon-plate"
+      )
+    ) {
+      return;
+    }
+    cancelActiveSelection();
+  });
+  $("stage")?.addEventListener("contextmenu", (ev) => {
+    if ((pending && !pending.nonCancellable) || (state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice)) {
+      ev.preventDefault();
+      cancelActiveSelection();
+    }
   });
 
   // Exit Match Modal (Always accessible!)
@@ -2624,15 +2756,11 @@
     } else if (ev.key === "z" || ev.key === "Z") {
       doUndo();
     } else if (ev.key === "Escape") {
-      if (!pending || !pending.nonCancellable) {
-        pending = null;
-        hideTargetArrow();
-      }
       $("menu-modal").classList.add("hidden");
       $("mode-modal").classList.add("hidden");
       $("fusion-modal").classList.add("hidden");
       $("exit-modal")?.classList.add("hidden");
-      render();
+      if (!cancelActiveSelection()) render();
     }
   });
 

@@ -1378,6 +1378,7 @@ pub enum Command {
     BeginFusion { player_index: i64, fusion_entity_id: i64 },
     ActivateAmulet { player_index: i64, amulet_id: i64 },
     UseExtraPP { player_index: i64 },
+    CancelExtraPP { player_index: i64 },
 }
 
 impl Command {
@@ -1391,7 +1392,8 @@ impl Command {
             | Command::Choose { player_index, .. }
             | Command::BeginFusion { player_index, .. }
             | Command::ActivateAmulet { player_index, .. }
-            | Command::UseExtraPP { player_index } => *player_index,
+            | Command::UseExtraPP { player_index }
+            | Command::CancelExtraPP { player_index } => *player_index,
         }
     }
 }

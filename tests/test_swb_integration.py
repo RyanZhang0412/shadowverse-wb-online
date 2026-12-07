@@ -316,6 +316,84 @@ class SwbIntegrationTests(unittest.TestCase):
         self.assertEqual(eng.state.phase, Phase.GAME_OVER)
         self.assertIn(eng.state.winner, (0, 1))
 
+    def test_cancel_bonus_pp_and_cancel_choice(self) -> None:
+        sess = GameSession(room_id="cancel_ux_test")
+        sess.new_game("portal_puppet_artifact", "sword_midrange", seed=42)
+        sess.apply_action({"action_type": "MULLIGAN", "player": 0, "indices": []})
+        sess.apply_action({"action_type": "MULLIGAN", "player": 1, "indices": []})
+        # End P1 Turn 1 so P2 Turn 1 starts with Extra PP available
+        sess.apply_action({"action_type": "END_TURN", "player": 0})
+        st = sess.get_state()
+        self.assertEqual(st["active_player"], 1)
+        p2 = st["players"][1]
+        base_pp = p2["pp"]
+        self.assertTrue(p2["can_use_bonus_pp"])
+        self.assertTrue(p2["extra_pp_available"])
+        self.assertFalse(p2["bonus_pp_pending"])
+        self.assertFalse(p2["can_cancel_bonus_pp"])
+
+        # Activate Extra PP -> PP+1, pending, cancellable
+        st_act = sess.apply_action({"action_type": "USE_BONUS_PP", "player": 1})
+        p2_act = st_act["players"][1]
+        self.assertEqual(p2_act["pp"], base_pp + 1)
+        self.assertTrue(p2_act["bonus_pp_pending"])
+        self.assertTrue(p2_act["can_cancel_bonus_pp"])
+        self.assertFalse(p2_act["extra_pp_available"])
+        self.assertFalse(p2_act["can_use_bonus_pp"])
+
+        # Cancel Extra PP -> restores PP & orb, can activate again in same turn
+        st_can = sess.apply_action({"action_type": "CANCEL_BONUS_PP", "player": 1})
+        p2_can = st_can["players"][1]
+        self.assertEqual(p2_can["pp"], base_pp)
+        self.assertFalse(p2_can["bonus_pp_pending"])
+        self.assertFalse(p2_can["can_cancel_bonus_pp"])
+        self.assertTrue(p2_can["extra_pp_available"])
+        self.assertTrue(p2_can["can_use_bonus_pp"])
+
+        st_react = sess.apply_action({"action_type": "USE_BONUS_PP", "player": 1})
+        self.assertEqual(st_react["players"][1]["pp"], base_pp + 1)
+
+        # Drive game until a PLAY_CARD / EVOLVE / SUPER_EVOLVE enters AWAITING_CHOICE cleanly
+        cancelled_choice_once = False
+        for _ in range(120):
+            cur = sess.get_state()
+            if cur["phase"] == "GAME_OVER":
+                break
+            if cur["phase"] == "AWAITING_CHOICE":
+                pc = cur["pending_choice"]
+                sess.apply_action({
+                    "action_type": "CHOOSE",
+                    "player": pc["player_index"],
+                    "option_id": pc["options"][0]["option_id"],
+                })
+                continue
+            if cur["phase"] == "MAIN":
+                dp = cur["decision_player"]
+                evo_or_play = [
+                    a for a in cur["legal_actions"]
+                    if a["action_type"] in ("EVOLVE", "SUPER_EVOLVE", "PLAY_CARD")
+                ]
+                evo_or_play.sort(key=lambda a: 0 if a["action_type"] != "PLAY_CARD" else 1)
+                if evo_or_play:
+                    cand = evo_or_play[0]
+                    hist_before = len(sess.history)
+                    snap_before = cur["players"][dp]
+                    nxt = sess.apply_action(cand)
+                    if nxt["phase"] == "AWAITING_CHOICE" and nxt.get("can_cancel_choice"):
+                        rolled = sess.apply_action({"action_type": "CANCEL_CHOICE", "player": dp})
+                        self.assertEqual(rolled["phase"], "MAIN")
+                        self.assertFalse(rolled["can_cancel_choice"])
+                        self.assertEqual(len(sess.history), hist_before)
+                        self.assertEqual(rolled["players"][dp]["ep"], snap_before["ep"])
+                        self.assertEqual(rolled["players"][dp]["sep"], snap_before["sep"])
+                        self.assertEqual(rolled["players"][dp]["pp"], snap_before["pp"])
+                        cancelled_choice_once = True
+                        break
+                    continue
+            sess.step_ai()
+
+        self.assertTrue(cancelled_choice_once, "Expected to trigger and cancel a pre-draw AWAITING_CHOICE action")
+
 
 if __name__ == "__main__":
     unittest.main()

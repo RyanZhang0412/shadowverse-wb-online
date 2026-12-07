@@ -829,6 +829,9 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
             action_type: "PLAY_CARD",
             player: pid,
             hand_index: hi,
+            target_id: null,
+            target_id_2: null,
+            hand_target_index: null,
             mode_index: slotModes.length > 1 && modeIdx >= 0 ? modeIdx : null,
             mode_id: mid,
           });
@@ -840,11 +843,32 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
             target_id: cmd.target_id == null ? -1 : Number(cmd.target_id),
           });
         } else if (cmd.cmd === "Evolve") {
-          legalActions.push({ action_type: "EVOLVE", player: pid, source_id: Number(cmd.unit_id) });
+          legalActions.push({
+            action_type: "EVOLVE",
+            player: pid,
+            source_id: Number(cmd.unit_id),
+            target_id: null,
+            target_id_2: null,
+            hand_target_index: null,
+          });
         } else if (cmd.cmd === "SuperEvolve") {
-          legalActions.push({ action_type: "SUPER_EVOLVE", player: pid, source_id: Number(cmd.unit_id) });
+          legalActions.push({
+            action_type: "SUPER_EVOLVE",
+            player: pid,
+            source_id: Number(cmd.unit_id),
+            target_id: null,
+            target_id_2: null,
+            hand_target_index: null,
+          });
         } else if (cmd.cmd === "ActivateAmulet") {
-          legalActions.push({ action_type: "ENGAGE", player: pid, source_id: Number(cmd.amulet_id) });
+          legalActions.push({
+            action_type: "ENGAGE",
+            player: pid,
+            source_id: Number(cmd.amulet_id),
+            target_id: null,
+            target_id_2: null,
+            hand_target_index: null,
+          });
         } else if (cmd.cmd === "UseExtraPP") {
           legalActions.push({ action_type: "USE_BONUS_PP", player: pid });
         } else if (cmd.cmd === "EndTurn") {
@@ -904,6 +928,9 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
       can_evolve_now: Boolean(p.can_evolve_now),
       can_super_evolve_now: Boolean(p.can_super_evolve_now),
       can_use_bonus_pp: Boolean(p.can_use_bonus_pp),
+      can_cancel_bonus_pp: Boolean(p.can_cancel_bonus_pp),
+      extra_pp_available: Boolean(p.extra_pp_available),
+      bonus_pp_pending: Boolean(p.bonus_pp_pending),
       bonus_pp_early_available: Boolean(p.bonus_pp_early_available),
       bonus_pp_late_available: Boolean(p.bonus_pp_late_available),
       leader_barrier: Boolean(p.leader_barrier),
@@ -988,6 +1015,11 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
     win_reason: winReason,
     step_count: Number(roomDoc.step_count || 0),
     can_undo: !pvpMode && (roomDoc.undo_stack?.length || 0) > 0,
+    can_cancel_choice: Boolean(
+      roomDoc.choice_rollback &&
+        phaseStr === "AWAITING_CHOICE" &&
+        (!pvpMode || viewerSeat === roomDoc.choice_rollback.actor)
+    ),
     deck0_id: roomDoc.deck0_id,
     deck1_id: roomDoc.deck1_id,
     room_id: roomDoc.room_id,
@@ -1126,6 +1158,7 @@ export class GameRoomDO extends DurableObject {
       seed,
       command_log: [],
       undo_stack: [],
+      choice_rollback: null,
       events: [],
       next_event_id: 1,
       log: [
@@ -1179,6 +1212,14 @@ export class GameRoomDO extends DurableObject {
     const rawBefore = this._handle.exportState();
     const kind = String(cmd.cmd);
     const pid = Number(cmd.player_index);
+    const wasMain = rawBefore.phase === "MAIN";
+    const preDecks = [Number(rawBefore.players[0].deck_count), Number(rawBefore.players[1].deck_count)];
+    const preSnap = {
+      actor: pid,
+      cmdLen: this._room.command_log.length,
+      evLen: this._room.events.length,
+      logLen: this._room.log.length,
+    };
     const pBefore = rawBefore.players[pid];
     const beforeBoardIds = new Set(pBefore.board.map((u) => Number(u.instance_id)));
     let playedCardMeta = null;
@@ -1192,6 +1233,18 @@ export class GameRoomDO extends DurableObject {
     this._room.step_count += 1;
 
     const rawAfter = this._handle.exportState();
+    const postDecks = [Number(rawAfter.players[0].deck_count), Number(rawAfter.players[1].deck_count)];
+    if (
+      wasMain &&
+      rawAfter.phase === "AWAITING_CHOICE" &&
+      preDecks[0] === postDecks[0] &&
+      preDecks[1] === postDecks[1] &&
+      ["Evolve", "SuperEvolve", "PlayCard", "ActivateAmulet", "BeginFusion"].includes(kind)
+    ) {
+      this._room.choice_rollback = preSnap;
+    } else if (rawAfter.phase !== "AWAITING_CHOICE" || preDecks[0] !== postDecks[0] || preDecks[1] !== postDecks[1]) {
+      this._room.choice_rollback = null;
+    }
     const pAfter = rawAfter.players[pid];
 
     if (kind === "Choose") {
@@ -1273,6 +1326,8 @@ export class GameRoomDO extends DurableObject {
       this._appendLog("ENGAGE", `${this._seatLabel(pid)} 启动了『${aName}』`);
     } else if (kind === "UseExtraPP") {
       this._appendLog("BONUS_PP", `${this._seatLabel(pid)} 使用了额外能量点 (+1 PP)`);
+    } else if (kind === "CancelExtraPP") {
+      this._appendLog("BONUS_PP", `${this._seatLabel(pid)} 取消了额外能量点`);
     } else if (kind === "EndTurn") {
       const nxt = Number(rawAfter.turn_player ?? (1 - pid));
       const nxtTurn = Number(rawAfter.players[nxt].turn_count);
@@ -1375,6 +1430,7 @@ export class GameRoomDO extends DurableObject {
           this._room.forfeited_winner = winner;
           this._room.forfeited_reason = `P${seat + 1} 已退出对局`;
           this._room.step_count += 1;
+          this._room.choice_rollback = null;
           this._appendLog("GAME_OVER", `P${seat + 1} 退出对局，P${winner + 1} 获胜！`);
           this._saveRoomDoc();
         }
@@ -1399,10 +1455,41 @@ export class GameRoomDO extends DurableObject {
           return jsonResponse({ error: "对局已结束" }, 400);
         }
 
+        const at = String(body.action_type || "");
+        const pid = Number(body.player);
+        if (at === "CANCEL_CHOICE") {
+          const rb = this._room.choice_rollback;
+          if (!rb || rawCur.phase !== "AWAITING_CHOICE" || pid !== rb.actor) {
+            throw new Error("当前选择不可取消");
+          }
+          this._room.command_log = this._room.command_log.slice(0, rb.cmdLen);
+          this._room.events = this._room.events.slice(0, rb.evLen);
+          this._room.log = this._room.log.slice(0, rb.logLen);
+          while (
+            this._room.undo_stack.length &&
+            this._room.undo_stack[this._room.undo_stack.length - 1].cmdLen >= rb.cmdLen
+          ) {
+            this._room.undo_stack.pop();
+          }
+          this._room.step_count += 1;
+          this._room.choice_rollback = null;
+          const rebuilt = WasmMatchHandle.create({
+            deck0: this._room.deck0,
+            class0: this._room.craft0_id,
+            deck1: this._room.deck1,
+            class1: this._room.craft1_id,
+            seed: this._room.seed,
+            starting_player: 0,
+            commands: this._room.command_log,
+          });
+          this._handle.free();
+          this._handle = rebuilt;
+          this._saveRoomDoc();
+          return jsonResponse(await this._statePayload(meta, bodyLang, vseat));
+        }
+
         this._pushUndoCheckpoint(actor);
         try {
-          const at = String(body.action_type || "");
-          const pid = Number(body.player);
           if (at === "MULLIGAN") {
             let mask = 0;
             for (const i of body.indices || []) mask |= 1 << Number(i);
@@ -1439,6 +1526,8 @@ export class GameRoomDO extends DurableObject {
             this._executeCommand(meta, { cmd: "ActivateAmulet", player_index: pid, amulet_id: Number(body.source_id) });
           } else if (at === "USE_BONUS_PP") {
             this._executeCommand(meta, { cmd: "UseExtraPP", player_index: pid });
+          } else if (at === "CANCEL_BONUS_PP") {
+            this._executeCommand(meta, { cmd: "CancelExtraPP", player_index: pid });
           } else if (at === "END_TURN") {
             this._executeCommand(meta, { cmd: "EndTurn", player_index: pid });
           } else {
@@ -1505,6 +1594,7 @@ export class GameRoomDO extends DurableObject {
         this._room.log = this._room.log.slice(0, cp.logLen);
         this._room.forfeited_winner = null;
         this._room.forfeited_reason = "";
+        this._room.choice_rollback = null;
 
         const rebuilt = WasmMatchHandle.create({
           deck0: this._room.deck0,

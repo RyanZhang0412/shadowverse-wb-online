@@ -196,6 +196,7 @@ impl Env {
         match c {
             Command::EndTurn { .. } => Some(END_TURN),
             Command::UseExtraPP { .. } => Some(USE_EXTRA_PP),
+            Command::CancelExtraPP { .. } => None,
             Command::Choose { option_id, .. } => {
                 let req = self.core.state.pending_choice.as_ref()?;
                 if req.choice_kind == ChoiceKind::Graveyard {

@@ -198,7 +198,9 @@ class ActionType(str, Enum):
     FUSE = "FUSE"                  # hand_index (host), indices (materials)
     ENGAGE = "ENGAGE"              # source_id (amulet on board), target_id?
     CHOOSE = "CHOOSE"              # option_id (swb_core multi-step AWAITING_CHOICE)
+    CANCEL_CHOICE = "CANCEL_CHOICE"
     USE_BONUS_PP = "USE_BONUS_PP"
+    CANCEL_BONUS_PP = "CANCEL_BONUS_PP"
     END_TURN = "END_TURN"
 
 
@@ -2912,6 +2914,9 @@ class BydEngine:
             "can_evolve_now": p.can_evolve_now(),
             "can_super_evolve_now": p.can_super_evolve_now(),
             "can_use_bonus_pp": p.can_use_bonus_pp(),
+            "can_cancel_bonus_pp": False,
+            "extra_pp_available": p.bonus_pp_charges_now() > 0,
+            "bonus_pp_pending": False,
             "bonus_pp_early_available": p.bonus_pp_early_available,
             "bonus_pp_late_available": p.bonus_pp_late_available,
             "leader_barrier": p.leader_barrier,

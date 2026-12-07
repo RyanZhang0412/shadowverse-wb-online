@@ -71,6 +71,10 @@ fn command_to_json(cmd: &Command) -> Value {
             "cmd": "UseExtraPP",
             "player_index": player_index,
         }),
+        Command::CancelExtraPP { player_index } => json!({
+            "cmd": "CancelExtraPP",
+            "player_index": player_index,
+        }),
         Command::PlayCard { player_index, hand_index, mode_id } => json!({
             "cmd": "PlayCard",
             "player_index": player_index,
@@ -118,6 +122,7 @@ fn parse_command_json(raw: &str) -> Result<Command, String> {
     match cmd {
         "EndTurn" => Ok(Command::EndTurn { player_index: pi }),
         "UseExtraPP" => Ok(Command::UseExtraPP { player_index: pi }),
+        "CancelExtraPP" => Ok(Command::CancelExtraPP { player_index: pi }),
         "PlayCard" => {
             let hi = v.get("hand_index").and_then(|x| x.as_i64()).ok_or("missing hand_index")?;
             let mid = v.get("mode_id").and_then(|x| x.as_str()).unwrap_or("normal").to_string();
@@ -416,6 +421,9 @@ impl MatchCore {
                 "can_evolve_now": can_evolve_now,
                 "can_super_evolve_now": can_super_evolve_now,
                 "can_use_bonus_pp": core.can_use_extra_pp(pid),
+                "can_cancel_bonus_pp": core.can_cancel_extra_pp(pid),
+                "extra_pp_available": p.extra_pp_available,
+                "bonus_pp_pending": p.extra_pp_pending,
                 "bonus_pp_early_available": bonus_pp_early_available,
                 "bonus_pp_late_available": bonus_pp_late_available,
                 "leader_barrier": p.leader_barrier_charges > 0,

@@ -254,6 +254,7 @@ impl Engine {
             Command::BeginFusion { fusion_entity_id, .. } => self.begin_fusion(*fusion_entity_id),
             Command::ActivateAmulet { amulet_id, .. } => self.activate_amulet(*amulet_id),
             Command::UseExtraPP { player_index } => self.use_extra_pp(*player_index),
+            Command::CancelExtraPP { player_index } => self.cancel_extra_pp(*player_index),
             Command::Choose { player_index, option_id } => self.choose(*player_index, option_id),
         }
         self.resolve_event_queue();
@@ -461,6 +462,23 @@ impl Engine {
         ev.amount = 1;
         ev.metadata = dict! {"before" => before, "after" => after, "max_mana" => maxm, "uses" => uses};
         self.emit(ev);
+    }
+
+    pub fn can_cancel_extra_pp(&self, pi: i64) -> bool {
+        let p = self.p(pi);
+        self.state.phase == Phase::Main
+            && self.state.pending_choice.is_none()
+            && pi == self.current_player()
+            && p.extra_pp_pending
+            && p.mana >= 1
+    }
+
+    pub fn cancel_extra_pp(&mut self, pi: i64) {
+        if !self.can_cancel_extra_pp(pi) {
+            illegal!("Pending Extra PP cannot be cancelled");
+        }
+        self.refund_pending_extra_pp(pi);
+        self.pm(pi).extra_pp_active_turn = None;
     }
 
     pub fn effective_mana_cap(&self, pi: i64) -> i64 {

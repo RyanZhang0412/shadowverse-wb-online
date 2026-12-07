@@ -199,6 +199,7 @@ class SwbMatchEngine:
             starting_player=self.starting_player,
         )
         self.command_log: list[dict[str, Any]] = []
+        self._choice_rollback: Optional[dict[str, Any]] = None
         self._next_event_id: int = 1
         self._forfeited_winner: Optional[int] = None
         self._forfeited_reason: str = ""
@@ -230,6 +231,8 @@ class SwbMatchEngine:
         eng._next_event_id = int(snap.get("next_event_id", len(eng.state.events) + 1))
         eng._forfeited_winner = snap.get("forfeited_winner")
         eng._forfeited_reason = str(snap.get("forfeited_reason") or "")
+        rb = snap.get("choice_rollback")
+        eng._choice_rollback = dict(rb) if isinstance(rb, dict) else None
         eng._sync_shim()
         return eng
 
@@ -245,6 +248,7 @@ class SwbMatchEngine:
             "name0": self.name0,
             "name1": self.name1,
             "command_log": [dict(c) for c in self.command_log],
+            "choice_rollback": dict(self._choice_rollback) if isinstance(self._choice_rollback, dict) else None,
             "events": [dict(e) for e in self.state.events[-30:]],
             "log": [dict(l) for l in self.state.log[-100:]],
             "step_count": self.state.step_count,
@@ -266,6 +270,7 @@ class SwbMatchEngine:
         dup.starting_player = self.starting_player
         dup._match = self._match.clone_match()
         dup.command_log = [dict(c) for c in self.command_log]
+        dup._choice_rollback = dict(self._choice_rollback) if isinstance(self._choice_rollback, dict) else None
         dup._next_event_id = self._next_event_id
         dup._forfeited_winner = self._forfeited_winner
         dup._forfeited_reason = self._forfeited_reason
@@ -336,6 +341,7 @@ class SwbMatchEngine:
             return
         self._forfeited_winner = winner
         self._forfeited_reason = f"P{int(seat) + 1} 已退出对局"
+        self._choice_rollback = None
         self.state.phase = Phase.GAME_OVER
         self.state.winner = winner
         self.state.win_reason = self._forfeited_reason
@@ -346,6 +352,17 @@ class SwbMatchEngine:
         raw_before = self._raw_state()
         kind = str(cmd["cmd"])
         pid = int(cmd["player_index"])
+        was_main = str(raw_before.get("phase") or "") == "MAIN"
+        pre_decks = (
+            int(raw_before["players"][0]["deck_count"]),
+            int(raw_before["players"][1]["deck_count"]),
+        )
+        pre_snap = {
+            "actor": pid,
+            "cmd_len": len(self.command_log),
+            "ev_len": len(self.state.events),
+            "log_len": len(self.state.log),
+        }
         p_before = raw_before["players"][pid]
 
         before_board_ids = {int(u["instance_id"]) for u in p_before["board"]}
@@ -360,6 +377,19 @@ class SwbMatchEngine:
         self.state.step_count += 1
 
         raw_after = self._raw_state()
+        post_decks = (
+            int(raw_after["players"][0]["deck_count"]),
+            int(raw_after["players"][1]["deck_count"]),
+        )
+        if (
+            was_main
+            and str(raw_after.get("phase") or "") == "AWAITING_CHOICE"
+            and pre_decks == post_decks
+            and kind in ("Evolve", "SuperEvolve", "PlayCard", "ActivateAmulet", "BeginFusion")
+        ):
+            self._choice_rollback = pre_snap
+        elif str(raw_after.get("phase") or "") != "AWAITING_CHOICE" or pre_decks != post_decks:
+            self._choice_rollback = None
         p_after = raw_after["players"][pid]
 
         if kind == "Choose":
@@ -462,6 +492,9 @@ class SwbMatchEngine:
         elif kind == "UseExtraPP":
             self._log("BONUS_PP", f"{self._pname(pid)} 使用了额外能量点 (+1 PP)")
 
+        elif kind == "CancelExtraPP":
+            self._log("BONUS_PP", f"{self._pname(pid)} 取消了额外能量点")
+
         elif kind == "EndTurn":
             nxt = int(raw_after.get("turn_player", 1 - pid))
             nxt_turn = int(raw_after["players"][nxt]["turn_count"])
@@ -537,6 +570,30 @@ class SwbMatchEngine:
             self._execute_command({"cmd": "Choose", "player_index": pid, "option_id": str(action.option_id)})
             return
 
+        if at == ActionType.CANCEL_CHOICE:
+            raw = self._raw_state()
+            rb = self._choice_rollback
+            if not rb or str(raw.get("phase") or "") != "AWAITING_CHOICE" or pid != int(rb["actor"]):
+                raise ValueError("当前选择不可取消")
+            del self.command_log[int(rb["cmd_len"]):]
+            del self.state.events[int(rb["ev_len"]):]
+            del self.state.log[int(rb["log_len"]):]
+            self.state.step_count += 1
+            self._choice_rollback = None
+            rebuilt = _SWB_MOD.WebMatch(
+                self.deck0,
+                int(self.craft0),
+                self.deck1,
+                int(self.craft1),
+                self.seed,
+                starting_player=self.starting_player,
+            )
+            for cmd in self.command_log:
+                rebuilt.apply_command_json(json.dumps(cmd, ensure_ascii=False))
+            self._match = rebuilt
+            self._sync_shim()
+            return
+
         if at == ActionType.FUSE:
             self._apply_fuse_macro(action)
             return
@@ -594,6 +651,10 @@ class SwbMatchEngine:
 
         if at == ActionType.USE_BONUS_PP:
             self._execute_command({"cmd": "UseExtraPP", "player_index": pid})
+            return
+
+        if at == ActionType.CANCEL_BONUS_PP:
+            self._execute_command({"cmd": "CancelExtraPP", "player_index": pid})
             return
 
         if at == ActionType.END_TURN:
@@ -953,6 +1014,9 @@ class SwbMatchEngine:
                 "can_evolve_now": bool(p["can_evolve_now"]),
                 "can_super_evolve_now": bool(p["can_super_evolve_now"]),
                 "can_use_bonus_pp": bool(p["can_use_bonus_pp"]),
+                "can_cancel_bonus_pp": bool(p.get("can_cancel_bonus_pp", False)),
+                "extra_pp_available": bool(p.get("extra_pp_available", False)),
+                "bonus_pp_pending": bool(p.get("bonus_pp_pending", False)),
                 "bonus_pp_early_available": bool(p["bonus_pp_early_available"]),
                 "bonus_pp_late_available": bool(p["bonus_pp_late_available"]),
                 "leader_barrier": bool(p["leader_barrier"]),
@@ -995,6 +1059,8 @@ class SwbMatchEngine:
             "winner": self.state.winner,
             "win_reason": self.state.win_reason,
             "step_count": self.state.step_count,
+            "can_cancel_choice": bool(self._choice_rollback and phase_str == "AWAITING_CHOICE"),
+            "_choice_rollback_actor": (int(self._choice_rollback["actor"]) if self._choice_rollback else None),
             "players": players_out,
             "legal_actions": legal_actions,
             "fusible_options": fusible_options,

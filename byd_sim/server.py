@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
 
-from byd_sim.core import Action, BydEngine, is_card_implemented, Phase
+from byd_sim.core import Action, ActionType, BydEngine, is_card_implemented, Phase
 from byd_sim.swb_adapter import SwbMatchEngine, is_swb_available, swb_card_ids
 from byd_sim.data import (
     CRAFT_LABELS,
@@ -333,6 +333,18 @@ class GameSession:
                 if actor != viewer_seat:
                     raise PermissionError("当前不是你的操作回合")
             action = Action.from_dict(action_dict)
+            if action.action_type == ActionType.CANCEL_CHOICE:
+                self.engine.step(action)
+                if not self.pvp_mode and hasattr(self.engine, "command_log"):
+                    while (
+                        self.history
+                        and hasattr(self.history[-1], "command_log")
+                        and len(self.history[-1].command_log) >= len(self.engine.command_log)
+                    ):
+                        self.history.pop()
+                self.last_active = time.time()
+                self._persist()
+                return self._payload(viewer_seat=viewer_seat)
             snap = self.engine.clone()
             self.engine.step(action)
             if not self.pvp_mode:
@@ -417,6 +429,8 @@ class GameSession:
 
     def _payload(self, viewer_seat: Optional[int] = None) -> dict[str, Any]:
         data = self.engine.to_dict()
+        rb_actor = data.pop("_choice_rollback_actor", None)
+        data["can_cancel_choice"] = bool(data.get("can_cancel_choice")) and (not self.pvp_mode or viewer_seat == rb_actor)
         data["can_undo"] = (not self.pvp_mode) and (len(self.history) > 0)
         data["deck0_id"] = self.deck0_id
         data["deck1_id"] = self.deck1_id

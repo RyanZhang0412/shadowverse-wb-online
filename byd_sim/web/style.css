@@ -521,53 +521,120 @@ html, body {
   justify-content: center;
 }
 
-/* Metallic Slate / Gold PP+1 Plaque (exact match to top-right "PP+1" in screenshot) */
+/* Single-Orb Chamfered Gold-Rimmed Bonus PP Plaque ("能量点+1") */
 .bonus-plaque {
-  width: 136px;
+  position: relative;
+  width: 140px;
   height: 36px;
-  border-radius: 7px;
-  border: 2px solid #9ba5b5;
-  background: linear-gradient(180deg, #8c95a3, #5b6370 55%, #404652);
-  color: #eef2f8;
+  margin: 5px 0;
+  padding: 0 8px 0 18px;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  color: #e4e9f2;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  position: relative;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-  cursor: not-allowed;
-  opacity: 0.76;
-  transition: all 0.16s ease;
-  margin: 4px 0;
+  cursor: default;
+  transition: transform 0.14s ease, filter 0.14s ease;
 }
-.bonus-plaque.ready {
+.bonus-plaque-frame {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #98a2b2 0%, #636b78 52%, #484f5c 100%);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+  z-index: 0;
+}
+.bonus-plaque-fill {
+  position: absolute;
+  inset: 2px;
+  background: linear-gradient(180deg, #4b5260 0%, #343a46 56%, #242933 100%);
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+}
+.bonus-plaque.has-orb .bonus-plaque-frame {
+  background: linear-gradient(180deg, #f3e4bd 0%, #d2b275 50%, #9b7a42 100%);
+}
+.bonus-plaque.has-orb .bonus-plaque-fill {
+  background: linear-gradient(180deg, #cc6400 0%, #e67f0d 45%, #df7304 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 155, 0.48), inset 0 -2px 6px rgba(105, 38, 0, 0.55);
+}
+.bonus-plaque.has-orb {
+  color: #fff8ea;
+  opacity: 0.78;
+}
+.bonus-plaque.ready,
+.bonus-plaque.can-cancel {
   cursor: pointer;
   opacity: 1;
-  border-color: #fff0b3;
-  background: linear-gradient(180deg, #f6cc68, #c4841c 58%, #8f570b);
-  color: #fffdf5;
-  box-shadow: 0 0 18px rgba(255, 209, 92, 0.72), 0 4px 12px rgba(0, 0, 0, 0.65);
 }
-.bonus-plaque.ready:hover { transform: scale(1.05); filter: brightness(1.1); }
-.bonus-plaque-txt { font-size: 16px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
-.bonus-pips {
+.bonus-plaque.ready .bonus-plaque-frame {
+  background: linear-gradient(180deg, #fff5cf 0%, #dfc07f 50%, #aa8342 100%);
+  filter: drop-shadow(0 0 10px rgba(255, 178, 56, 0.45)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+}
+.bonus-plaque.ready .bonus-plaque-fill {
+  background: linear-gradient(180deg, #db6d00 0%, #f18d12 48%, #c95f00 100%);
+}
+.bonus-plaque.can-cancel .bonus-plaque-frame {
+  background: linear-gradient(180deg, #fffbe2 0%, #ffd56b 50%, #d99426 100%);
+  filter: drop-shadow(0 0 14px rgba(255, 212, 89, 0.85)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+}
+.bonus-plaque.can-cancel .bonus-plaque-fill {
+  background: linear-gradient(180deg, #f09516 0%, #ffad2e 50%, #d96f04 100%);
+}
+.bonus-plaque.ready:hover,
+.bonus-plaque.can-cancel:hover {
+  transform: scale(1.04);
+  filter: brightness(1.08);
+}
+.bonus-orb-socket {
   position: absolute;
-  left: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.bonus-pip-dot {
-  width: 9px;
-  height: 9px;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 1.5px solid #e2e8f0;
-  background: #1e2430;
+  background: radial-gradient(circle, #06070a 58%, #161a24 100%);
+  border: 2px solid #96a0b0;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.85), inset 0 0 5px rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.bonus-pip-dot.avail {
-  background: radial-gradient(circle, #fff5c2, #f5b324);
-  border-color: #fff7d1;
-  box-shadow: 0 0 6px #ffd459;
+.bonus-plaque.has-orb .bonus-orb-socket {
+  border-color: #f3e6c8;
+}
+.bonus-orb-core {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #2b3242, #12161f);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.bonus-orb-socket.has-orb .bonus-orb-core {
+  border-color: rgba(255, 232, 179, 0.95);
+  background: radial-gradient(circle at 38% 35%, #fff5d6 0%, #ffb347 45%, #ef730e 82%, #b84200 100%);
+  box-shadow: 0 0 9px rgba(255, 162, 48, 0.95), inset 0 0 4px rgba(255, 250, 224, 0.85);
+}
+.bonus-orb-socket.is-pending .bonus-orb-core {
+  animation: evoOrbPulse 1.15s ease-in-out infinite;
+  box-shadow: 0 0 14px #ffd459, 0 0 22px rgba(255, 150, 40, 0.9);
+}
+.bonus-plaque-txt {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-web-lang, "Noto Serif SC", Georgia, serif);
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  text-shadow: 0 1.5px 3px rgba(68, 28, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.8);
+}
+.bonus-plaque:not(.has-orb) .bonus-plaque-txt {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  opacity: 0.65;
 }
 
 /* Emerald Ornate PP Plate above & below the Giant Turn Orb */
@@ -830,6 +897,24 @@ html, body {
   border-color: #ff4747;
   box-shadow: 0 0 26px rgba(255, 65, 65, 0.95);
   animation: pulseRed 1.05s infinite;
+}
+.unit-token.targetable.pick-evo-target .unit-frame {
+  border-color: #ffd459;
+  box-shadow: 0 0 26px rgba(255, 212, 89, 0.95);
+  animation: pulseGoldEvo 1.05s infinite;
+}
+.unit-token.targetable.pick-sevo-target .unit-frame {
+  border-color: #e879f9;
+  box-shadow: 0 0 28px rgba(217, 70, 239, 0.98);
+  animation: pulseVioletSevo 1.05s infinite;
+}
+@keyframes pulseGoldEvo {
+  0%, 100% { box-shadow: 0 0 14px rgba(255, 212, 89, 0.78); }
+  50% { box-shadow: 0 0 32px rgba(255, 224, 112, 1); }
+}
+@keyframes pulseVioletSevo {
+  0%, 100% { box-shadow: 0 0 14px rgba(217, 70, 239, 0.8); }
+  50% { box-shadow: 0 0 32px rgba(232, 121, 249, 1); }
 }
 @keyframes pulseRed {
   0%, 100% { box-shadow: 0 0 14px rgba(255, 65, 65, 0.75); }
@@ -1138,6 +1223,38 @@ html, body {
   box-shadow: 0 0 14px rgba(181, 132, 235, 0.42), 0 5px 16px rgba(0, 0, 0, 0.78);
 }
 .wing-orb-ring.locked { opacity: 0.45; }
+.wing-orb-ring.can-click,
+.top-evo-socket.can-click {
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+.wing-orb-ring.can-click:hover,
+.top-evo-socket.can-click:hover {
+  transform: scale(1.08);
+  filter: brightness(1.16);
+}
+.wing-orb-ring.ep.can-click {
+  box-shadow: 0 0 18px rgba(255, 212, 89, 0.72), 0 5px 16px rgba(0, 0, 0, 0.78);
+}
+.wing-orb-ring.sep.can-click {
+  box-shadow: 0 0 18px rgba(217, 122, 255, 0.78), 0 5px 16px rgba(0, 0, 0, 0.78);
+}
+.wing-orb-ring.ep.active-evo,
+.top-evo-socket.ep.active-evo {
+  border-color: #fff6c2;
+  box-shadow: 0 0 26px rgba(255, 224, 102, 0.95), 0 0 42px rgba(245, 179, 36, 0.68);
+  transform: scale(1.1);
+}
+.wing-orb-ring.sep.active-evo,
+.top-evo-socket.sep.active-evo {
+  border-color: #fae8ff;
+  box-shadow: 0 0 26px rgba(217, 70, 239, 0.95), 0 0 42px rgba(168, 85, 247, 0.72);
+  transform: scale(1.1);
+}
+@keyframes evoOrbPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+}
 .wing-orb-ring::before {
   content: "";
   position: absolute;
