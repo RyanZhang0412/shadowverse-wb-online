@@ -564,13 +564,34 @@
 /* Turn orb picks up your class colour */
 .turn-orb-btn:not(:disabled) .turn-orb-ring { box-shadow: 0 0 22px var(--my-glow); }
 
-@media (max-width: 900px) {
-  .vs-mark { font-size: 96px; }
-  .vs-plate { min-width: 0; }
-  .vs-plate-txt strong { font-size: 20px; }
-  .vt-main { font-size: 30px; }
-  .vc-sub { font-size: 28px; }
+@media (max-width: 900px), (max-height: 540px) {
+  .vs-mark { font-size: 84px; }
+  .vs-plate { min-width: 0; max-width: 44vw; padding: 8px 14px; gap: 8px; }
+  .vs-ico { width: 36px; height: 36px; }
+  .vs-plate-txt strong { font-size: 17px; letter-spacing: 1px; }
+  .vs-plate-txt em { font-size: 10px; }
+  .vfx-turn { height: 82px; }
+  .vt-core { gap: 12px; }
+  .vt-face { width: 54px; height: 54px; }
+  .vt-face img { width: 22px; height: 22px; right: -4px; bottom: -4px; }
+  .vt-sub { font-size: 11px; letter-spacing: 4px; }
+  .vt-main { font-size: 24px; letter-spacing: 3px; }
+  .vfx-cutin { height: 116px; }
+  .vc-sub { font-size: 22px; letter-spacing: 3px; }
+  .vc-main { font-size: 17px; letter-spacing: 1.5px; }
+  .vc-tag { font-size: 10px; }
   .gameover-card { min-width: 0; }
+}
+@media (max-width: 767.98px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+  .leader-craft-ico {
+    width: 19px;
+    height: 19px;
+    left: -7px;
+  }
+  .top-leader-cluster .leader-craft-ico { top: 2px; }
+  .bottom-leader-cluster .leader-craft-ico { top: 2px; }
+  #mulligan-modal .modal-card::after { width: 180px; opacity: 0.16; }
+  #mulligan-modal h2 { font-size: 16px; letter-spacing: 1.5px; }
 }
 
 /* ---------- Official-style card backs & deck stacks ---------- */

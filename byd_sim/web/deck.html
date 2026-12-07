@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="/official/craft/icon/portal.png" />
   <title>Shadowverse: Worlds Beyond — 牌组编辑器</title>
   <link rel="stylesheet" href="/fonts.css" />
@@ -328,8 +328,11 @@
       </section>
     </div>
 
+    <button type="button" id="btn-mobile-deck-drawer" class="mobile-deck-fab" aria-label="Deck Drawer"><span id="mob-deck-fab-txt">▤ 0/40</span></button>
+    <div id="mobile-sb-backdrop" class="mobile-sb-backdrop hidden"></div>
+
     <!-- Official Full-Height Right Deck Sidebar (#deck-container, 274px, gold left border) -->
-    <aside class="deck-sidebar">
+    <aside id="deck-sidebar" class="deck-sidebar">
       <div class="sb-header">
         <div class="sb-identity">
           <div class="sb-craft-line">
@@ -344,6 +347,7 @@
         <div class="sb-head-btns">
           <button id="btn-sb-import" class="sb-icon-btn" title="通过代码导入">⇩</button>
           <button id="btn-sb-battle" class="sb-icon-btn sb-battle-btn" title="使用此牌组对战">⚔</button>
+          <button type="button" id="btn-sb-mobile-close" class="sb-icon-btn sb-mobile-close" title="收起">✕</button>
         </div>
       </div>
 

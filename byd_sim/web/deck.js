@@ -789,6 +789,8 @@
     $("view-portal").classList.toggle("hidden", viewName !== "portal");
     $("view-setup").classList.toggle("hidden", viewName !== "setup");
     $("view-editor").classList.toggle("hidden", viewName !== "editor");
+    $("deck-sidebar")?.classList.remove("mobile-open");
+    $("mobile-sb-backdrop")?.classList.add("hidden");
     document.querySelectorAll(".site-nav-link[data-nav]").forEach((b) => {
       b.classList.toggle("active", b.dataset.nav === viewName);
     });
@@ -1451,6 +1453,8 @@
 
     // Counter color (white <40, cyan =40, crimson >40)
     $("sb-count-num").textContent = String(total);
+    const mobFabTxt = $("mob-deck-fab-txt");
+    if (mobFabTxt) mobFabTxt.textContent = `▤ ${total}/40`;
     const counterEl = $("sb-total-counter");
     counterEl.classList.toggle("exact", total === 40 && illegalIds.length === 0);
     counterEl.classList.toggle("over", total > 40);
@@ -2067,6 +2071,21 @@
     };
 
     $("btn-save-open").onclick = () => openSaveModal();
+    const closeMobileSb = () => {
+      $("deck-sidebar")?.classList.remove("mobile-open");
+      $("mobile-sb-backdrop")?.classList.add("hidden");
+    };
+    if ($("btn-mobile-deck-drawer")) {
+      $("btn-mobile-deck-drawer").onclick = () => {
+        const sb = $("deck-sidebar");
+        if (!sb) return;
+        const opening = !sb.classList.contains("mobile-open");
+        sb.classList.toggle("mobile-open", opening);
+        $("mobile-sb-backdrop")?.classList.toggle("hidden", !opening);
+      };
+    }
+    if ($("btn-sb-mobile-close")) $("btn-sb-mobile-close").onclick = closeMobileSb;
+    if ($("mobile-sb-backdrop")) $("mobile-sb-backdrop").onclick = closeMobileSb;
     $("btn-sb-import").onclick = () => {
       $("imp-code-input").value = "";
       $("modal-import").classList.remove("hidden");

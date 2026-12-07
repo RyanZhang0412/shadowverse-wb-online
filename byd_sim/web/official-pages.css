@@ -32,10 +32,12 @@ html, body {
 /* ---------- Persistent Global Header inside 40-Card Deck Editor ---------- */
 body.has-sv-subpage #view-editor.editor-screen {
   height: calc(100vh - var(--sv-header-h));
+  height: calc(100dvh - var(--sv-header-h));
 }
 body.has-sv-subpage .editor-main-col,
 body.has-sv-subpage .deck-sidebar {
   height: calc(100vh - var(--sv-header-h));
+  height: calc(100dvh - var(--sv-header-h));
 }
 body.has-sv-subpage .editor-topbar {
   height: 58px;
@@ -457,11 +459,41 @@ body.has-craft-bg {
   .ch-bust { right: 4%; }
   .packs-grid { grid-template-columns: repeat(2, 1fr); }
 }
-@media (max-width: 720px) {
-  .cards-hero { height: 156px; padding: 0 18px; }
+@media (max-width: 900px) {
+  .cards-hero {
+    height: auto;
+    min-height: 148px;
+    padding: 18px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .ch-bust { right: 4%; opacity: 0.45; }
+  .ch-sets {
+    position: static;
+    transform: none;
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  .ch-set-btn { flex: 0 0 76px; height: 42px; }
+}
+@media (max-width: 767.98px) {
+  .packs-overview { padding: 24px 12px 56px; }
+  .pph-title { font-size: 28px; }
+  .pack-hero-card { grid-template-columns: 1fr; padding: 20px 16px; gap: 16px; text-align: center; }
+  .packs-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .pack-grid-card { min-height: 160px; padding: 18px 10px 12px; }
+  .pgc-logo { height: 84px; }
+  .pgc-name { font-size: 13.5px; }
+  .cards-toolbar,
+  .cards-craft-bar,
+  .cards-grid-wrap { padding-left: 12px; padding-right: 12px; }
+  .cards-craft-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .cards-grid-wrap .card-grid { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 14px 8px; }
   .ch-copy h1 { font-size: 24px; }
   .ch-set { height: 48px; }
-  .pack-hero-card { grid-template-columns: 1fr; padding: 24px 20px; text-align: center; }
-  .packs-grid { grid-template-columns: 1fr; }
-  .setup-crafts:has(.official-tab) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .setup-crafts:has(.official-tab) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 }

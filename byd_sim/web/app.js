@@ -68,6 +68,11 @@
       hkEndTurn: "回合结束",
       hkUndo: "撤回",
       menuTitle: "对局菜单与设置",
+      menuLangLbl: "界面与卡牌语言 / Language",
+      ttPlayBtn: "▶ 打出卡牌",
+      ttFuseBtn: "⚡ 融合",
+      ttInfoBtn: "🔍 详情",
+      ttTapAgainHint: "再次点击卡牌或点下方按钮打出",
       menuRoomLbl: "当前房间（发链接可与好友同桌联机）",
       btnCopyRoom: "🔗 复制房间链接",
       btnNewRoom: "+ 新房间",
@@ -220,6 +225,11 @@
       hkEndTurn: "End Turn",
       hkUndo: "Undo",
       menuTitle: "Match Menu & Settings",
+      menuLangLbl: "Language",
+      ttPlayBtn: "▶ Play Card",
+      ttFuseBtn: "⚡ Fuse",
+      ttInfoBtn: "🔍 Info",
+      ttTapAgainHint: "Tap card again or press Play below",
       menuRoomLbl: "Current Room (share link to play together)",
       btnCopyRoom: "🔗 Copy Room Link",
       btnNewRoom: "+ New Room",
@@ -371,6 +381,11 @@
       hkEndTurn: "ターン終了",
       hkUndo: "戻す",
       menuTitle: "バトルメニュー・設定",
+      menuLangLbl: "表示言語 / Language",
+      ttPlayBtn: "▶ プレイ",
+      ttFuseBtn: "⚡ 融合",
+      ttInfoBtn: "🔍 詳細",
+      ttTapAgainHint: "もう一度タップまたは下のボタンでプレイ",
       menuRoomLbl: "現在のルーム（URL共有で対戦可能）",
       btnCopyRoom: "🔗 ルームURLコピー",
       btnNewRoom: "+ 新規ルーム",
@@ -488,6 +503,8 @@
     if (cosSearch) cosSearch.placeholder = t("cosSearchPlaceholder");
     const sel = $("lang-select");
     if (sel) sel.value = currentLang;
+    const msel = $("menu-lang-select");
+    if (msel) msel.value = currentLang;
     const cosModal = $("cosmetics-modal");
     if (cosModal && !cosModal.classList.contains("hidden")) renderCosmeticsModal();
   }
@@ -507,6 +524,22 @@
   let autoInitializedAiGodView = false;
   let aiInFlight = false;
   let aiTimer = null;
+  let lastPointerType = "";
+  let touchPreview = null;
+
+  window.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType) lastPointerType = ev.pointerType;
+  }, { passive: true });
+
+  function isCoarseOrTouch(ev) {
+    if (ev && ev.pointerType === "touch") return true;
+    if (lastPointerType === "touch") return true;
+    return Boolean(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+
+  function isTouchPreviewMode(ev) {
+    return isCoarseOrTouch(ev) || window.innerWidth <= 768 || window.innerHeight <= 540;
+  }
 
   function isPvpMode() {
     return Boolean((state && state.pvp_mode) || urlParams.get("mode") === "pvp");
@@ -964,9 +997,17 @@
     // Origin near player's hand
     const startX = isOpp ? window.innerWidth * 0.28 : window.innerWidth * 0.50;
     const startY = isOpp ? 64 : window.innerHeight - 85;
-    // Clear showcase position (left-of-center so the whole board remains visible!)
-    const showX = isOpp ? Math.max(185, window.innerWidth * 0.24) : Math.max(185, window.innerWidth * 0.24);
-    const showY = isOpp ? window.innerHeight * 0.34 : window.innerHeight * 0.58;
+    // Clear showcase position (centered on narrow portrait phones, left-of-center on landscape/desktop!)
+    const isNarrowPortrait = window.innerWidth < 600;
+    const isCompactLand = !isNarrowPortrait && window.innerHeight <= 540;
+    const showX = isNarrowPortrait
+      ? window.innerWidth * 0.50
+      : isCompactLand
+      ? Math.max(120, window.innerWidth * 0.22)
+      : Math.max(185, window.innerWidth * 0.24);
+    const showY = isCompactLand
+      ? (isOpp ? window.innerHeight * 0.30 : window.innerHeight * 0.54)
+      : (isOpp ? window.innerHeight * 0.34 : window.innerHeight * 0.58);
 
     const el = document.createElement("div");
     el.className = "vfx-play-reveal" + (isOpp ? " opp" : "") + (isSpell ? " spell" : "") + (isEnh ? " enhance" : "");
@@ -1380,12 +1421,33 @@
     }
   }
 
-  function showCardTooltip(card) {
+  function _bindInteractiveTooltip(el, actions) {
+    const closeBtn = el.querySelector(".tt-close-btn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        hideTooltip();
+      });
+    }
+    const btns = el.querySelectorAll(".tt-act-btn");
+    btns.forEach((btn, i) => {
+      const act = actions && actions[i];
+      if (!act || typeof act.onClick !== "function") return;
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        act.onClick();
+      });
+    });
+  }
+
+  function showCardTooltip(card, opts = {}) {
     const el = $("card-tooltip");
     if (!card) {
       el.classList.add("hidden");
       return;
     }
+    const interactive = Boolean(opts.interactive || window.innerWidth <= 900 || window.innerHeight <= 540);
+    const actions = Array.isArray(opts.actions) ? opts.actions : [];
     const kwHtml = (card.keywords_cn || [])
       .map((k) => `<span class="tt-kw">${k}</span>`)
       .join("");
@@ -1411,51 +1473,87 @@
     const warnHtml = card.scripted === false
       ? `<div class="tt-warn">${escapeHtml(t("unscriptedWarn"))}</div>`
       : "";
+    const closeHtml = interactive ? `<button type="button" class="tt-close-btn" aria-label="Close">✕</button>` : "";
+    const hintHtml = interactive && opts.hint ? `<div class="tt-touch-hint">${escapeHtml(opts.hint)}</div>` : "";
+    const actionsHtml = actions.length
+      ? `<div class="tt-actions">${actions.map((a) => `<button type="button" class="tt-act-btn ${a.cls || ""}">${escapeHtml(a.label)}</button>`).join("")}</div>`
+      : "";
 
+    el.classList.toggle("is-interactive", interactive);
     el.innerHTML = `
-      <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
-      <div class="tt-name">${escapeHtml(card.name)}</div>
-      <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
-      <div class="tt-stats">${statsHtml}</div>
-      <div class="tt-kws">${kwHtml}</div>
+      ${closeHtml}
+      <div class="tt-head-wrap">
+        <img class="tt-art" src="${cardImgUrl(card.base_id, Boolean(card.evolved))}" alt="${escapeHtml(card.name)}" />
+        <div class="tt-head-meta">
+          <div class="tt-name">${escapeHtml(card.name)}</div>
+          <div class="tt-meta">${escapeHtml(typeLabel)}${tribes ? " · " + escapeHtml(tribes) : ""}${card.super_evolved ? t("superEvoTag") : card.evolved ? t("evoTag") : ""}${extraMeta.length ? " · " + escapeHtml(extraMeta.join(" · ")) : ""}</div>
+          <div class="tt-stats">${statsHtml}</div>
+          <div class="tt-kws">${kwHtml}</div>
+        </div>
+      </div>
       ${warnHtml}
       <div class="tt-skill">${escapeHtml(card.skill_text || t("noEffect"))}</div>
+      ${hintHtml}
+      ${actionsHtml}
     `;
+    if (interactive) _bindInteractiveTooltip(el, actions);
     el.classList.remove("hidden");
   }
 
-  function showFaithTooltip(faith) {
+  function showFaithTooltip(faith, interactive = false) {
     const el = $("card-tooltip");
     if (!faith) {
       el.classList.add("hidden");
       return;
     }
+    const isInter = Boolean(interactive || window.innerWidth <= 900 || window.innerHeight <= 540);
+    el.classList.toggle("is-interactive", isInter);
     el.innerHTML = `
-      <img class="tt-art" src="${crestArtUrl(faith.art_base_id)}" onerror="this.onerror=null;this.src='${cardImgUrl(faith.art_base_id)}'" alt="${escapeHtml(faith.name)}" />
-      <div class="tt-name">${escapeHtml(faith.name)}</div>
-      <div class="tt-meta">${escapeHtml(t("faithMeta", faith.faith_value))}</div>
+      ${isInter ? `<button type="button" class="tt-close-btn" aria-label="Close">✕</button>` : ""}
+      <div class="tt-head-wrap">
+        <img class="tt-art" src="${crestArtUrl(faith.art_base_id)}" onerror="this.onerror=null;this.src='${cardImgUrl(faith.art_base_id)}'" alt="${escapeHtml(faith.name)}" />
+        <div class="tt-head-meta">
+          <div class="tt-name">${escapeHtml(faith.name)}</div>
+          <div class="tt-meta">${escapeHtml(t("faithMeta", faith.faith_value))}</div>
+        </div>
+      </div>
       <div class="tt-skill">${escapeHtml(faith.description || t("faithFallback"))}</div>
     `;
+    if (isInter) _bindInteractiveTooltip(el, []);
     el.classList.remove("hidden");
   }
 
-  function showCrestTooltip(crest) {
+  function showCrestTooltip(crest, interactive = false) {
     const el = $("card-tooltip");
     if (!crest) {
       el.classList.add("hidden");
       return;
     }
+    const isInter = Boolean(interactive || window.innerWidth <= 900 || window.innerHeight <= 540);
+    el.classList.toggle("is-interactive", isInter);
     el.innerHTML = `
-      <img class="tt-art" src="${crestArtUrl(crest.art_base_id)}" onerror="this.onerror=null;this.src='${cardImgUrl(crest.art_base_id)}'" alt="${escapeHtml(crest.name)}" />
-      <div class="tt-name">${escapeHtml(crest.name)}</div>
-      <div class="tt-meta">${escapeHtml(t("crestMeta", crest.countdown))}</div>
+      ${isInter ? `<button type="button" class="tt-close-btn" aria-label="Close">✕</button>` : ""}
+      <div class="tt-head-wrap">
+        <img class="tt-art" src="${crestArtUrl(crest.art_base_id)}" onerror="this.onerror=null;this.src='${cardImgUrl(crest.art_base_id)}'" alt="${escapeHtml(crest.name)}" />
+        <div class="tt-head-meta">
+          <div class="tt-name">${escapeHtml(crest.name)}</div>
+          <div class="tt-meta">${escapeHtml(t("crestMeta", crest.countdown))}</div>
+        </div>
+      </div>
       <div class="tt-skill">${escapeHtml(crest.description || t("crestFallback"))}</div>
     `;
+    if (isInter) _bindInteractiveTooltip(el, []);
     el.classList.remove("hidden");
   }
 
   function hideTooltip() {
-    $("card-tooltip").classList.add("hidden");
+    touchPreview = null;
+    document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
+    const el = $("card-tooltip");
+    if (el) {
+      el.classList.add("hidden");
+      el.classList.remove("is-interactive");
+    }
   }
 
   function findLegalActions(pred) {
@@ -1555,6 +1653,7 @@
           <div class="choice-card-label">${escapeHtml(displayLabel)}</div>
         `;
         item.addEventListener("mouseenter", () => {
+          if (isTouchPreviewMode()) return;
           showCardTooltip({
             base_id: o.base_id,
             name: o.card_name || o.label || String(o.base_id),
@@ -1566,7 +1665,7 @@
             skill_text: o.skill_text || o.label || "",
           });
         });
-        item.addEventListener("mouseleave", hideTooltip);
+        item.addEventListener("mouseleave", () => { if (!isTouchPreviewMode()) hideTooltip(); });
         item.addEventListener("click", () => {
           hideTooltip();
           closeChoiceModal();
@@ -1595,12 +1694,14 @@
   function cancelActiveSelection() {
     if (state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice) {
       closeChoiceModal();
+      hideTooltip();
       sendAction({ action_type: "CANCEL_CHOICE", player: decisionPlayerId() });
       return true;
     }
     if (pending && !pending.nonCancellable) {
       pending = null;
       hideTargetArrow();
+      hideTooltip();
       render();
       return true;
     }
@@ -1936,8 +2037,9 @@
     div.className = "crest-medallion filled";
     const cdHtml = crest.countdown !== null ? `<span class="crest-cd">${crest.countdown}</span>` : "";
     div.innerHTML = `<img src="${crestArtUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />${cdHtml}`;
-    div.addEventListener("mouseenter", () => showCrestTooltip(crest));
-    div.addEventListener("mouseleave", hideTooltip);
+    div.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showCrestTooltip(crest); });
+    div.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+    div.addEventListener("click", (ev) => { ev.stopPropagation(); showCrestTooltip(crest, true); });
     return div;
   }
 
@@ -1945,8 +2047,9 @@
     const div = document.createElement("div");
     div.className = "crest-medallion faith-medallion filled";
     div.innerHTML = `<img src="${crestArtUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" /><span class="crest-cd faith-val">${faith.faith_value}</span>`;
-    div.addEventListener("mouseenter", () => showFaithTooltip(faith));
-    div.addEventListener("mouseleave", hideTooltip);
+    div.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showFaithTooltip(faith); });
+    div.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+    div.addEventListener("click", (ev) => { ev.stopPropagation(); showFaithTooltip(faith, true); });
     return div;
   }
 
@@ -2114,6 +2217,9 @@
         el.classList.add("fusible-ready");
       }
       if (isSelected) el.classList.add("selected");
+      if (touchPreview && touchPreview.kind === "hand" && touchPreview.pid === p.player_id && touchPreview.idx === idx) {
+        el.classList.add("touch-preview");
+      }
 
       const effCost = c.effective_cost ?? c.cost;
       const baseCost = c.base_cost ?? c.cost;
@@ -2143,8 +2249,8 @@
         ${fuseHtml}
       `;
 
-      el.addEventListener("mouseenter", () => showCardTooltip(c));
-      el.addEventListener("mouseleave", hideTooltip);
+      el.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showCardTooltip(c); });
+      el.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
       el.addEventListener("click", (ev) => {
         if (isHandCardTargetable(p.player_id, idx)) {
           ev.stopPropagation();
@@ -2154,12 +2260,58 @@
         if (isSelected && pending && (pending.kind === "play_target" || pending.kind === "play_target_2" || pending.kind === "play_hand_target")) {
           pending = null;
           hideTargetArrow();
+          hideTooltip();
           render();
           return;
         }
         if (ev.target.classList.contains("hc-fuse-btn") && fuseOpt) {
           ev.stopPropagation();
+          hideTooltip();
           openFusionModal(fuseOpt, p);
+          return;
+        }
+        if (isTouchPreviewMode(ev)) {
+          const canFuseNow = Boolean(fuseOpt && state.phase === "MAIN");
+          const actions = [];
+          if (playable) {
+            actions.push({
+              label: t("ttPlayBtn"),
+              cls: "tt-act-play",
+              onClick: () => {
+                hideTooltip();
+                handleHandCardClick(p.player_id, idx, c, playActs);
+              },
+            });
+          }
+          if (canFuseNow) {
+            actions.push({
+              label: t("ttFuseBtn"),
+              cls: "tt-act-fuse",
+              onClick: () => {
+                hideTooltip();
+                openFusionModal(fuseOpt, p);
+              },
+            });
+          }
+          if (playable || canFuseNow) {
+            if (touchPreview && touchPreview.kind === "hand" && touchPreview.pid === p.player_id && touchPreview.idx === idx) {
+              hideTooltip();
+              if (playable) handleHandCardClick(p.player_id, idx, c, playActs);
+              else openFusionModal(fuseOpt, p);
+              return;
+            }
+            ev.stopPropagation();
+            document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
+            el.classList.add("touch-preview");
+            touchPreview = { kind: "hand", pid: p.player_id, idx };
+            showCardTooltip(c, { interactive: true, actions, hint: t("ttTapAgainHint") });
+            return;
+          }
+          ev.stopPropagation();
+          document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
+          el.classList.add("touch-preview");
+          touchPreview = { kind: "hand", pid: p.player_id, idx };
+          showCardTooltip(c, { interactive: true });
           return;
         }
         // Unplayable fusible cards (e.g. Future Core / Past Core) open Fusion modal on direct card click!
@@ -2222,6 +2374,9 @@
 
       const isSelected = pending && pending.sourceId === u.instance_id;
       if (isSelected) el.classList.add("selected");
+      if (touchPreview && touchPreview.kind === "hand" && touchPreview.pid === p.player_id && touchPreview.idx === idx) {
+        el.classList.add("touch-preview");
+      }
 
       const targetable = isUnitTargetable(u.instance_id);
       if (targetable) {
@@ -2260,7 +2415,7 @@
           : amuletBadge;
 
       let evoPopover = "";
-      if (isSelected && pending.kind === "attack" && (evoActs.length || sevoActs.length || engageActs.length)) {
+      if (isSelected && pending.kind === "attack") {
         const btns = [];
         if (evoActs.length) btns.push(`<button class="evo-pop-btn ep" data-evo="EVOLVE">${escapeHtml(t("evoPop"))}</button>`);
         if (sevoActs.length) btns.push(`<button class="evo-pop-btn sep" data-evo="SUPER_EVOLVE">${escapeHtml(t("sevoPop"))}</button>`);
@@ -2268,7 +2423,10 @@
           const costLbl = u.engage_cost > 0 ? ` (${u.engage_cost}PP)` : "";
           btns.push(`<button class="evo-pop-btn eng" data-engage="1">${escapeHtml(t("engPop"))}${costLbl}</button>`);
         }
-        evoPopover = `<div class="evo-popover">${btns.join("")}</div>`;
+        if (isTouchPreviewMode()) {
+          btns.push(`<button type="button" class="evo-pop-btn info" data-info="1">${escapeHtml(t("ttInfoBtn"))}</button>`);
+        }
+        if (btns.length) evoPopover = `<div class="evo-popover">${btns.join("")}</div>`;
       }
 
       const evoCrest = u.super_evolved
@@ -2288,12 +2446,54 @@
         ${statsHtml}
       `;
 
-      el.addEventListener("mouseenter", () => showCardTooltip(u));
-      el.addEventListener("mouseleave", hideTooltip);
+      el.addEventListener("mouseenter", () => { if (!isCoarseOrTouch()) showCardTooltip(u); });
+      el.addEventListener("mouseleave", () => { if (!isCoarseOrTouch()) hideTooltip(); });
+
+      let lpTimer = null;
+      let lpTriggered = false;
+      let lpStartX = 0;
+      let lpStartY = 0;
+      const clearLp = () => {
+        if (lpTimer) {
+          clearTimeout(lpTimer);
+          lpTimer = null;
+        }
+      };
+      el.addEventListener("pointerdown", (ev) => {
+        if (ev.pointerType !== "touch") return;
+        lpTriggered = false;
+        lpStartX = ev.clientX;
+        lpStartY = ev.clientY;
+        clearLp();
+        lpTimer = setTimeout(() => {
+          lpTimer = null;
+          lpTriggered = true;
+          showCardTooltip(u, { interactive: true });
+        }, 380);
+      }, { passive: true });
+      el.addEventListener("pointermove", (ev) => {
+        if (!lpTimer) return;
+        if (Math.hypot(ev.clientX - lpStartX, ev.clientY - lpStartY) > 10) clearLp();
+      }, { passive: true });
+      el.addEventListener("pointerup", clearLp, { passive: true });
+      el.addEventListener("pointercancel", clearLp, { passive: true });
+
       el.addEventListener("click", (ev) => {
+        if (lpTriggered) {
+          lpTriggered = false;
+          ev.stopPropagation();
+          return;
+        }
+        const infoBtn = ev.target.closest("[data-info]");
+        if (infoBtn) {
+          ev.stopPropagation();
+          showCardTooltip(u, { interactive: true });
+          return;
+        }
         const evoBtn = ev.target.closest("[data-evo]");
         if (evoBtn) {
           ev.stopPropagation();
+          hideTooltip();
           const etype = evoBtn.dataset.evo;
           handleEvolveClick(p.player_id, u, etype, etype === "EVOLVE" ? evoActs : sevoActs);
           return;
@@ -2301,15 +2501,18 @@
         const engBtn = ev.target.closest("[data-engage]");
         if (engBtn) {
           ev.stopPropagation();
+          hideTooltip();
           handleEngageClick(p.player_id, u, engageActs);
           return;
         }
         if (targetable) {
+          hideTooltip();
           handleUnitTargetClick(u.instance_id);
           return;
         }
         if (isActiveOwner && state.phase === "MAIN") {
           if (atkActs.length > 0 || evoActs.length > 0 || sevoActs.length > 0 || engageActs.length > 0) {
+            hideTooltip();
             if (isSelected) {
               pending = null;
               setPrompt("");
@@ -2327,8 +2530,11 @@
               setPrompt(t("promptUnit", u.name, hints.join(t("hintJoin"))));
             }
             render();
+            return;
           }
         }
+        ev.stopPropagation();
+        showCardTooltip(u, { interactive: true });
       });
 
       container.appendChild(el);
@@ -2636,8 +2842,8 @@
         <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
         <div class="m-tag">${mulliganPicked.has(idx) ? t("mullReplace") : t("mullKeep")}</div>
       `;
-      div.addEventListener("mouseenter", () => showCardTooltip(c));
-      div.addEventListener("mouseleave", hideTooltip);
+      div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCardTooltip(c); });
+      div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode()) hideTooltip(); });
       div.addEventListener("click", () => {
         if (mulliganPicked.has(idx)) mulliganPicked.delete(idx);
         else mulliganPicked.add(idx);
@@ -2756,15 +2962,19 @@
     cancelActiveSelection();
   });
   $("stage")?.addEventListener("click", (ev) => {
-    if (!pending && !(state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice)) return;
+    const ttOpen = $("card-tooltip") && !$("card-tooltip").classList.contains("hidden");
+    const hasPending = Boolean(pending && !pending.nonCancellable);
+    const hasChoice = Boolean(state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice);
+    if (!ttOpen && !hasPending && !hasChoice) return;
     if (
       ev.target.closest(
-        ".unit-token, .sv-hand-card, .leader-portrait, .wing-orb-ring, .top-evo-socket, .evo-popover, .bonus-plaque, button, select, a, .modal-card, .log-drawer, .icon-plate"
+        ".card-tooltip, .unit-token, .sv-hand-card, .crest-medallion, .leader-portrait, .wing-orb-ring, .top-evo-socket, .evo-popover, .bonus-plaque, button, select, a, .modal-card, .log-drawer, .icon-plate"
       )
     ) {
       return;
     }
-    cancelActiveSelection();
+    if (ttOpen) hideTooltip();
+    if (hasPending || hasChoice) cancelActiveSelection();
   });
   $("stage")?.addEventListener("contextmenu", (ev) => {
     if ((pending && !pending.nonCancellable) || (state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice)) {
@@ -2846,6 +3056,7 @@
   }
 
   $("lang-select")?.addEventListener("change", (ev) => switchLanguage(ev.target.value));
+  $("menu-lang-select")?.addEventListener("change", (ev) => switchLanguage(ev.target.value));
 
   $("btn-copy-room")?.addEventListener("click", async () => {
     try {

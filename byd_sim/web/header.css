@@ -538,3 +538,37 @@ body.has-sv-subpage {
   .sv-gnav__lang-label { display: none; }
   .sv-bmodal__vs { flex-direction: column; }
 }
+
+@media (max-width: 640px) {
+  :root { --sv-header-h: 54px; }
+  .sv-gnav { padding: 0 8px 0 6px; }
+  .sv-gnav__logo { width: 82px; height: 40px; }
+  .sv-gnav__nav { margin-left: 2px; }
+  .sv-gnav__list { gap: 1px; }
+  .sv-gnav__link { padding: 0 6px; font-size: 12.5px; height: 38px; gap: 3px; }
+  .sv-gnav__sep, .sv-gnav__lang-label { display: none; }
+  .sv-gnav__dropdown { left: -24px; min-width: 156px; padding: 10px 16px; }
+  .sv-bmodal-backdrop { padding: 10px; }
+  .sv-bmodal { padding: 18px 14px; max-height: 92dvh; }
+  .sv-bmodal__head { margin-bottom: 12px; }
+  .sv-bmodal__head h2 { font-size: 20px; letter-spacing: 2px; }
+  .sv-bmodal__pin { font-size: 20px; letter-spacing: 6px; height: 44px; }
+  .sv-bmodal__pin-row { flex-wrap: wrap; }
+  .sv-bmodal__actions .sv-bmodal__btn { flex: 1 1 auto; padding: 0 14px; font-size: 13.5px; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  :root { --sv-header-h: 50px; }
+  .sv-gnav__logo { width: 104px; height: 42px; }
+  .sv-gnav__link { height: 38px; font-size: 13.5px; padding: 0 10px; }
+  .sv-bmodal-backdrop { padding: 8px; }
+  .sv-bmodal { max-height: 94dvh; padding: 14px 20px; }
+  .sv-bmodal__head { margin-bottom: 8px; }
+  .sv-bmodal__head h2 { font-size: 19px; }
+  .sv-bmodal__tabs { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .sv-bmodal__tab { padding: 7px 10px; }
+  .sv-bmodal__tab strong { font-size: 14px; }
+  .sv-bmodal__tab small { display: none; }
+  .sv-bmodal__vs { flex-direction: row; gap: 10px; }
+  .sv-bmodal__vs .sv-bmodal__face { width: 52px; height: 52px; }
+}
