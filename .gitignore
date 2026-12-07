@@ -22,18 +22,18 @@ runtime_state/
 # Large static card image dumps & deployment staging (host separately via CDN / public_html/card_assets)
 official_cards/images/
 official_cards/fetch_report.json
-site_assets/
-deploy/
+/site_assets/
+/deploy/
 
 # Local research / reverse-engineering scratch directories (excluded from public web-app repo)
-_unpack/
-_tools/
-_research/
-_ai_history/
-tools/
-engine/
-Claude outputs/
-.claude/
+/_unpack/
+/_tools/
+/_research/
+/_ai_history/
+/tools/
+/engine/
+/Claude outputs/
+/.claude/
 cards_latest.json
 scrape_card.py
 tests/test_engine_c1.py

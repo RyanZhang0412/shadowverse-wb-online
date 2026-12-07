@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shadowverse-wb-online",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-04-01",
+  "assets": {
+    "directory": "./deploy/cf_dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": [
+      "/",
+      "/battle",
+      "/battle/*",
+      "/cards",
+      "/cards/*",
+      "/cardslist",
+      "/cardslist/*",
+      "/deck",
+      "/deck/*",
+      "/healthz",
+      "/api/*",
+      "!/card_assets/*",
+      "!/official/*",
+      "!/assets/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shadowverse-wb-db",
+      "database_id": "f35409e7-403e-4dec-85c2-31b12df02bc7"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "GameRoomDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["GameRoomDO"]
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "shadowverse-wb-online.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.shadowverse-wb-online.com",
+      "custom_domain": true
+    }
+  ]
+}
