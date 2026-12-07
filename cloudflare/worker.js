@@ -191,6 +191,26 @@ function getCardName(meta, bid, lang = "chs") {
   return (rec.n && (rec.n[lang] || rec.n.chs)) || String(bid);
 }
 
+function aggregateCardIds(meta, idList, lang = "chs") {
+  const grouped = new Map();
+  for (const rawId of idList || []) {
+    const bid = Number(rawId);
+    const prev = grouped.get(bid);
+    if (prev) {
+      prev.count += 1;
+      continue;
+    }
+    const rec = meta.cards[String(bid)];
+    grouped.set(bid, {
+      base_id: bid,
+      name: getCardName(meta, bid, lang),
+      card_type: (rec && rec.ct) || "FOLLOWER",
+      count: 1,
+    });
+  }
+  return Array.from(grouped.values());
+}
+
 function getCardSkill(meta, bid, lang = "chs") {
   const rec = meta.cards[String(bid)];
   if (!rec || !rec.sk) return "";
@@ -1033,6 +1053,21 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
     const deckId = pid === 0 ? roomDoc.deck0_id : roomDoc.deck1_id;
     const rawDeckName = pid === 0 ? roomDoc.deck0_name : roomDoc.deck1_name;
 
+    const playedIds = Array.isArray(p.played_card_ids) ? p.played_card_ids : [];
+    const enteredIds = Array.isArray(p.entered_follower_ids) ? p.entered_follower_ids : [];
+    const graveIds = Array.isArray(p.graveyard_ids) ? p.graveyard_ids : [];
+    const matchStats = {
+      evolve_count: Number(p.evolve_count),
+      played_count: playedIds.length,
+      entered_follower_count: enteredIds.length,
+      graveyard_count: graveIds.length,
+      follower_attacks_this_turn: Number(p.follower_attacks_this_turn || 0),
+      followers_destroyed_this_turn: Number(p.followers_destroyed_this_turn || 0),
+      played_cards: aggregateCardIds(meta, playedIds, normLang),
+      entered_followers: aggregateCardIds(meta, enteredIds, normLang),
+      graveyard: aggregateCardIds(meta, graveIds, normLang),
+    };
+
     playersOut.push({
       player_id: pid,
       name: formatDeckSeatName(meta, pid, deckId, rawDeckName, normLang),
@@ -1045,6 +1080,7 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
       sep: Number(p.sep),
       turn_count: Number(p.turn_count),
       evolved_this_turn: Boolean(p.evolved_this_turn),
+      super_evolved_this_turn: Boolean(p.super_evolved_this_turn),
       evolve_unlocked: Boolean(p.evolve_unlocked),
       super_evolve_unlocked: Boolean(p.super_evolve_unlocked),
       can_evolve_now: Boolean(p.can_evolve_now),
@@ -1070,6 +1106,7 @@ function buildStatePayload(meta, roomDoc, raw, legalCmds, viewerSeat, lang) {
       board: boardOut,
       crests: crestsOut,
       faiths: faithsOut,
+      match_stats: matchStats,
       cosmetics: (roomDoc.cosmetics && roomDoc.cosmetics[String(pid)]) || {},
     });
   }

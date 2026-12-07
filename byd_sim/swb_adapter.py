@@ -891,6 +891,23 @@ class SwbMatchEngine:
             "image_url": cd.image_url if cd else "",
         }
 
+    def _aggregate_card_ids(self, id_list: list[Any]) -> list[dict[str, Any]]:
+        grouped: dict[int, dict[str, Any]] = {}
+        for raw_id in id_list:
+            bid = int(raw_id)
+            entry = grouped.get(bid)
+            if entry is not None:
+                entry["count"] += 1
+                continue
+            cd = self.repo.maybe_get(bid)
+            grouped[bid] = {
+                "base_id": bid,
+                "name": cd.name if cd else str(bid),
+                "card_type": cd.card_type.name if cd else "FOLLOWER",
+                "count": 1,
+            }
+        return list(grouped.values())
+
     def to_dict(self) -> dict[str, Any]:
         raw = self._raw_state()
         self._sync_shim(raw)
@@ -1017,6 +1034,21 @@ class SwbMatchEngine:
             crests_out = [self._enrich_crest(cr, craft) for cr in p["crests"]]
             faiths_out = [self._enrich_faith(ft, craft) for ft in p["faiths"]]
 
+            played_ids = list(p.get("played_card_ids") or [])
+            entered_ids = list(p.get("entered_follower_ids") or [])
+            grave_ids = list(p.get("graveyard_ids") or [])
+            match_stats = {
+                "evolve_count": int(p["evolve_count"]),
+                "played_count": len(played_ids),
+                "entered_follower_count": len(entered_ids),
+                "graveyard_count": len(grave_ids),
+                "follower_attacks_this_turn": int(p.get("follower_attacks_this_turn", 0)),
+                "followers_destroyed_this_turn": int(p.get("followers_destroyed_this_turn", 0)),
+                "played_cards": self._aggregate_card_ids(played_ids),
+                "entered_followers": self._aggregate_card_ids(entered_ids),
+                "graveyard": self._aggregate_card_ids(grave_ids),
+            }
+
             players_out.append({
                 "player_id": pid,
                 "name": self._pname(pid),
@@ -1029,6 +1061,7 @@ class SwbMatchEngine:
                 "sep": int(p["sep"]),
                 "turn_count": int(p["turn_count"]),
                 "evolved_this_turn": bool(p["evolved_this_turn"]),
+                "super_evolved_this_turn": bool(p.get("super_evolved_this_turn", False)),
                 "evolve_unlocked": bool(p["evolve_unlocked"]),
                 "super_evolve_unlocked": bool(p["super_evolve_unlocked"]),
                 "can_evolve_now": bool(p["can_evolve_now"]),
@@ -1054,6 +1087,7 @@ class SwbMatchEngine:
                 "board": board_out,
                 "crests": crests_out,
                 "faiths": faiths_out,
+                "match_stats": match_stats,
             })
 
         pending_choice = raw.get("pending_choice")

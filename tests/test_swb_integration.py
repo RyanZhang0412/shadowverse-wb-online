@@ -619,6 +619,24 @@ class SwbIntegrationTests(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_match_stats_played_and_entered_followers(self) -> None:
+        eng = SwbMatchEngine(
+            [10021110] * 40,
+            [10021110] * 40,
+            craft0=Craft.SWORD,
+            craft1=Craft.SWORD,
+            seed=7,
+            repo=self.repo,
+        )
+        eng.step({"action_type": "MULLIGAN", "player": 0, "indices": []})
+        eng.step({"action_type": "MULLIGAN", "player": 1, "indices": []})
+        eng.step({"action_type": "PLAY_CARD", "player": 0, "hand_index": 0})
+        st = eng.to_dict()
+        ms = st["players"][0]["match_stats"]
+        self.assertGreaterEqual(ms["entered_follower_count"], 1)
+        self.assertGreaterEqual(ms["played_count"], 1)
+        self.assertTrue(any(e["base_id"] == 10021110 and e["count"] >= 1 for e in ms["entered_followers"]))
+
 
 if __name__ == "__main__":
     unittest.main()

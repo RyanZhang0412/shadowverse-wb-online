@@ -69,10 +69,28 @@
       hkUndo: "撤回",
       menuTitle: "对局菜单与设置",
       menuLangLbl: "界面与卡牌语言 / Language",
-      ttPlayBtn: "▶ 打出卡牌",
       ttFuseBtn: "⚡ 融合",
       ttInfoBtn: "🔍 详情",
-      ttTapAgainHint: "再次点击卡牌或点下方按钮打出",
+      ttDragHint: "拖动到战场即可打出",
+      ttMatchNote: (name, enteredCount, graveyardCount) => `当前对战记录：『${name}』已入场 ${enteredCount} 次 · 墓地 ${graveyardCount} 张`,
+      ttEvolveNote: (n) => `当前对战累计进化 ${n} 次`,
+      evoCountTitle: "进化次数",
+      cntHand: "手牌数量",
+      cntDeck: "牌库剩余",
+      cntGrave: "墓场数量",
+      cntOpenStats: "点击查看对战记录与计数",
+      statsTitle: (name) => `${name} — 对战记录`,
+      statsEvolve: "进化次数",
+      statsCombo: "本回合连击",
+      statsRally: "协作次数",
+      statsAttacks: "本回合随从攻击",
+      statsDestroyed: "本回合破坏随从",
+      statsCemetery: "墓场数量",
+      statsEntered: "已进入战场的随从",
+      statsPlayed: "已使用的卡牌",
+      statsGraveyard: "墓地卡牌",
+      statsEmpty: "暂无记录",
+      dragPlayPrompt: "拖动到蓝色高亮战场区域即可打出，松手返回手牌",
       menuRoomLbl: "当前房间（发链接可与好友同桌联机）",
       btnCopyRoom: "🔗 复制房间链接",
       btnNewRoom: "+ 新房间",
@@ -131,9 +149,9 @@
       evoPop: "✦ 进化",
       sevoPop: "★ 超进化",
       engPop: "⚡ 启动",
-      hintAttack: "点击红框目标发起攻击",
-      hintEvo: "点击上方按钮进化 / 超进化",
-      hintEng: "点击上方按钮【启动】护符",
+      hintAttack: "拖动至敌方随从或主战者发起攻击",
+      hintEvo: "点击详情卡中的按钮进化（或拖动 EP/SEP）",
+      hintEng: "点击详情卡中的【启动】按钮",
       hintJoin: "，或",
       promptUnit: (name, msg) => `『${name}』：${msg}`,
       promptPlayTarget: (name) => `打出『${name}』：请选择红框高亮目标`,
@@ -226,10 +244,28 @@
       hkUndo: "Undo",
       menuTitle: "Match Menu & Settings",
       menuLangLbl: "Language",
-      ttPlayBtn: "▶ Play Card",
       ttFuseBtn: "⚡ Fuse",
       ttInfoBtn: "🔍 Info",
-      ttTapAgainHint: "Tap card again or press Play below",
+      ttDragHint: "Drag onto the battlefield to play",
+      ttMatchNote: (name, enteredCount, graveyardCount) => `Match log: "${name}" entered ${enteredCount} · graveyard ${graveyardCount}`,
+      ttEvolveNote: (n) => `Evolutions this match: ${n}`,
+      evoCountTitle: "Evolutions this match",
+      cntHand: "Hand",
+      cntDeck: "Deck",
+      cntGrave: "Cemetery",
+      cntOpenStats: "Click to view match records & counts",
+      statsTitle: (name) => `${name} — Match Records`,
+      statsEvolve: "Evolutions",
+      statsCombo: "Combo (Turn)",
+      statsRally: "Rally",
+      statsAttacks: "Follower Attacks (Turn)",
+      statsDestroyed: "Destroyed (Turn)",
+      statsCemetery: "Cemetery",
+      statsEntered: "Followers Entered This Match",
+      statsPlayed: "Cards Played",
+      statsGraveyard: "Cemetery Cards",
+      statsEmpty: "None yet",
+      dragPlayPrompt: "Drag onto the highlighted battlefield to play",
       menuRoomLbl: "Current Room (share link to play together)",
       btnCopyRoom: "🔗 Copy Room Link",
       btnNewRoom: "+ New Room",
@@ -382,10 +418,28 @@
       hkUndo: "戻す",
       menuTitle: "バトルメニュー・設定",
       menuLangLbl: "表示言語 / Language",
-      ttPlayBtn: "▶ プレイ",
       ttFuseBtn: "⚡ 融合",
       ttInfoBtn: "🔍 詳細",
-      ttTapAgainHint: "もう一度タップまたは下のボタンでプレイ",
+      ttDragHint: "場へドラッグしてプレイ",
+      ttMatchNote: (name, enteredCount, graveyardCount) => `バトル記録：『${name}』場に出た ${enteredCount} 回・墓場 ${graveyardCount} 枚`,
+      ttEvolveNote: (n) => `このバトル中の進化回数：${n} 回`,
+      evoCountTitle: "進化回数",
+      cntHand: "手札",
+      cntDeck: "デッキ",
+      cntGrave: "墓場",
+      cntOpenStats: "クリックしてバトル記録を表示",
+      statsTitle: (name) => `${name} — バトル記録`,
+      statsEvolve: "進化回数",
+      statsCombo: "このターンのコンボ",
+      statsRally: "連携",
+      statsAttacks: "このターンのフォロワー攻撃",
+      statsDestroyed: "このターンの破壊数",
+      statsCemetery: "墓場",
+      statsEntered: "このバトル中に出たフォロワー",
+      statsPlayed: "プレイしたカード",
+      statsGraveyard: "墓場のカード",
+      statsEmpty: "まだありません",
+      dragPlayPrompt: "青くハイライトされた場へドラッグしてプレイ",
       menuRoomLbl: "現在のルーム（URL共有で対戦可能）",
       btnCopyRoom: "🔗 ルームURLコピー",
       btnNewRoom: "+ 新規ルーム",
@@ -507,6 +561,8 @@
     if (msel) msel.value = currentLang;
     const cosModal = $("cosmetics-modal");
     if (cosModal && !cosModal.classList.contains("hidden")) renderCosmeticsModal();
+    const statsModal = $("stats-modal");
+    if (statsModal && !statsModal.classList.contains("hidden")) renderStatsModal();
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -525,11 +581,26 @@
   let aiInFlight = false;
   let aiTimer = null;
   let lastPointerType = "";
-  let touchPreview = null;
+  let pinnedTip = null;
+  let dragState = null;
+  let dragJustEnded = false;
+  let activeStatsPid = null;
+  const knownCardsById = new Map();
 
   window.addEventListener("pointerdown", (ev) => {
     if (ev.pointerType) lastPointerType = ev.pointerType;
   }, { passive: true });
+  window.addEventListener("dragstart", (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest(".stage")) {
+      ev.preventDefault();
+    }
+  });
+  window.addEventListener("click", (ev) => {
+    if (dragJustEnded) {
+      ev.stopPropagation();
+      ev.preventDefault();
+    }
+  }, true);
 
   function isCoarseOrTouch(ev) {
     if (ev && ev.pointerType === "touch") return true;
@@ -1076,26 +1147,27 @@
     }, holdMs);
   }
 
+  function normKeywords(card) {
+    const raw = Array.isArray(card?.keywords) ? card.keywords : [];
+    const rawCn = Array.isArray(card?.keywords_cn) ? card.keywords_cn : [];
+    const hasStorm = raw.includes("STORM") || rawCn.some((k) => k === "疾驰" || k === "Storm" || k === "疾走");
+    if (!hasStorm) {
+      return { kwSet: new Set(raw), kwLabels: rawCn.slice() };
+    }
+    const rushLabels = new Set(["RUSH", "突进", "Rush", "突進"]);
+    return {
+      kwSet: new Set(raw.filter((k) => k !== "RUSH")),
+      kwLabels: rawCn.filter((k) => !rushLabels.has(k)),
+    };
+  }
+
   function hideTargetArrow() {
     $("vfx-arrow-path")?.classList.add("hidden");
     $("vfx-arrow-head")?.classList.add("hidden");
     $("vfx-arrow-ring")?.classList.add("hidden");
   }
 
-  function updateTargetArrow(clientX, clientY) {
-    if (!pending) { hideTargetArrow(); return; }
-    let srcEl = null;
-    if (pending.sourceId != null) {
-      srcEl = document.querySelector(`.unit-token[data-iid="${pending.sourceId}"]`);
-    } else if (pending.handIndex != null) {
-      srcEl = document.querySelector(`.sv-hand-card[data-hidx="${pending.handIndex}"][data-owner="${pending.player}"]`);
-    }
-    if (!srcEl) { hideTargetArrow(); return; }
-    const r = srcEl.getBoundingClientRect();
-    const x1 = r.left + r.width / 2;
-    const y1 = r.top + r.height / 2;
-    const x2 = clientX;
-    const y2 = clientY;
+  function drawArrow(x1, y1, x2, y2) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const dist = Math.hypot(dx, dy);
@@ -1130,8 +1202,245 @@
     ring.classList.remove("hidden");
   }
 
+  function updateTargetArrow(clientX, clientY) {
+    if (!pending) { hideTargetArrow(); return; }
+    let srcEl = null;
+    if (pending.sourceId != null) {
+      srcEl = document.querySelector(`.unit-token[data-iid="${pending.sourceId}"]`);
+    } else if (pending.handIndex != null) {
+      srcEl = document.querySelector(`.sv-hand-card[data-hidx="${pending.handIndex}"][data-owner="${pending.player}"]`);
+    }
+    if (!srcEl) { hideTargetArrow(); return; }
+    const r = srcEl.getBoundingClientRect();
+    drawArrow(r.left + r.width / 2, r.top + r.height / 2, clientX, clientY);
+  }
+
+  function resolveDropHit(x, y, selfPid) {
+    let unitId = null;
+    let leaderPid = null;
+    const els = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+    for (const node of els) {
+      if (unitId === null) {
+        const uEl = node.closest?.(".unit-token[data-iid]");
+        if (uEl) unitId = Number(uEl.dataset.iid);
+      }
+      if (leaderPid === null) {
+        const lEl = node.closest?.("[data-leader]");
+        if (lEl) {
+          const lp = Number(lEl.dataset.leader);
+          if (selfPid == null || lp !== selfPid) leaderPid = lp;
+        }
+      }
+      if (unitId !== null && leaderPid !== null) break;
+    }
+    return { unitId, leaderPid };
+  }
+
+  function isHandDropInPlayZone(x, y, pid, singleBoardTargets, srcEl) {
+    const srcFan = srcEl?.closest?.(".hand-fan");
+    const handRect = (srcFan || $("bottom-hand"))?.getBoundingClientRect();
+    if (handRect && x >= handRect.left && x <= handRect.right) {
+      if (srcFan && srcFan.id === "top-hand") {
+        if (y <= handRect.bottom - 8) return false;
+      } else if (y >= handRect.top + 8) {
+        return false;
+      }
+    }
+    if (singleBoardTargets && singleBoardTargets.size > 0) {
+      const hit = resolveDropHit(x, y, pid);
+      const tId = hit.unitId !== null ? hit.unitId : (hit.leaderPid !== null ? -1 : null);
+      if (tId !== null && singleBoardTargets.has(tId)) return true;
+    }
+    const boards = document.querySelector(".arena-boards");
+    if (!boards) return false;
+    const br = boards.getBoundingClientRect();
+    return x >= br.left - 24 && x <= br.right + 24 && y >= br.top - 40 && y <= br.bottom + 24;
+  }
+
+  function clearDragEffects() {
+    if (dragState && dragState.ghostEl) {
+      dragState.ghostEl.remove();
+      dragState.ghostEl = null;
+    }
+    $("stage")?.classList.remove("drag-playing", "drop-hover");
+    document.querySelectorAll(".sv-hand-card.is-dragging").forEach((n) => n.classList.remove("is-dragging"));
+    if (dragState && Array.isArray(dragState.markedEls)) {
+      for (const item of dragState.markedEls) {
+        item.el.classList.remove(...item.classes);
+      }
+      dragState.markedEls = [];
+    }
+    hideTargetArrow();
+  }
+
+  function cleanupDrag(wasStarted, keepPrompt = false) {
+    const prevMode = dragState?.mode;
+    clearDragEffects();
+    dragState = null;
+    if (wasStarted && !keepPrompt && prevMode === "hand" && !pending) {
+      setPrompt("");
+    }
+    if (wasStarted) {
+      dragJustEnded = true;
+      setTimeout(() => { dragJustEnded = false; }, 90);
+    }
+  }
+
+  function _markDragEl(el, ...classes) {
+    if (!el || !dragState) return;
+    const added = [];
+    for (const c of classes) {
+      if (!el.classList.contains(c)) {
+        el.classList.add(c);
+        added.push(c);
+      }
+    }
+    if (added.length) {
+      if (!dragState.markedEls) dragState.markedEls = [];
+      dragState.markedEls.push({ el, classes: added });
+    }
+  }
+
+  function _activateDrag(ev) {
+    if (!dragState || dragState.started) return;
+    dragState.started = true;
+    hideTooltip();
+
+    if (dragState.mode === "hand") {
+      const ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      ghost.innerHTML = `<img src="${cardImgUrl(dragState.card.base_id, false)}" alt="" />`;
+      ghost.style.left = `${ev.clientX}px`;
+      ghost.style.top = `${ev.clientY}px`;
+      document.body.appendChild(ghost);
+      dragState.ghostEl = ghost;
+      dragState.srcEl?.classList.add("is-dragging");
+      $("stage")?.classList.add("drag-playing");
+      if (!$("prompt-banner")?.textContent) setPrompt(t("dragPlayPrompt"));
+
+      if (dragState.singleTargets && dragState.singleTargets.size > 0) {
+        document.querySelectorAll(".unit-token[data-iid]").forEach((uEl) => {
+          if (dragState.singleTargets.has(Number(uEl.dataset.iid))) _markDragEl(uEl, "targetable");
+        });
+        if (dragState.singleTargets.has(-1)) {
+          document.querySelectorAll(".leader-portrait[data-leader]").forEach((lEl) => {
+            if (Number(lEl.dataset.leader) !== dragState.pid) _markDragEl(lEl, "targetable");
+          });
+        }
+      }
+    } else if (dragState.mode === "attack") {
+      _markDragEl(dragState.srcEl, "selected");
+      document.querySelectorAll(".unit-token[data-iid]").forEach((uEl) => {
+        if (dragState.validTargets.has(Number(uEl.dataset.iid))) _markDragEl(uEl, "targetable");
+      });
+      if (dragState.validTargets.has(-1)) {
+        document.querySelectorAll(".leader-portrait[data-leader]").forEach((lEl) => {
+          if (Number(lEl.dataset.leader) !== dragState.pid) _markDragEl(lEl, "targetable");
+        });
+      }
+    } else if (dragState.mode === "evo") {
+      const orb = document.createElement("div");
+      orb.className = `drag-orb-ghost ${dragState.evoType === "SUPER_EVOLVE" ? "sep" : "ep"}`;
+      orb.style.left = `${ev.clientX}px`;
+      orb.style.top = `${ev.clientY}px`;
+      document.body.appendChild(orb);
+      dragState.ghostEl = orb;
+      _markDragEl(dragState.srcEl, "active-evo");
+      const pickCls = dragState.evoType === "SUPER_EVOLVE" ? "pick-sevo-target" : "pick-evo-target";
+      document.querySelectorAll(".unit-token[data-iid]").forEach((uEl) => {
+        if (dragState.validTargets.has(Number(uEl.dataset.iid))) _markDragEl(uEl, "targetable", pickCls);
+      });
+    }
+  }
+
   window.addEventListener("pointermove", (ev) => {
+    if (dragState && ev.pointerId === dragState.pointerId) {
+      const dx = ev.clientX - dragState.startX;
+      const dy = ev.clientY - dragState.startY;
+      if (!dragState.started) {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (dragState.mode === "hand" && dragState.pointerType === "touch" && Math.abs(dx) > Math.abs(dy) * 1.1 && dy > -12) {
+          cleanupDrag(false);
+          return;
+        }
+        _activateDrag(ev);
+      }
+      if (dragState.mode === "hand") {
+        if (dragState.ghostEl) {
+          dragState.ghostEl.style.left = `${ev.clientX}px`;
+          dragState.ghostEl.style.top = `${ev.clientY}px`;
+        }
+        const inZone = isHandDropInPlayZone(ev.clientX, ev.clientY, dragState.pid, dragState.singleTargets, dragState.srcEl);
+        $("stage")?.classList.toggle("drop-hover", inZone);
+      } else if (dragState.mode === "attack") {
+        const uEl = document.querySelector(`.unit-token[data-iid="${dragState.sourceId}"]`) || dragState.srcEl;
+        const r = uEl?.getBoundingClientRect();
+        const x1 = r ? (r.left + r.width / 2) : dragState.startCx;
+        const y1 = r ? (r.top + r.height / 2) : dragState.startCy;
+        drawArrow(x1, y1, ev.clientX, ev.clientY);
+      } else if (dragState.mode === "evo") {
+        if (dragState.ghostEl) {
+          dragState.ghostEl.style.left = `${ev.clientX}px`;
+          dragState.ghostEl.style.top = `${ev.clientY}px`;
+        }
+        drawArrow(dragState.startCx, dragState.startCy, ev.clientX, ev.clientY);
+      }
+      return;
+    }
     if (pending) updateTargetArrow(ev.clientX, ev.clientY);
+  });
+
+  window.addEventListener("pointerup", (ev) => {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    if (!dragState.started) {
+      cleanupDrag(false);
+      return;
+    }
+    const snap = dragState;
+    const hit = resolveDropHit(ev.clientX, ev.clientY, snap.pid);
+
+    if (snap.mode === "hand") {
+      const inZone = isHandDropInPlayZone(ev.clientX, ev.clientY, snap.pid, snap.singleTargets, snap.srcEl);
+      cleanupDrag(true);
+      if (!inZone) return;
+      const hasModes = Boolean(snap.card.modes && snap.card.modes.length > 0);
+      if (!hasModes && snap.singleTargets.size > 0) {
+        const hitTarget = hit.unitId !== null ? hit.unitId : (hit.leaderPid !== null ? -1 : null);
+        if (hitTarget !== null && snap.singleTargets.has(hitTarget)) {
+          const matched = snap.playActs.find((a) => a.target_id === hitTarget);
+          if (matched) {
+            sendAction(matched);
+            return;
+          }
+        }
+      }
+      handleHandCardClick(snap.pid, snap.idx, snap.card, snap.playActs);
+    } else if (snap.mode === "attack") {
+      cleanupDrag(true, true);
+      const tId = hit.unitId !== null ? hit.unitId : (hit.leaderPid !== null ? -1 : null);
+      if (tId !== null && snap.validTargets.has(tId)) {
+        sendAction({ action_type: "ATTACK", player: snap.pid, source_id: snap.sourceId, target_id: tId });
+      }
+    } else if (snap.mode === "evo") {
+      cleanupDrag(true, true);
+      if (hit.unitId !== null && snap.validTargets.has(hit.unitId)) {
+        const ownerP = state?.players?.[snap.pid];
+        const unit = ownerP && (ownerP.board || []).find((x) => x.instance_id === hit.unitId);
+        const matched = snap.evoActs.filter((a) => a.source_id === hit.unitId);
+        if (unit && matched.length) {
+          handleEvolveClick(snap.pid, unit, snap.evoType, matched);
+        }
+      }
+    }
+  });
+
+  window.addEventListener("pointercancel", (ev) => {
+    if (dragState && ev.pointerId === dragState.pointerId) {
+      cleanupDrag(dragState.started);
+    }
+  });
+  window.addEventListener("blur", () => {
+    if (dragState) cleanupDrag(dragState.started);
   });
 
   function playTransitionVfx(prev, next, action, prevRects) {
@@ -1440,25 +1749,62 @@
     });
   }
 
+  function _computeCardMatchNotes(card, opts) {
+    if (!state || !state.players || !card) return "";
+    const skill = String(card.skill_text || "");
+    if (!/本次对战|this match|このバトル/i.test(skill)) return "";
+    const ownerPid = opts.ownerPid != null
+      ? opts.ownerPid
+      : (isAiMode() ? humanSeat() : (isPvpMode() ? mySeat() : (state.active_player ?? 0)));
+    const ownerP = state.players[ownerPid];
+    const ms = ownerP?.match_stats;
+    if (!ms) return "";
+
+    const notes = [];
+    const quotedNames = Array.from(new Set([...skill.matchAll(/『([^』]+)』/g)].map((m) => m[1])));
+    if (!quotedNames.length && card.name && card.name.length >= 3 && skill.toLowerCase().includes(card.name.toLowerCase())) {
+      quotedNames.push(card.name);
+    }
+    for (const refName of quotedNames) {
+      const enteredCnt = (ms.entered_followers || [])
+        .filter((x) => x.name === refName)
+        .reduce((s, x) => s + (x.count || 0), 0);
+      const graveCnt = (ms.graveyard || [])
+        .filter((x) => x.name === refName)
+        .reduce((s, x) => s + (x.count || 0), 0);
+      notes.push(t("ttMatchNote", refName, enteredCnt, graveCnt));
+    }
+    if (!notes.length && /进化次数|evolved this match|進化した回数/i.test(skill)) {
+      notes.push(t("ttEvolveNote", ms.evolve_count ?? ownerP.evolve_count ?? 0));
+    }
+    return notes.map((line) => `<div class="tt-match-note">${escapeHtml(line)}</div>`).join("");
+  }
+
   function showCardTooltip(card, opts = {}) {
     const el = $("card-tooltip");
     if (!card) {
       el.classList.add("hidden");
+      el.classList.remove("above-modal");
       return;
     }
     const interactive = Boolean(opts.interactive || window.innerWidth <= 900 || window.innerHeight <= 540);
     const actions = Array.isArray(opts.actions) ? opts.actions : [];
-    const kwHtml = (card.keywords_cn || [])
-      .map((k) => `<span class="tt-kw">${k}</span>`)
+    const { kwLabels } = normKeywords(card);
+    const kwHtml = kwLabels
+      .map((k) => `<span class="tt-kw">${escapeHtml(k)}</span>`)
       .join("");
     const tribes = (card.tribe_names || []).join(" · ");
     const typeLabel = (t("typeNames") || {})[card.card_type] || card.card_type;
+    const costVal = card.effective_cost ?? card.cost ?? "?";
+    const atkVal = card.atk ?? "?";
+    const lifeVal = card.life ?? "?";
+    const maxLifeVal = card.max_life ?? card.life ?? "?";
     const statsHtml =
       card.card_type === "FOLLOWER"
-        ? `<span class="tt-pill tt-cost">${t("costLbl")} ${card.effective_cost ?? card.cost}</span>
-           <span class="tt-pill tt-atk">${t("atkLbl")} ${card.atk}</span>
-           <span class="tt-pill tt-life">${t("lifeLbl")} ${card.life}/${card.max_life}</span>`
-        : `<span class="tt-pill tt-cost">${t("costLbl")} ${card.effective_cost ?? card.cost}</span>` +
+        ? `<span class="tt-pill tt-cost">${t("costLbl")} ${costVal}</span>
+           <span class="tt-pill tt-atk">${t("atkLbl")} ${atkVal}</span>
+           <span class="tt-pill tt-life">${t("lifeLbl")} ${lifeVal}/${maxLifeVal}</span>`
+        : `<span class="tt-pill tt-cost">${t("costLbl")} ${costVal}</span>` +
           (card.countdown ? `<span class="tt-pill tt-atk">${t("cdLbl")} ${card.countdown}</span>` : "");
 
     const extraMeta = [];
@@ -1473,6 +1819,7 @@
     const warnHtml = card.scripted === false
       ? `<div class="tt-warn">${escapeHtml(t("unscriptedWarn"))}</div>`
       : "";
+    const matchNotesHtml = _computeCardMatchNotes(card, opts);
     const closeHtml = interactive ? `<button type="button" class="tt-close-btn" aria-label="Close">✕</button>` : "";
     const hintHtml = interactive && opts.hint ? `<div class="tt-touch-hint">${escapeHtml(opts.hint)}</div>` : "";
     const actionsHtml = actions.length
@@ -1480,6 +1827,7 @@
       : "";
 
     el.classList.toggle("is-interactive", interactive);
+    el.classList.toggle("above-modal", Boolean(opts.aboveModal));
     el.innerHTML = `
       ${closeHtml}
       <div class="tt-head-wrap">
@@ -1493,6 +1841,7 @@
       </div>
       ${warnHtml}
       <div class="tt-skill">${escapeHtml(card.skill_text || t("noEffect"))}</div>
+      ${matchNotesHtml}
       ${hintHtml}
       ${actionsHtml}
     `;
@@ -1504,10 +1853,12 @@
     const el = $("card-tooltip");
     if (!faith) {
       el.classList.add("hidden");
+      el.classList.remove("above-modal");
       return;
     }
     const isInter = Boolean(interactive || window.innerWidth <= 900 || window.innerHeight <= 540);
     el.classList.toggle("is-interactive", isInter);
+    el.classList.remove("above-modal");
     el.innerHTML = `
       ${isInter ? `<button type="button" class="tt-close-btn" aria-label="Close">✕</button>` : ""}
       <div class="tt-head-wrap">
@@ -1527,10 +1878,12 @@
     const el = $("card-tooltip");
     if (!crest) {
       el.classList.add("hidden");
+      el.classList.remove("above-modal");
       return;
     }
     const isInter = Boolean(interactive || window.innerWidth <= 900 || window.innerHeight <= 540);
     el.classList.toggle("is-interactive", isInter);
+    el.classList.remove("above-modal");
     el.innerHTML = `
       ${isInter ? `<button type="button" class="tt-close-btn" aria-label="Close">✕</button>` : ""}
       <div class="tt-head-wrap">
@@ -1547,12 +1900,12 @@
   }
 
   function hideTooltip() {
-    touchPreview = null;
+    pinnedTip = null;
     document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
     const el = $("card-tooltip");
     if (el) {
       el.classList.add("hidden");
-      el.classList.remove("is-interactive");
+      el.classList.remove("is-interactive", "above-modal");
     }
   }
 
@@ -1653,19 +2006,19 @@
           <div class="choice-card-label">${escapeHtml(displayLabel)}</div>
         `;
         item.addEventListener("mouseenter", () => {
-          if (isTouchPreviewMode()) return;
+          if (isTouchPreviewMode() || pinnedTip) return;
           showCardTooltip({
             base_id: o.base_id,
             name: o.card_name || o.label || String(o.base_id),
-            cost: 0,
+            cost: bInfo?.unit?.cost ?? "?",
             card_type: bInfo?.unit?.card_type || "SPELL",
             atk: bInfo?.unit?.atk ?? 0,
             life: bInfo?.unit?.life ?? 0,
             max_life: bInfo?.unit?.max_life ?? 0,
             skill_text: o.skill_text || o.label || "",
-          });
+          }, { aboveModal: true, ownerPid: bInfo?.ownerPid });
         });
-        item.addEventListener("mouseleave", () => { if (!isTouchPreviewMode()) hideTooltip(); });
+        item.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !pinnedTip) hideTooltip(); });
         item.addEventListener("click", () => {
           hideTooltip();
           closeChoiceModal();
@@ -1692,6 +2045,10 @@
   }
 
   function cancelActiveSelection() {
+    if (dragState) {
+      cleanupDrag(dragState.started);
+      return true;
+    }
     if (state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice) {
       closeChoiceModal();
       hideTooltip();
@@ -1786,6 +2143,22 @@
 
   function render() {
     if (!state) return;
+    if (dragState && dragState.started) cleanupDrag(true);
+    for (const pl of state.players || []) {
+      for (const c of pl.hand || []) {
+        if (c && !c.hidden && c.base_id) {
+          knownCardsById.set(Number(c.base_id), c);
+        }
+      }
+      for (const u of pl.board || []) {
+        if (u && u.base_id) {
+          const prev = knownCardsById.get(Number(u.base_id));
+          if (!prev || (!prev.skill_text && u.skill_text)) {
+            knownCardsById.set(Number(u.base_id), { ...u, evolved: false, super_evolved: false });
+          }
+        }
+      }
+    }
     const pvp = isPvpMode();
     const ai = isAiMode();
     const myS = mySeat();
@@ -1890,6 +2263,9 @@
     renderLog();
     renderMulliganModal();
     renderGameOverModal();
+    if (activeStatsPid !== null && !$("stats-modal")?.classList.contains("hidden")) {
+      renderStatsModal();
+    }
     scheduleAiTurn();
   }
 
@@ -1925,25 +2301,45 @@
       hideTargetArrow();
       render();
     };
-    if (meta.evoActs.length) {
-      host.querySelector(epSelector)?.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        toggle("EVOLVE", meta.evoActs);
+    const bindOrb = (selector, evoType, acts) => {
+      const orbEl = host.querySelector(selector);
+      if (!orbEl || !acts.length) return;
+      orbEl.setAttribute("draggable", "false");
+      orbEl.addEventListener("pointerdown", (ev) => {
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        if (!state || state.phase !== "MAIN" || pending) return;
+        if (dragState) cleanupDrag(dragState.started);
+        const r = orbEl.getBoundingClientRect();
+        dragState = {
+          mode: "evo",
+          pointerId: ev.pointerId,
+          pointerType: ev.pointerType || "",
+          startX: ev.clientX,
+          startY: ev.clientY,
+          startCx: r.left + r.width / 2,
+          startCy: r.top + r.height / 2,
+          started: false,
+          srcEl: orbEl,
+          pid: p.player_id,
+          evoType,
+          evoActs: acts,
+          validTargets: new Set(acts.map((a) => a.source_id)),
+        };
       });
-    }
-    if (meta.sevoActs.length) {
-      host.querySelector(sepSelector)?.addEventListener("click", (ev) => {
+      orbEl.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        toggle("SUPER_EVOLVE", meta.sevoActs);
+        toggle(evoType, acts);
       });
-    }
+    };
+    bindOrb(epSelector, "EVOLVE", meta.evoActs);
+    bindOrb(sepSelector, "SUPER_EVOLVE", meta.sevoActs);
   }
 
   function _leaderStageHtml(p, isActive, targetable) {
     const fallbackName = p.name.replace(/^P\d\s*(?:先手|后手|1st|2nd|先攻|後攻)\s*·\s*/, "");
     const skinName = leaderSkinDisplayName(p) || fallbackName;
     return `
-      <div class="leader-stage">
+      <div class="leader-stage" data-leader="${p.player_id}">
         <div class="leader-portrait ${isActive && state.phase === "MAIN" ? "is-active" : ""} ${p.leader_barrier ? "has-barrier" : ""} ${targetable ? "targetable" : ""}" data-leader="${p.player_id}">
           <img src="${leaderFaceUrl(p)}" alt="${escapeHtml(skinName)}" />
           <div class="leader-name-plate">${escapeHtml(skinName)}</div>
@@ -2037,9 +2433,13 @@
     div.className = "crest-medallion filled";
     const cdHtml = crest.countdown !== null ? `<span class="crest-cd">${crest.countdown}</span>` : "";
     div.innerHTML = `<img src="${crestArtUrl(crest.art_base_id)}" alt="${escapeHtml(crest.name)}" />${cdHtml}`;
-    div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCrestTooltip(crest); });
-    div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
-    div.addEventListener("click", (ev) => { ev.stopPropagation(); showCrestTooltip(crest, true); });
+    div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode() && !pinnedTip) showCrestTooltip(crest); });
+    div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !pinnedTip) hideTooltip(); });
+    div.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      pinnedTip = { kind: "crest" };
+      showCrestTooltip(crest, true);
+    });
     return div;
   }
 
@@ -2047,9 +2447,13 @@
     const div = document.createElement("div");
     div.className = "crest-medallion faith-medallion filled";
     div.innerHTML = `<img src="${crestArtUrl(faith.art_base_id)}" alt="${escapeHtml(faith.name)}" /><span class="crest-cd faith-val">${faith.faith_value}</span>`;
-    div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showFaithTooltip(faith); });
-    div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
-    div.addEventListener("click", (ev) => { ev.stopPropagation(); showFaithTooltip(faith, true); });
+    div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode() && !pinnedTip) showFaithTooltip(faith); });
+    div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !pinnedTip) hideTooltip(); });
+    div.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      pinnedTip = { kind: "faith" };
+      showFaithTooltip(faith, true);
+    });
     return div;
   }
 
@@ -2087,13 +2491,105 @@
   }
 
   function renderCounters(container, p) {
-    const summaryTitle = `连击 ${p.combo_count} · 协作 ${p.rally_count} · 进化数 ${p.evolve_count}${p.is_overflow ? " · 觉醒中" : ""}${p.earth_sigils ? ` · 土之印 ${p.earth_sigils}` : ""}${p.evidence_count ? ` · 证据 ${p.evidence_count}` : ""}`;
+    const ms = p.match_stats || {};
+    const evoCount = ms.evolve_count ?? p.evolve_count ?? 0;
+    const summaryTitle = `${t("statsCombo")} ${p.combo_count} · ${t("statsRally")} ${p.rally_count} · ${t("evoCountTitle")} ${evoCount} · ${t("cntOpenStats")}`;
     container.title = summaryTitle;
     container.innerHTML = `
-      <span class="cnt-item" title="手牌数量"><span class="cnt-ico">🂠</span>${p.hand.length}</span>
-      <span class="cnt-item" title="牌库剩余"><span class="cnt-ico">▤</span>${p.deck_count}</span>
-      <span class="cnt-item" title="墓场数量"><span class="cnt-ico">💀</span>${p.cemetery_count}</span>
+      <span class="cnt-item" title="${escapeHtml(t("cntHand"))}"><span class="cnt-ico">🂠</span>${p.hand.length}</span>
+      <span class="cnt-item" title="${escapeHtml(t("cntDeck"))}"><span class="cnt-ico">▤</span>${p.deck_count}</span>
+      <span class="cnt-item" title="${escapeHtml(t("cntGrave"))}"><span class="cnt-ico">💀</span>${p.cemetery_count}</span>
+      <span class="cnt-item cnt-evo" title="${escapeHtml(t("evoCountTitle"))}"><span class="cnt-ico">✦</span>${evoCount}</span>
     `;
+    container.onclick = (ev) => {
+      ev.stopPropagation();
+      openStatsModal(p.player_id);
+    };
+  }
+
+  function _statsSectionHtml(title, list, secKey) {
+    if (!list || !list.length) {
+      return `
+        <div>
+          <div class="stats-sec-title">${escapeHtml(title)} (0)</div>
+          <div class="stats-empty">${escapeHtml(t("statsEmpty"))}</div>
+        </div>
+      `;
+    }
+    const total = list.reduce((s, x) => s + (x.count || 0), 0);
+    return `
+      <div>
+        <div class="stats-sec-title">${escapeHtml(title)} (${total})</div>
+        <div class="stats-thumbs">
+          ${list.map((it, i) => `
+            <div class="stats-thumb" data-sec="${secKey}" data-idx="${i}" title="${escapeHtml(it.name)}">
+              <img src="${cardImgUrl(it.base_id, false)}" alt="${escapeHtml(it.name)}" />
+              ${it.count > 1 ? `<span class="stats-thumb-cnt">×${it.count}</span>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStatsModal() {
+    if (!state || activeStatsPid === null) return;
+    const p = state.players?.[activeStatsPid];
+    if (!p) return;
+    const ms = p.match_stats || {};
+    $("stats-title").textContent = t("statsTitle", p.name);
+    const body = $("stats-body");
+    if (!body) return;
+    const evoCount = ms.evolve_count ?? p.evolve_count ?? 0;
+    const graveCount = ms.graveyard_count ?? p.cemetery_count ?? 0;
+    const enteredList = ms.entered_followers || [];
+    const playedList = ms.played_cards || [];
+    const graveList = ms.graveyard || [];
+
+    body.innerHTML = `
+      <div class="stats-rows">
+        <div class="stats-metric"><span>${escapeHtml(t("statsEvolve"))}</span><strong>${evoCount}</strong></div>
+        <div class="stats-metric"><span>${escapeHtml(t("statsCombo"))}</span><strong>${p.combo_count ?? 0}</strong></div>
+        <div class="stats-metric"><span>${escapeHtml(t("statsRally"))}</span><strong>${p.rally_count ?? 0}</strong></div>
+        <div class="stats-metric"><span>${escapeHtml(t("statsAttacks"))}</span><strong>${ms.follower_attacks_this_turn ?? 0}</strong></div>
+        <div class="stats-metric"><span>${escapeHtml(t("statsDestroyed"))}</span><strong>${ms.followers_destroyed_this_turn ?? 0}</strong></div>
+        <div class="stats-metric"><span>${escapeHtml(t("statsCemetery"))}</span><strong>${graveCount}</strong></div>
+      </div>
+      ${_statsSectionHtml(t("statsEntered"), enteredList, "entered")}
+      ${_statsSectionHtml(t("statsPlayed"), playedList, "played")}
+      ${_statsSectionHtml(t("statsGraveyard"), graveList, "graveyard")}
+    `;
+
+    const secMap = { entered: enteredList, played: playedList, graveyard: graveList };
+    body.querySelectorAll(".stats-thumb").forEach((thumb) => {
+      thumb.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const list = secMap[thumb.dataset.sec];
+        const entry = list && list[Number(thumb.dataset.idx)];
+        if (!entry) return;
+        const cached = knownCardsById.get(Number(entry.base_id));
+        const cardData = cached || {
+          base_id: entry.base_id,
+          name: entry.name,
+          card_type: entry.card_type || "FOLLOWER",
+          cost: "?",
+          effective_cost: "?",
+          atk: "?",
+          life: "?",
+          max_life: "?",
+          skill_text: "",
+        };
+        pinnedTip = { kind: "stats", baseId: entry.base_id };
+        showCardTooltip(cardData, { interactive: true, aboveModal: true, ownerPid: p.player_id });
+      });
+    });
+  }
+
+  function openStatsModal(pid) {
+    activeStatsPid = pid;
+    hideTooltip();
+    renderStatsModal();
+    $("stats-modal")?.classList.remove("hidden");
   }
 
   function renderPpGemsHtml(p) {
@@ -2217,17 +2713,15 @@
         el.classList.add("fusible-ready");
       }
       if (isSelected) el.classList.add("selected");
-      if (touchPreview && touchPreview.kind === "hand" && touchPreview.pid === p.player_id && touchPreview.idx === idx) {
+      if (pinnedTip && pinnedTip.kind === "hand" && pinnedTip.pid === p.player_id && pinnedTip.idx === idx) {
         el.classList.add("touch-preview");
       }
 
       const effCost = c.effective_cost ?? c.cost;
       const baseCost = c.base_cost ?? c.cost;
-      const showModCost = effCost !== baseCost || Boolean(c.enhance_active) || Boolean(c.alt_play_mode);
+      const showModCost = !c.enhance_active && (effCost !== baseCost || Boolean(c.alt_play_mode));
       const fuseHtml = fuseOpt ? `<button class="hc-fuse-btn" title="${escapeHtml(t("fuseTitle"))}">${escapeHtml(t("fuseBtn"))}</button>` : "";
-      const costCls = c.enhance_active
-        ? "enh"
-        : c.alt_play_mode
+      const costCls = c.alt_play_mode
         ? "alt"
         : effCost < baseCost
         ? "cost-down"
@@ -2242,15 +2736,45 @@
           ? `<span class="hc-alt-tag">${escapeHtml(t("crystBadge"))}</span>`
           : "";
 
+      el.setAttribute("draggable", "false");
       el.innerHTML = `
-        <img class="sv-full-card-img" src="${cardImgUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" />
+        <img class="sv-full-card-img" src="${cardImgUrl(c.base_id, false)}" alt="${escapeHtml(c.name)}" draggable="false" />
         ${modCostHtml}
         ${altBadge}
         ${fuseHtml}
       `;
 
-      el.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCardTooltip(c); });
-      el.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
+      el.addEventListener("mouseenter", () => {
+        if (!isTouchPreviewMode() && !pinnedTip) showCardTooltip(c, { ownerPid: p.player_id });
+      });
+      el.addEventListener("mouseleave", () => {
+        if (!isTouchPreviewMode() && !pinnedTip) hideTooltip();
+      });
+      el.addEventListener("pointerdown", (ev) => {
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        if (!playable || state.phase !== "MAIN" || pending || handTargetable) return;
+        if (ev.target.closest(".hc-fuse-btn")) return;
+        if (dragState) cleanupDrag(dragState.started);
+        const hasModes = Boolean(c.modes && c.modes.length > 0);
+        const isSingleBoardTargetOnly =
+          !hasModes &&
+          playActs.length > 0 &&
+          playActs.every((a) => a.target_id != null && a.target_id_2 == null && a.hand_target_index == null);
+        dragState = {
+          mode: "hand",
+          pointerId: ev.pointerId,
+          pointerType: ev.pointerType || "",
+          startX: ev.clientX,
+          startY: ev.clientY,
+          started: false,
+          srcEl: el,
+          pid: p.player_id,
+          idx,
+          card: c,
+          playActs,
+          singleTargets: isSingleBoardTargetOnly ? new Set(playActs.map((a) => a.target_id)) : new Set(),
+        };
+      });
       el.addEventListener("click", (ev) => {
         if (isHandCardTargetable(p.player_id, idx)) {
           ev.stopPropagation();
@@ -2270,56 +2794,32 @@
           openFusionModal(fuseOpt, p);
           return;
         }
-        if (isTouchPreviewMode(ev)) {
-          const canFuseNow = Boolean(fuseOpt && state.phase === "MAIN");
-          const actions = [];
-          if (playable) {
-            actions.push({
-              label: t("ttPlayBtn"),
-              cls: "tt-act-play",
-              onClick: () => {
-                hideTooltip();
-                handleHandCardClick(p.player_id, idx, c, playActs);
-              },
-            });
-          }
-          if (canFuseNow) {
-            actions.push({
-              label: t("ttFuseBtn"),
-              cls: "tt-act-fuse",
-              onClick: () => {
-                hideTooltip();
-                openFusionModal(fuseOpt, p);
-              },
-            });
-          }
-          if (playable || canFuseNow) {
-            if (touchPreview && touchPreview.kind === "hand" && touchPreview.pid === p.player_id && touchPreview.idx === idx) {
+        ev.stopPropagation();
+        if (pinnedTip && pinnedTip.kind === "hand" && pinnedTip.pid === p.player_id && pinnedTip.idx === idx) {
+          hideTooltip();
+          return;
+        }
+        const canFuseNow = Boolean(fuseOpt && state.phase === "MAIN");
+        const actions = [];
+        if (canFuseNow) {
+          actions.push({
+            label: t("ttFuseBtn"),
+            cls: "tt-act-fuse",
+            onClick: () => {
               hideTooltip();
-              if (playable) handleHandCardClick(p.player_id, idx, c, playActs);
-              else openFusionModal(fuseOpt, p);
-              return;
-            }
-            ev.stopPropagation();
-            document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
-            el.classList.add("touch-preview");
-            touchPreview = { kind: "hand", pid: p.player_id, idx };
-            showCardTooltip(c, { interactive: true, actions, hint: t("ttTapAgainHint") });
-            return;
-          }
-          ev.stopPropagation();
-          document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
-          el.classList.add("touch-preview");
-          touchPreview = { kind: "hand", pid: p.player_id, idx };
-          showCardTooltip(c, { interactive: true });
-          return;
+              openFusionModal(fuseOpt, p);
+            },
+          });
         }
-        // Unplayable fusible cards (e.g. Future Core / Past Core) open Fusion modal on direct card click!
-        if (!playable && fuseOpt && state.phase === "MAIN") {
-          openFusionModal(fuseOpt, p);
-          return;
-        }
-        if (playable) handleHandCardClick(p.player_id, idx, c, playActs);
+        document.querySelectorAll(".sv-hand-card.touch-preview").forEach((n) => n.classList.remove("touch-preview"));
+        el.classList.add("touch-preview");
+        pinnedTip = { kind: "hand", pid: p.player_id, idx };
+        showCardTooltip(c, {
+          interactive: true,
+          actions,
+          hint: playable ? t("ttDragHint") : "",
+          ownerPid: p.player_id,
+        });
       });
 
       container.appendChild(el);
@@ -2333,7 +2833,8 @@
       const el = document.createElement("div");
       el.className = "unit-token";
       el.dataset.iid = String(u.instance_id);
-      const kws = new Set(u.keywords || []);
+      el.setAttribute("draggable", "false");
+      const { kwSet: kws } = normKeywords(u);
 
       if (u.card_type !== "FOLLOWER") el.classList.add("amulet");
       if (u.super_evolved) {
@@ -2359,24 +2860,17 @@
         ? findLegalActions((a) => a.action_type === "ENGAGE" && a.source_id === u.instance_id)
         : [];
 
-      // Authentic Shadowverse attack glow colors:
-      // Green = can attack enemy leader (Storm or non-summoning-sick)
-      // Yellow = Rush / freshly-evolved (can ONLY attack enemy followers)
+      // Mutually-exclusive Shadowverse attack/engage aura derived from legal actions:
+      // Green = can attack enemy leader; Yellow = can only attack enemy followers (Rush); Cyan = Engage amulet.
+      const canHitLeader = atkActs.some((a) => a.target_id === -1);
       if (state.phase === "MAIN" && atkActs.length > 0 && !pending) {
-        if (u.can_attack_leader) {
-          el.classList.add("can-attack-leader");
-        } else {
-          el.classList.add("can-attack-rush");
-        }
+        el.classList.add(canHitLeader ? "can-attack-leader" : "can-attack-rush");
       } else if (state.phase === "MAIN" && engageActs.length > 0 && !pending) {
         el.classList.add("can-engage");
       }
 
       const isSelected = pending && pending.sourceId === u.instance_id;
       if (isSelected) el.classList.add("selected");
-      if (touchPreview && touchPreview.kind === "hand" && touchPreview.pid === p.player_id && touchPreview.idx === idx) {
-        el.classList.add("touch-preview");
-      }
 
       const targetable = isUnitTargetable(u.instance_id);
       if (targetable) {
@@ -2414,21 +2908,6 @@
              ${iconDots.length ? `<div class="token-kw-icons">${iconDots.join("")}</div>` : ""}`
           : amuletBadge;
 
-      let evoPopover = "";
-      if (isSelected && pending.kind === "attack") {
-        const btns = [];
-        if (evoActs.length) btns.push(`<button class="evo-pop-btn ep" data-evo="EVOLVE">${escapeHtml(t("evoPop"))}</button>`);
-        if (sevoActs.length) btns.push(`<button class="evo-pop-btn sep" data-evo="SUPER_EVOLVE">${escapeHtml(t("sevoPop"))}</button>`);
-        if (engageActs.length) {
-          const costLbl = u.engage_cost > 0 ? ` (${u.engage_cost}PP)` : "";
-          btns.push(`<button class="evo-pop-btn eng" data-engage="1">${escapeHtml(t("engPop"))}${costLbl}</button>`);
-        }
-        if (isTouchPreviewMode()) {
-          btns.push(`<button type="button" class="evo-pop-btn info" data-info="1">${escapeHtml(t("ttInfoBtn"))}</button>`);
-        }
-        if (btns.length) evoPopover = `<div class="evo-popover">${btns.join("")}</div>`;
-      }
-
       const evoCrest = u.super_evolved
         ? `<div class="evo-state-crest sevo" title="超进化">★</div>`
         : u.evolved
@@ -2436,105 +2915,91 @@
         : "";
 
       el.innerHTML = `
-        ${evoPopover}
         ${wardOverlay}
         ${barrierOverlay}
         ${evoCrest}
         <div class="unit-frame">
-          <img class="unit-art" src="${cardArtUrl(u.base_id, Boolean(u.evolved))}" alt="${escapeHtml(u.name)}" />
+          <img class="unit-art" src="${cardArtUrl(u.base_id, Boolean(u.evolved))}" alt="${escapeHtml(u.name)}" draggable="false" />
         </div>
         ${statsHtml}
       `;
 
-      el.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCardTooltip(u); });
-      el.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !touchPreview) hideTooltip(); });
+      el.addEventListener("mouseenter", () => {
+        if (!isTouchPreviewMode() && !pinnedTip) showCardTooltip(u, { ownerPid: p.player_id });
+      });
+      el.addEventListener("mouseleave", () => {
+        if (!isTouchPreviewMode() && !pinnedTip) hideTooltip();
+      });
 
-      let lpTimer = null;
-      let lpTriggered = false;
-      let lpStartX = 0;
-      let lpStartY = 0;
-      const clearLp = () => {
-        if (lpTimer) {
-          clearTimeout(lpTimer);
-          lpTimer = null;
-        }
-      };
       el.addEventListener("pointerdown", (ev) => {
-        if (ev.pointerType !== "touch") return;
-        lpTriggered = false;
-        lpStartX = ev.clientX;
-        lpStartY = ev.clientY;
-        clearLp();
-        lpTimer = setTimeout(() => {
-          lpTimer = null;
-          lpTriggered = true;
-          showCardTooltip(u, { interactive: true });
-        }, 380);
-      }, { passive: true });
-      el.addEventListener("pointermove", (ev) => {
-        if (!lpTimer) return;
-        if (Math.hypot(ev.clientX - lpStartX, ev.clientY - lpStartY) > 10) clearLp();
-      }, { passive: true });
-      el.addEventListener("pointerup", clearLp, { passive: true });
-      el.addEventListener("pointercancel", clearLp, { passive: true });
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        if (!isActiveOwner || state.phase !== "MAIN" || pending || atkActs.length === 0) return;
+        if (dragState) cleanupDrag(dragState.started);
+        const r = el.getBoundingClientRect();
+        dragState = {
+          mode: "attack",
+          pointerId: ev.pointerId,
+          pointerType: ev.pointerType || "",
+          startX: ev.clientX,
+          startY: ev.clientY,
+          startCx: r.left + r.width / 2,
+          startCy: r.top + r.height / 2,
+          started: false,
+          srcEl: el,
+          pid: p.player_id,
+          sourceId: u.instance_id,
+          validTargets: new Set(atkActs.map((a) => a.target_id)),
+        };
+      });
 
       el.addEventListener("click", (ev) => {
-        if (lpTriggered) {
-          lpTriggered = false;
-          ev.stopPropagation();
-          return;
-        }
-        const infoBtn = ev.target.closest("[data-info]");
-        if (infoBtn) {
-          ev.stopPropagation();
-          showCardTooltip(u, { interactive: true });
-          return;
-        }
-        const evoBtn = ev.target.closest("[data-evo]");
-        if (evoBtn) {
-          ev.stopPropagation();
-          hideTooltip();
-          const etype = evoBtn.dataset.evo;
-          handleEvolveClick(p.player_id, u, etype, etype === "EVOLVE" ? evoActs : sevoActs);
-          return;
-        }
-        const engBtn = ev.target.closest("[data-engage]");
-        if (engBtn) {
-          ev.stopPropagation();
-          hideTooltip();
-          handleEngageClick(p.player_id, u, engageActs);
-          return;
-        }
         if (targetable) {
+          ev.stopPropagation();
           hideTooltip();
           handleUnitTargetClick(u.instance_id);
           return;
         }
+        ev.stopPropagation();
+        if (pinnedTip && pinnedTip.kind === "unit" && pinnedTip.iid === u.instance_id) {
+          hideTooltip();
+          return;
+        }
+        const actions = [];
         if (isActiveOwner && state.phase === "MAIN") {
-          if (atkActs.length > 0 || evoActs.length > 0 || sevoActs.length > 0 || engageActs.length > 0) {
-            hideTooltip();
-            if (isSelected) {
-              pending = null;
-              setPrompt("");
-            } else {
-              pending = {
-                kind: "attack",
-                player: p.player_id,
-                sourceId: u.instance_id,
-                validTargets: new Set(atkActs.map((a) => a.target_id)),
-              };
-              const hints = [];
-              if (atkActs.length) hints.push(t("hintAttack"));
-              if (evoActs.length || sevoActs.length) hints.push(t("hintEvo"));
-              if (engageActs.length) hints.push(t("hintEng"));
-              setPrompt(t("promptUnit", u.name, hints.join(t("hintJoin"))));
-            }
-            render();
-            return;
+          if (evoActs.length) {
+            actions.push({
+              label: t("evoPop"),
+              cls: "tt-act-evo",
+              onClick: () => {
+                hideTooltip();
+                handleEvolveClick(p.player_id, u, "EVOLVE", evoActs);
+              },
+            });
+          }
+          if (sevoActs.length) {
+            actions.push({
+              label: t("sevoPop"),
+              cls: "tt-act-sevo",
+              onClick: () => {
+                hideTooltip();
+                handleEvolveClick(p.player_id, u, "SUPER_EVOLVE", sevoActs);
+              },
+            });
+          }
+          if (engageActs.length) {
+            const costLbl = u.engage_cost > 0 ? ` (${u.engage_cost}PP)` : "";
+            actions.push({
+              label: `${t("engPop")}${costLbl}`,
+              cls: "tt-act-eng",
+              onClick: () => {
+                hideTooltip();
+                handleEngageClick(p.player_id, u, engageActs);
+              },
+            });
           }
         }
-        ev.stopPropagation();
-        showCardTooltip(u, { interactive: true });
+        pinnedTip = { kind: "unit", iid: u.instance_id };
+        showCardTooltip(u, { interactive: true, actions, ownerPid: p.player_id });
       });
 
       container.appendChild(el);
@@ -2682,16 +3147,16 @@
       }
       return;
     }
-    if (pending.kind === "attack") {
-      sendAction({ action_type: "ATTACK", player: pending.player, source_id: pending.sourceId, target_id: -1 });
-    } else if (pending.kind === "play_target") {
-      sendAction({
-        action_type: "PLAY_CARD",
-        player: pending.player,
-        hand_index: pending.handIndex,
-        target_id: -1,
-        mode_index: pending.modeIndex,
-      });
+    if (
+      pending.kind === "attack" ||
+      pending.kind === "play_target" ||
+      pending.kind === "play_target_2" ||
+      pending.kind === "engage_target" ||
+      pending.kind === "evo_target" ||
+      pending.kind === "sevo_target_2"
+    ) {
+      hideTooltip();
+      handleUnitTargetClick(-1);
     }
   }
 
@@ -2842,8 +3307,8 @@
         <div class="m-label">${escapeHtml(c.name)} <span style="white-space:nowrap">(${c.cost}${t("costUnit")})</span></div>
         <div class="m-tag">${mulliganPicked.has(idx) ? t("mullReplace") : t("mullKeep")}</div>
       `;
-      div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode()) showCardTooltip(c); });
-      div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode()) hideTooltip(); });
+      div.addEventListener("mouseenter", () => { if (!isTouchPreviewMode() && !pinnedTip) showCardTooltip(c, { aboveModal: true }); });
+      div.addEventListener("mouseleave", () => { if (!isTouchPreviewMode() && !pinnedTip) hideTooltip(); });
       div.addEventListener("click", () => {
         if (mulliganPicked.has(idx)) mulliganPicked.delete(idx);
         else mulliganPicked.add(idx);
@@ -2968,13 +3433,27 @@
     if (!ttOpen && !hasPending && !hasChoice) return;
     if (
       ev.target.closest(
-        ".card-tooltip, .unit-token, .sv-hand-card, .crest-medallion, .leader-portrait, .wing-orb-ring, .top-evo-socket, .evo-popover, .bonus-plaque, button, select, a, .modal-card, .log-drawer, .icon-plate"
+        ".card-tooltip, .unit-token, .sv-hand-card, .crest-medallion, .leader-portrait, .wing-orb-ring, .top-evo-socket, .counter-pill, .bonus-plaque, button, select, a, .modal-card, .log-drawer, .icon-plate"
       )
     ) {
       return;
     }
     if (ttOpen) hideTooltip();
     if (hasPending || hasChoice) cancelActiveSelection();
+  });
+  $("btn-stats-close")?.addEventListener("click", () => {
+    activeStatsPid = null;
+    $("stats-modal")?.classList.add("hidden");
+    hideTooltip();
+  });
+  $("stats-modal")?.addEventListener("click", (ev) => {
+    if (ev.target === $("stats-modal")) {
+      activeStatsPid = null;
+      $("stats-modal")?.classList.add("hidden");
+      hideTooltip();
+    } else if (!ev.target.closest(".stats-thumb, .card-tooltip")) {
+      hideTooltip();
+    }
   });
   $("stage")?.addEventListener("contextmenu", (ev) => {
     if ((pending && !pending.nonCancellable) || (state && state.phase === "AWAITING_CHOICE" && state.can_cancel_choice)) {
@@ -3380,11 +3859,18 @@
     } else if (ev.key === "z" || ev.key === "Z") {
       doUndo();
     } else if (ev.key === "Escape") {
+      if (dragState) {
+        cleanupDrag(dragState.started);
+        return;
+      }
       $("menu-modal").classList.add("hidden");
       $("mode-modal").classList.add("hidden");
       $("fusion-modal").classList.add("hidden");
       $("cosmetics-modal")?.classList.add("hidden");
       $("exit-modal")?.classList.add("hidden");
+      activeStatsPid = null;
+      $("stats-modal")?.classList.add("hidden");
+      if (pinnedTip?.kind === "stats") hideTooltip();
       if (!cancelActiveSelection()) render();
     }
   });
@@ -3439,6 +3925,7 @@
     const pollMs = isPvpMode() ? 900 : 2500;
     setInterval(async () => {
       if (!state || roomId === "default" || document.hidden) return;
+      if (dragState?.started) return;
       if (isAiMode()) return;
       if (!isPvpMode() && pending) return;
       try {
